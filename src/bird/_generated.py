@@ -6481,6 +6481,10 @@ class SMSMessageCategory(str, Enum):
     service = "service"
 
 
+class SMSMessagingProfileID(RootModel[str]):
+    root: str
+
+
 class SMSMessageID(RootModel[str]):
     root: str
 
@@ -6524,10 +6528,6 @@ class SMSTemplateVersionID(RootModel[str]):
 
 
 class SMSTemplateContentHash(RootModel[str]):
-    root: str
-
-
-class SMSMessagingProfileID(RootModel[str]):
     root: str
 
 
@@ -8029,7 +8029,7 @@ class Attachment(BaseModel):
     )]
     preview_url: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Optional signed URL for inline viewing on an isolated storage origin. Valid for one hour; fetch the attachment again to refresh it.",
+        description="Optional signed URL for inline viewing on an isolated storage origin, for a PDF or MP4. Upload responses and Apple Messages for Business evidence and submission responses may include it; other responses, such as the compliance attachment list, do not. Valid for up to one hour, and never past an unused attachment's expiry; an unused attachment close to expiry may come back without one. For a new link, repeat the Apple Messages for Business evidence or submission read, or upload the same file again without reusing an earlier idempotency key.",
     )] = None
     download_url_expires_at: Annotated[str, Field(
         description="When `download_url` expires. Both fields are always present; the server returns an error rather than omitting them.",
@@ -8158,7 +8158,7 @@ class AttachmentUpload(BaseModel):
     "The file to upload, sent as a `multipart/form-data` body."
     model_config = ConfigDict(extra="allow")
     file: Annotated[str, Field(
-        description="The file to attach. PNG, JPEG, or PDF, up to 10 MB. The file's contents determine its type; a declared content type is ignored.",
+        description="The file to attach. PNG, JPEG, or PDF, up to 10 MiB (10,485,760 bytes), or an MP4 recording up to 25,000,000 bytes. The file's contents determine its type; a declared content type is ignored.",
         min_length=1,
     )]
     description: Annotated[Optional[str], Field(

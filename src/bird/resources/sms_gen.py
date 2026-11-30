@@ -30,6 +30,7 @@ class SmsListParams(TypedDict, total=False):
     category: str
     to: str
     from_: str
+    messaging_profile_id: str
     country: str
     tag: Sequence[str]
     reference: str
@@ -77,12 +78,13 @@ class SmsBase(Resource):
         category: str | None = None,
         to: str | None = None,
         from_: str | None = None,
+        messaging_profile_id: str | None = None,
         country: str | None = None,
         tag: Sequence[str] | None = None,
         reference: str | None = None,
         options: RequestOptions | None = None,
     ) -> SyncPage[SMSMessage]:
-        """List SMS messages, newest first, as a cursor page (`data`, `next_cursor`). Pass `next_cursor` back as `starting_after` to fetch the next page. Filter by message type (SMS or MMS), direction, status, category, recipient, sender, country, or tag.
+        """List SMS messages, newest first, as a cursor page (`data`, `next_cursor`). Pass `next_cursor` back as `starting_after` to fetch the next page. Filter by message type (SMS or MMS), direction, status, category, recipient, sender, country, messaging profile, or tag.
 
         ```python
         for message in client.sms.list(direction="outbound"):
@@ -102,6 +104,7 @@ class SmsBase(Resource):
             "category": category,
             "to": to,
             "from": from_,
+            "messaging_profile_id": messaging_profile_id,
             "country": country,
             "tag": tag,
             "reference": reference,
@@ -169,12 +172,13 @@ class AsyncSmsBase(AsyncResource):
         category: str | None = None,
         to: str | None = None,
         from_: str | None = None,
+        messaging_profile_id: str | None = None,
         country: str | None = None,
         tag: Sequence[str] | None = None,
         reference: str | None = None,
         options: RequestOptions | None = None,
     ) -> AsyncPage[SMSMessage]:
-        """List SMS messages, newest first, as a cursor page (`data`, `next_cursor`). Pass `next_cursor` back as `starting_after` to fetch the next page. Filter by message type (SMS or MMS), direction, status, category, recipient, sender, country, or tag.
+        """List SMS messages, newest first, as a cursor page (`data`, `next_cursor`). Pass `next_cursor` back as `starting_after` to fetch the next page. Filter by message type (SMS or MMS), direction, status, category, recipient, sender, country, messaging profile, or tag.
 
         ```python
         async for message in client.sms.list(direction="outbound"):
@@ -194,6 +198,7 @@ class AsyncSmsBase(AsyncResource):
             "category": category,
             "to": to,
             "from": from_,
+            "messaging_profile_id": messaging_profile_id,
             "country": country,
             "tag": tag,
             "reference": reference,

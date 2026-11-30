@@ -65,6 +65,17 @@ def test_create_sends_the_file_and_description_as_multipart() -> None:
 
 
 @respx.mock
+def test_create_sends_the_largest_recording_whole() -> None:
+    route = respx.post(f"{BASE}/v1/compliance/attachments").mock(
+        return_value=httpx.Response(201, json=ATTACHMENT)
+    )
+    recording = bytes(25_000_000)
+    Bird(api_key="bk_eu1_x").compliance_attachments.create(file=recording, filename="demo.mp4")
+
+    assert _parts(route.calls.last.request)["file"] == ("demo.mp4", recording)
+
+
+@respx.mock
 def test_create_omits_an_unset_description() -> None:
     route = respx.post(f"{BASE}/v1/compliance/attachments").mock(
         return_value=httpx.Response(200, json=ATTACHMENT)
@@ -161,11 +172,11 @@ def test_create_rejects_oversized_upload_before_sending(as_stream: bool) -> None
     class BoundedRead(io.BytesIO):
         def read(self, size: int | None = -1) -> bytes:
             assert size is not None
-            assert 0 < size <= (10 << 20) + 1 - self.tell()
+            assert 0 < size <= 25_000_000 + 1 - self.tell()
             return super().read(size)
 
-    data = b"x" * ((10 << 20) + 1)
-    with pytest.raises(ValueError, match="exceeds 10 MiB"):
+    data = b"x" * (25_000_000 + 1)
+    with pytest.raises(ValueError, match="exceeds 25,000,000 bytes"):
         Bird(api_key="bk_eu1_x").compliance_attachments.create(
             file=BoundedRead(data) if as_stream else data, filename="proof.pdf"
         )
