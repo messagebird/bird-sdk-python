@@ -6558,10 +6558,10 @@ class SMSSegments(BaseModel):
 
 
 class MessageCost(BaseModel):
-    "What was charged for a message, split into the components that make it up. `null` until at least one component has been priced."
+    "Recorded charge breakdown for a message, split into its priced components. `null` when no recorded cost breakdown is available, such as before pricing completes, when nothing was billed, or when price detail is unavailable (including when a base charge currency is unavailable even if a third-party surcharge was charged separately). A `null` cost does not prove there was no wallet debit, and an amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (though that view does not recover a missing per-message price)."
     model_config = ConfigDict(extra="allow")
     amount: Annotated[str, Field(
-        description="Total charged, as a decimal string: the sum of the components below. Net of tax, which applies to your wallet balance rather than to an individual charge.",
+        description="Sum of the recorded components below, as a decimal string. Net of tax, which applies to your wallet balance rather than to an individual charge.",
         examples=["0.00990"],
         min_length=1,
     )]
@@ -6573,11 +6573,11 @@ class MessageCost(BaseModel):
         pattern="^[A-Z]{3}$",
     )]
     transaction_amount: Annotated[Optional[str], Field(
-        description="What we charged to carry the message, as a decimal string. `null` when this component was not priced; `\"0.00000\"` when it priced at zero.",
+        description="What we charged to carry the message, as a decimal string. `null` when no amount is recorded for this component; a numeric zero (such as `\"0\"` or `\"0.00000\"`) when it priced at zero, so parse numerically rather than comparing decimal scale. A `null` value does not prove there was no debit, and an amount may not appear later.",
         examples=["0.00790"],
     )]
     passthrough_amount: Annotated[Optional[str], Field(
-        description="Third-party fees we pass on, as a decimal string, such as US 10DLC carrier surcharges. `null` when this component was not priced; `\"0.00000\"` when it priced at zero.",
+        description="Third-party fees we pass on, as a decimal string, such as US 10DLC carrier surcharges. `null` when no amount is recorded for this component; a numeric zero (such as `\"0\"` or `\"0.00000\"`) when it priced at zero, so parse numerically rather than comparing decimal scale. A `null` value does not prove there was no debit, and an amount may not appear later.",
         examples=["0.00200"],
     )]
 
@@ -6753,7 +6753,7 @@ class SMSMessage(BaseModel):
         description="Billable SMS segments, or one unit for MMS.",
     )]
     cost: Annotated[Optional[MessageCost], Field(
-        description="What was charged for a message, split into the components that make it up. `null` until at least one component has been priced.",
+        description="Recorded charge breakdown for a message, split into its priced components. `null` when no recorded cost breakdown is available, such as before pricing completes, when nothing was billed, or when price detail is unavailable (including when a base charge currency is unavailable even if a third-party surcharge was charged separately). A `null` cost does not prove there was no wallet debit, and an amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (though that view does not recover a missing per-message price).",
     )] = None
     tags: Annotated[Optional[List[Tag]], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -11256,7 +11256,7 @@ class WhatsAppMessage(BaseModel):
         description="When the message was read. On an outbound message this is the recipient opening it. On an inbound one it is when Bird acknowledged the message to WhatsApp for the business, which a read receipt sets. Null until then.",
     )] = None
     cost: Annotated[Optional[MessageCost], Field(
-        description="What was charged for a message, split into the components that make it up. `null` until at least one component has been priced.",
+        description="Recorded charge breakdown for a message, split into its priced components. `null` when no recorded cost breakdown is available, such as before pricing completes, when nothing was billed, or when price detail is unavailable (including when a base charge currency is unavailable even if a third-party surcharge was charged separately). A `null` cost does not prove there was no wallet debit, and an amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (though that view does not recover a missing per-message price).",
     )] = None
     tags: Annotated[Optional[List[Tag]], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -16390,7 +16390,7 @@ class AMBMessage(BaseModel):
         min_length=1,
     )] = None
     cost: Annotated[Optional[MessageCost], Field(
-        description="What was charged for a message, split into the components that make it up. `null` until at least one component has been priced.",
+        description="Recorded charge breakdown for a message, split into its priced components. `null` when no recorded cost breakdown is available, such as before pricing completes, when nothing was billed, or when price detail is unavailable (including when a base charge currency is unavailable even if a third-party surcharge was charged separately). A `null` cost does not prove there was no wallet debit, and an amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (though that view does not recover a missing per-message price).",
     )]
     last_error: Annotated[Optional[AMBError], Field(
         description="Failure detail for a message or invitation that could not be sent or was rejected.",
@@ -27812,7 +27812,7 @@ class EventSMSAcceptedData(BaseModel):
         description="Billable SMS segments, or one unit for MMS.",
     )]
     cost: Annotated[Optional[MessageCost], Field(
-        description="What was charged for a message, split into the components that make it up. `null` until at least one component has been priced.",
+        description="Recorded charge breakdown for a message, split into its priced components. `null` when no recorded cost breakdown is available, such as before pricing completes, when nothing was billed, or when price detail is unavailable (including when a base charge currency is unavailable even if a third-party surcharge was charged separately). A `null` cost does not prove there was no wallet debit, and an amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (though that view does not recover a missing per-message price).",
     )] = None
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -27927,7 +27927,7 @@ class EventSMSDeliveredData(BaseModel):
         description="Billable SMS segments, or one unit for MMS.",
     )]
     cost: Annotated[Optional[MessageCost], Field(
-        description="What was charged for a message, split into the components that make it up. `null` until at least one component has been priced.",
+        description="Recorded charge breakdown for a message, split into its priced components. `null` when no recorded cost breakdown is available, such as before pricing completes, when nothing was billed, or when price detail is unavailable (including when a base charge currency is unavailable even if a third-party surcharge was charged separately). A `null` cost does not prove there was no wallet debit, and an amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (though that view does not recover a missing per-message price).",
     )] = None
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -28052,7 +28052,7 @@ class EventSMSExpiredData(BaseModel):
         description="Billable SMS segments, or one unit for MMS.",
     )]
     cost: Annotated[Optional[MessageCost], Field(
-        description="What was charged for a message, split into the components that make it up. `null` until at least one component has been priced.",
+        description="Recorded charge breakdown for a message, split into its priced components. `null` when no recorded cost breakdown is available, such as before pricing completes, when nothing was billed, or when price detail is unavailable (including when a base charge currency is unavailable even if a third-party surcharge was charged separately). A `null` cost does not prove there was no wallet debit, and an amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (though that view does not recover a missing per-message price).",
     )] = None
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -28180,7 +28180,7 @@ class EventSMSFailedData(BaseModel):
         description="Billable SMS segments, or one unit for MMS.",
     )]
     cost: Annotated[Optional[MessageCost], Field(
-        description="What was charged for a message, split into the components that make it up. `null` until at least one component has been priced.",
+        description="Recorded charge breakdown for a message, split into its priced components. `null` when no recorded cost breakdown is available, such as before pricing completes, when nothing was billed, or when price detail is unavailable (including when a base charge currency is unavailable even if a third-party surcharge was charged separately). A `null` cost does not prove there was no wallet debit, and an amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (though that view does not recover a missing per-message price).",
     )] = None
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -28262,7 +28262,7 @@ class EventSMSReceivedData(BaseModel):
         pattern="^mpr_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
     cost: Annotated[Optional[MessageCost], Field(
-        description="What was charged for a message, split into the components that make it up. `null` until at least one component has been priced.",
+        description="Recorded charge breakdown for a message, split into its priced components. `null` when no recorded cost breakdown is available, such as before pricing completes, when nothing was billed, or when price detail is unavailable (including when a base charge currency is unavailable even if a third-party surcharge was charged separately). A `null` cost does not prove there was no wallet debit, and an amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (though that view does not recover a missing per-message price).",
     )] = None
     text: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -28402,7 +28402,7 @@ class EventSMSRejectedData(BaseModel):
         description="Billable SMS segments, or one unit for MMS.",
     )]
     cost: Annotated[Optional[MessageCost], Field(
-        description="What was charged for a message, split into the components that make it up. `null` until at least one component has been priced.",
+        description="Recorded charge breakdown for a message, split into its priced components. `null` when no recorded cost breakdown is available, such as before pricing completes, when nothing was billed, or when price detail is unavailable (including when a base charge currency is unavailable even if a third-party surcharge was charged separately). A `null` cost does not prove there was no wallet debit, and an amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (though that view does not recover a missing per-message price).",
     )] = None
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -28530,7 +28530,7 @@ class EventSMSSentData(BaseModel):
         description="Billable SMS segments, or one unit for MMS.",
     )]
     cost: Annotated[Optional[MessageCost], Field(
-        description="What was charged for a message, split into the components that make it up. `null` until at least one component has been priced.",
+        description="Recorded charge breakdown for a message, split into its priced components. `null` when no recorded cost breakdown is available, such as before pricing completes, when nothing was billed, or when price detail is unavailable (including when a base charge currency is unavailable even if a third-party surcharge was charged separately). A `null` cost does not prove there was no wallet debit, and an amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (though that view does not recover a missing per-message price).",
     )] = None
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -28655,7 +28655,7 @@ class EventSMSUndeliveredData(BaseModel):
         description="Billable SMS segments, or one unit for MMS.",
     )]
     cost: Annotated[Optional[MessageCost], Field(
-        description="What was charged for a message, split into the components that make it up. `null` until at least one component has been priced.",
+        description="Recorded charge breakdown for a message, split into its priced components. `null` when no recorded cost breakdown is available, such as before pricing completes, when nothing was billed, or when price detail is unavailable (including when a base charge currency is unavailable even if a third-party surcharge was charged separately). A `null` cost does not prove there was no wallet debit, and an amount may not appear later; organization billing users can check posted wallet debits in **Billing and payments** > **Spend** (though that view does not recover a missing per-message price).",
     )] = None
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
