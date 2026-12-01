@@ -4486,6 +4486,66 @@ class EmailBroadcastFundingHoldReason(str, Enum):
     send_limit_reached = "send_limit_reached"
 
 
+class EmailBroadcastFundingHoldLimitKey(str, Enum):
+    daily_limit = "daily_limit"
+    plan = "plan"
+    custom_limit = "custom_limit"
+    overage_off = "overage_off"
+    overage_ceiling = "overage_ceiling"
+    overdue_payment = "overdue_payment"
+    unfunded = "unfunded"
+
+
+class EmailBroadcastFundingHoldLimit(BaseModel):
+    "The sending limit that stopped the broadcast the last time we checked. Sent to callers who can read the organization's billing; for others it is absent even while a limit applies."
+    model_config = ConfigDict(extra="allow")
+    key: Annotated[EmailBroadcastFundingHoldLimitKey, Field(
+        description="Which sending limit stopped the broadcast. Apart from `daily_limit`, the values match `EmailSendAllowanceLimitReason` and mean the same thing.\n\n- `daily_limit`: the organization's daily email limit. It resets at midnight UTC.\n- `plan`: the organization's monthly email sending cap for the billing period: the plan's monthly email limit, or one we have set for the organization. It can be higher than the plan's included volume.\n- `custom_limit`: a limit we have set for the organization. These limits currently report as `plan` or `daily_limit`. This value is declared in advance so reporting them as `custom_limit` will not be a breaking change.\n- `overage_off`: email overage is turned off, so sending stops at the included volume.\n- `overage_ceiling`: email overage is billed up to a configured multiple of the included volume, and the organization reached it.\n- `overdue_payment`: an overdue payment pauses email overage, so sending stops at the included volume.\n- `unfunded`: the balance cannot pay for email beyond the included volume.",
+    )]
+    value: Annotated[Optional[int], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="How many emails the limit allows. Absent for `overdue_payment` and `unfunded`, which are not a number you can raise.",
+        examples=[50],
+        ge=0,
+    )] = None
+    resets_at: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="When the limit resets. Absent when it does not reset, such as for `overdue_payment`, `unfunded` or a limit of zero.",
+        examples=["2026-09-03T00:00:00Z"],
+        min_length=1,
+    )] = None
+
+
+class EmailBroadcastFundingHoldResolutionAction(str, Enum):
+    upgrade_plan = "upgrade_plan"
+    enable_overage = "enable_overage"
+    pay_invoice = "pay_invoice"
+    add_funds = "add_funds"
+    wait_for_reset = "wait_for_reset"
+    contact_sales = "contact_sales"
+
+
+class EmailBroadcastFundingHoldResolution(BaseModel):
+    "A suggestion for raising the limit in `limit`, based on your current plan and the published plans. It is advice: a limit we set for your organization, for example, stays after a plan change. Resuming the broadcast checks the limits: it sends what fits, or returns an error that names the limit. A later read can still show the previous suggestion, or none. Sent to callers who can read the organization's billing."
+    model_config = ConfigDict(extra="allow")
+    action: Annotated[EmailBroadcastFundingHoldResolutionAction, Field(
+        description="What can raise the limit that stopped the broadcast.\n\n- `upgrade_plan`: switch to the plan in `plan_id`, which has a higher limit.\n- `enable_overage`: turn email overage on, so sending can continue past the included volume.\n- `pay_invoice`: pay the overdue invoice.\n- `add_funds`: add funds to the balance.\n- `wait_for_reset`: no published plan raises the limit. It resets at `resets_at`.\n- `contact_sales`: no published plan raises the limit. Contact Bird to raise it.",
+    )]
+    plan_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The plan to switch to. Present only for `upgrade_plan`.",
+        examples=["prd_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^prd_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+    resets_at: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="When the limit resets. Present only for `wait_for_reset`.",
+        examples=["2026-09-03T00:00:00Z"],
+        min_length=1,
+    )] = None
+
+
 class EmailBroadcastFundingHold(BaseModel):
     "Why sending stopped for funds or a sending limit, and what happens next. Present only while `status` is `waiting_for_funds` or `paused`.\n\nFor a funds hold, add funds during the wait to let sending continue automatically. After the broadcast pauses, check the balance and add funds if it is still short, then resume it explicitly. For `send_limit_reached`, adding funds does not help: sending continues when the limit allows more email, and after a pause you resume it once it does. Resume is refused while the next batch still cannot be paid for or would go over a sending limit. A failed broadcast cannot resume.\n\nEach interruption can wait up to 20 minutes for funds. An interruption for a sending limit (`send_limit_reached`) waits until 10 minutes after the next midnight UTC, when the daily limit resets. Checks, refused batches and partial top-ups during the same interruption do not extend its deadline. Automatic continuation or an explicit resume clears the hold; if sending later stops again, a new wait begins."
     model_config = ConfigDict(extra="allow")
@@ -4503,6 +4563,20 @@ class EmailBroadcastFundingHold(BaseModel):
         description="When the broadcast paused. Present only while `status` is `paused`.",
         examples=["2026-09-02T08:35:03Z"],
         min_length=1,
+    )] = None
+    expires_at: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="When a paused broadcast stops for good if it is not resumed. It then fails with `pause_expired` and its remaining recipients are not sent. Each pause gets its own 35 days. Present only while `status` is `paused`, once the pause's expiry is set; servers start setting it in a later release, and a pause without it does not expire.",
+        examples=["2026-10-07T08:35:03Z"],
+        min_length=1,
+    )] = None
+    limit: Annotated[Optional[EmailBroadcastFundingHoldLimit], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The sending limit that stopped the broadcast the last time we checked. Sent to callers who can read the organization's billing; for others it is absent even while a limit applies.",
+    )] = None
+    resolution: Annotated[Optional[EmailBroadcastFundingHoldResolution], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A suggestion for raising the limit in `limit`, based on your current plan and the published plans. It is advice: a limit we set for your organization, for example, stays after a plan change. Resuming the broadcast checks the limits: it sends what fits, or returns an error that names the limit. A later read can still show the previous suggestion, or none. Sent to callers who can read the organization's billing.",
     )] = None
 
 
@@ -4638,6 +4712,7 @@ class EmailBroadcastFailureReason(str, Enum):
     quota_exceeded = "quota_exceeded"
     internal_error = "internal_error"
     workspace_suspended = "workspace_suspended"
+    pause_expired = "pause_expired"
 
 
 class EmailBroadcast(BaseModel):
@@ -4713,7 +4788,7 @@ class EmailBroadcast(BaseModel):
         description="What to do next about this broadcast, given the state it is in. Each entry names one action and\nsays why it is worth taking. Responses that compute next actions include this field: an empty list means there is\nnothing to do. Other responses omit it.",
     )] = None
     failure_reason: Annotated[Optional[EmailBroadcastFailureReason], Field(
-        description="Why the broadcast failed. Set when `status` is `failed`, and `null` the rest of the time. A failed broadcast cannot be sent again; once the cause is fixed, create a new broadcast.\n\n- `empty_audience`: There was nobody to send to. Either the audience has no members, or every address in it is suppressed.\n- `audience_unavailable`: The audience no longer exists, so there was nothing to resolve.\n- `content_invalid`: The broadcast could not be set up to send. `failure_detail` explains what went wrong. It is one of these:\n  - The broadcast has no template, or the template it uses no longer exists. Choose an existing template for the new broadcast.\n  - The template has no published version, or its published version has no subject and no body. Publish the template, or add content and publish it.\n  - The template uses a loop or reads a value that a broadcast cannot provide. Remove it, or use a contact property instead, then publish the template again.\n  - The template requires a language, but the broadcast has not selected one. Set `template.language` on the new broadcast to one of the template's languages.\n  - The selected language is not available on the published template version. Choose one of that version's languages, or publish a version that includes the selected language.\n  - The sending domain is no longer verified. Verify the domain again.\n  - The configured IP pool has no usable IP address.\n  - We could not hand the prepared message to the delivery system. This is a problem on our side.\n- `insufficient_funds`: There was not enough in the workspace balance to pay for the send.\n- `quota_exceeded`: The send would have gone past your organization's daily or monthly email allowance, whichever runs out first. This can happen when the broadcast is being prepared, or partway through sending if the remaining recipients no longer fit. `failure_detail` gives you the count and the limit.\n- `internal_error`: Something went wrong on our side. Open a support ticket if it keeps happening.\n- `workspace_suspended`: The workspace is suspended, so the broadcast stopped sending. Recipients not yet sent to are not sent to, even after reactivation. Contact Bird support to reactivate the workspace.",
+        description="Why the broadcast failed. Set when `status` is `failed`, and `null` the rest of the time. A failed broadcast cannot be sent again; once the cause is fixed, create a new broadcast.\n\n- `empty_audience`: There was nobody to send to. Either the audience has no members, or every address in it is suppressed.\n- `audience_unavailable`: The audience no longer exists, so there was nothing to resolve.\n- `content_invalid`: The broadcast could not be set up to send. `failure_detail` explains what went wrong. It is one of these:\n  - The broadcast has no template, or the template it uses no longer exists. Choose an existing template for the new broadcast.\n  - The template has no published version, or its published version has no subject and no body. Publish the template, or add content and publish it.\n  - The template uses a loop or reads a value that a broadcast cannot provide. Remove it, or use a contact property instead, then publish the template again.\n  - The template requires a language, but the broadcast has not selected one. Set `template.language` on the new broadcast to one of the template's languages.\n  - The selected language is not available on the published template version. Choose one of that version's languages, or publish a version that includes the selected language.\n  - The sending domain is no longer verified. Verify the domain again.\n  - The configured IP pool has no usable IP address.\n  - We could not hand the prepared message to the delivery system. This is a problem on our side.\n- `insufficient_funds`: There was not enough in the workspace balance to pay for the send.\n- `quota_exceeded`: The send would have gone past your organization's daily or monthly email allowance, whichever runs out first. This can happen when the broadcast is being prepared, or partway through sending if the remaining recipients no longer fit. `failure_detail` gives you the count and the limit.\n- `internal_error`: Something went wrong on our side. Open a support ticket if it keeps happening.\n- `workspace_suspended`: The workspace is suspended, so the broadcast stopped sending. Recipients not yet sent to are not sent to, even after reactivation. Contact Bird support to reactivate the workspace.\n- `pause_expired`: The broadcast stayed paused for 35 days and was not resumed. Recipients not yet sent to were not sent to.",
     )] = None
     failure_detail: Annotated[Optional[str], Field(
         description="A sentence explaining the failure in more detail than `failure_reason` does, and `null` when the broadcast has not failed. Show it to the person using your app. Do not write code that reads it, because the wording can change. Branch on `failure_reason` instead.",
@@ -7866,10 +7941,27 @@ class ComplianceDataType(str, Enum):
     document = "document"
 
 
+class ComplianceRequirementFieldOptionCondition(BaseModel):
+    "When to offer one accepted value, by the answer to another requirement on the same form."
+    model_config = ConfigDict(extra="allow")
+    field: Annotated[str, Field(
+        description="The `key` of the requirement whose answer decides.",
+        min_length=1,
+    )]
+    values: Annotated[List[str], Field(
+        description="The answers to that requirement this value is offered for.",
+        min_length=1,
+    )]
+
+
 class ComplianceRequirementFieldOption(BaseModel):
     model_config = ConfigDict(extra="allow")
     value: Annotated[str, Field(description="What to send.", min_length=1)]
     label: Annotated[str, Field(description="What to show.", min_length=1)]
+    offered_when: Annotated[Optional[ComplianceRequirementFieldOptionCondition], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Offer this value only when the requirement named in `field` is answered with one of `values`, and offer it while that requirement has no answer yet. A new submission that pairs the value with another answer is refused with a validation error. An update to a submission you already filed is not refused for the pairing; read the submission's status for what happens next. Absent when the value does not depend on another answer. Set today on the options of `business_registration_type` on a form that verifies a business and takes one registration type and one `business_registration_country`, by the country answered there.",
+    )] = None
 
 
 class ComplianceFieldValidation(BaseModel):
@@ -31470,7 +31562,7 @@ class VoiceTrunkGateway(BaseModel):
         ge=0,
     )]
     origination_format: Annotated[str, Field(
-        description="How the calling number is spelled to this gateway, as a template whose\n`{number}` stands for the number without its leading `+`. It is stated\nin the `P-Asserted-Identity` header of the delivered call.\n\nA gateway that has not asked for anything else reports `+{number}`,\nwhich is E.164. A format with no `{number}` states that same identity on\nevery call, whoever called.",
+        description="The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nThe default is E.164 (`+{number}`).\n\nWith the upcoming inbound routing update, Bird sends the selected identity\nheader (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.",
         examples=["+{number}"],
         max_length=64,
         min_length=1,
@@ -31509,7 +31601,7 @@ class VoiceTrunkGatewayCreate(BaseModel):
     )]
     origination_format: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="How this gateway wants the calling number spelled. Write a template whose\n`{number}` stands for the number without its leading `+`; the result is\nstated in the `P-Asserted-Identity` header of the delivered call.\n\nOmit it for E.164, which is `+{number}`. The template may add digits,\nletters and the characters `-_.!~*'()&=+$,;?/%#` around `{number}`, which\nmay appear at most once, and anything else in braces is rejected so a\nmisspelled placeholder cannot reach a call.\n\nA format with no `{number}` at all states the same identity on every call,\nwhich is what a peer that only accepts one authorized number wants. The\ncall then carries nothing about who really called.",
+        description="The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nOmit the field for E.164 (`+{number}`).\nA format can contain digits, letters and\nthe characters `-_.!~*'()&=+$,;?/%#`. Use `{number}` at most once.\nOther placeholders are rejected.\n\nWith the upcoming inbound routing update, Bird sends the selected identity\nheader (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.",
         examples=["+{number}"],
         max_length=64,
     )] = None
@@ -31540,7 +31632,7 @@ class VoiceTrunkGatewayUpdate(BaseModel):
     )] = None
     origination_format: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="How this gateway wants the calling number spelled, as a template whose\n`{number}` stands for the number without its leading `+`. The result is\nstated in the `P-Asserted-Identity` header of the delivered call.\n\nSend an empty string to go back to E.164, which is `+{number}`. The template\nmay add digits, letters and the characters `-_.!~*'()&=+$,;?/%#` around\n`{number}`, which may appear at most once, and anything else in braces is\nrejected so a misspelled placeholder cannot reach a call.\n\nA format with no `{number}` at all states the same identity on every call,\nwhich is what a peer that only accepts one authorized number wants. The\ncall then carries nothing about who really called.",
+        description="The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nSend an empty string to restore E.164 (`+{number}`).\nA format can contain digits, letters and\nthe characters `-_.!~*'()&=+$,;?/%#`. Use `{number}` at most once.\nOther placeholders are rejected.\n\nWith the upcoming inbound routing update, Bird sends the selected identity\nheader (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.",
         examples=["+{number}"],
         max_length=64,
     )] = None
