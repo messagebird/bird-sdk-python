@@ -229,6 +229,7 @@ class ComplianceProgram:
     SHORT_CODE: Final = "short_code"
     SHORT_CODE_FTEU: Final = "short_code_fteu"
     TOLL_FREE: Final = "toll_free"
+    UIFN: Final = "uifn"
 
 
 class DestinationRegion:
@@ -626,6 +627,7 @@ class NumberType:
     SHORT_CODE: Final = "short_code"
     SHORT_CODE_FTEU: Final = "short_code_fteu"
     TOLL_FREE: Final = "toll_free"
+    UIFN: Final = "uifn"
 
 
 class NumbersOrderStatus:

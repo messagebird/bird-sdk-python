@@ -18,7 +18,7 @@ _PATH = "/v1/whatsapp/messages"
 
 @dataclass(frozen=True)
 class WhatsappMedia:
-    """Media downloaded from a received WhatsApp message. ``content_type`` is
+    """Media downloaded from a WhatsApp message. ``content_type`` is
     what storage declared, which is the message's own ``mime_type``."""
 
     data: bytes
@@ -82,14 +82,16 @@ class WhatsappMessages(Resource):
     def media(
         self, message_id: str, media_id: str, options: RequestOptions | None = None
     ) -> WhatsappMedia:
-        """Download the media on a received WhatsApp message — an image, video,
-        audio clip, sticker or document. ``media_id`` is the ``id`` on the
-        message's content object, which ``client.whatsapp.get`` returns.
+        """Download the media on a WhatsApp message — an image, video, audio
+        clip, sticker or document on a received message, or on one Bird sent
+        from a stored file. ``media_id`` is the ``id`` on the message's content
+        object, which ``client.whatsapp.get`` returns.
 
         Media expires with its message, 30 days after it arrives, and this
-        raises a 404 :class:`APIStatusError` from then on. A 410 means only the
-        file expired: the message still lists the media's ``mime_type`` and
-        ``caption``. Messages sent through Bird carry no stored media.
+        raises a 404 :class:`APIStatusError` from then on. A file Bird sent
+        expires 30 days after it was uploaded, which can be earlier. A 410 means
+        only the file expired: the message still lists the media's ``mime_type``
+        and ``caption``. A message sent by ``url`` carries no stored file.
 
         ```python
         media = client.whatsapp.messages.media(
@@ -123,7 +125,7 @@ class AsyncWhatsappMessages(AsyncResource):
     async def media(
         self, message_id: str, media_id: str, options: RequestOptions | None = None
     ) -> WhatsappMedia:
-        """Download a received message's media; see :meth:`WhatsappMessages.media`."""
+        """Download a message's media; see :meth:`WhatsappMessages.media`."""
         response = await self._client.request(
             "GET", _media_path(message_id, media_id), success_status=302, **_opts(options)
         )
