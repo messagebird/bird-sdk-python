@@ -3366,6 +3366,14 @@ class WhatsAppNumber(BaseModel):
     )]
 
 
+class SMSMessagingProfileID(RootModel[str]):
+    root: str
+
+
+class MailboxID(RootModel[str]):
+    root: str
+
+
 class RealtimeEventName(RootModel[str]):
     root: str
 
@@ -4547,10 +4555,10 @@ class EmailBroadcastFundingHoldResolution(BaseModel):
 
 
 class EmailBroadcastFundingHold(BaseModel):
-    "Why sending stopped for funds or a sending limit, and what happens next. Present only while `status` is `waiting_for_funds` or `paused`.\n\nFor a funds hold, add funds during the wait to let sending continue automatically. After the broadcast pauses, check the balance and add funds if it is still short, then resume it explicitly. For `send_limit_reached`, adding funds does not help: sending continues when the limit allows more email, and after a pause you resume it once it does. Resume is refused while the next batch still cannot be paid for or would go over a sending limit. A failed broadcast cannot resume.\n\nEach interruption can wait up to 20 minutes for funds. An interruption for a sending limit (`send_limit_reached`) waits until 10 minutes after the next midnight UTC, when the daily limit resets. Checks, refused batches and partial top-ups during the same interruption do not extend its deadline. Automatic continuation or an explicit resume clears the hold; if sending later stops again, a new wait begins."
+    "Why sending stopped for funds or a sending limit, and what happens next. Present only while `status` is `waiting_for_funds` or `paused`.\n\nFor a funds hold, add funds during the wait to let sending continue automatically. After the broadcast pauses, check the balance and add funds if it is still short, then resume it explicitly. For `send_limit_reached`, adding funds does not help: sending continues when the limit allows more email, and after a pause you resume it once it does. Resume sends what the limits allow and is refused while not even part of the next batch can be paid for or fits within the sending limits. A failed broadcast cannot resume.\n\nEach interruption can wait up to 20 minutes for funds. An interruption for the daily limit waits until 10 minutes after the next midnight UTC, when the daily limit resets. Other sending limits pause the broadcast within a few minutes, after sending what still fits, unless they reset before that deadline. Checks, refused batches and top-ups that still let nothing send do not extend its deadline. A top-up that lets part of the next batch send ends the interruption, so a later refusal starts a new 20-minute wait. Automatic continuation or an explicit resume clears the hold; if sending later stops again, a new wait begins."
     model_config = ConfigDict(extra="allow")
     reason: Annotated[EmailBroadcastFundingHoldReason, Field(
-        description="Why sending stopped for funds or a sending limit.\n\n- `automatic_top_up`: Sending stopped while automatic top-up was active. Sending can continue automatically when a funding check succeeds before `wait_until`.\n- `funds_required`: Sending stopped because your balance cannot pay for more email. While `waiting_for_funds`, a manual or automatic top-up can restart sending before `wait_until`. If the broadcast is `paused`, add funds if needed, then resume it.\n- `wait_expired`: Status is `paused`. The automatic wait ended before sending continued. Add funds if needed, then resume the broadcast.\n- `send_limit_reached`: Sending stopped because the next batch would go over one of your organization's email sending limits, such as its daily limit. While `waiting_for_funds`, Bird checks once a minute and continues sending if the limit allows the next batch before `wait_until`, such as after the daily limit resets at midnight UTC. If the broadcast is `paused`, the limit did not allow sending before `wait_until`. Resume it once the limit allows more email, or cancel it.",
+        description="Why sending stopped for funds or a sending limit.\n\n- `automatic_top_up`: Sending stopped while automatic top-up was active. Sending can continue automatically when a funding check succeeds before `wait_until`.\n- `funds_required`: Sending stopped because your balance cannot pay for more email. While `waiting_for_funds`, a manual or automatic top-up can restart sending before `wait_until`. If the broadcast is `paused`, add funds if needed, then resume it.\n- `wait_expired`: Status is `paused`. The automatic wait ended before sending continued. Add funds if needed, then resume the broadcast.\n- `send_limit_reached`: Sending stopped at one of your organization's email sending limits, such as its daily limit. While `waiting_for_funds`, we check once a minute and sending picks up again if the limit allows more email before `wait_until`, for example after the daily limit resets at midnight UTC. A limit that does not reset by then pauses the broadcast shortly after it sends what fits. Resume a `paused` broadcast once the limit allows more email, or cancel it.",
     )]
     wait_until: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -4566,7 +4574,7 @@ class EmailBroadcastFundingHold(BaseModel):
     )] = None
     expires_at: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="When a paused broadcast stops for good if it is not resumed. It then fails with `pause_expired` and its remaining recipients are not sent. Each pause gets its own 35 days. Present only while `status` is `paused`, once the pause's expiry is set; servers start setting it in a later release, and a pause without it does not expire.",
+        description="When a paused broadcast stops for good if it is not resumed. It then fails with `pause_expired` and its remaining recipients are not sent. Each pause gets its own 35 days. Present only while `status` is `paused`, once the pause's expiry is set.",
         examples=["2026-10-07T08:35:03Z"],
         min_length=1,
     )] = None
@@ -4781,7 +4789,7 @@ class EmailBroadcast(BaseModel):
     )]
     funding_hold: Annotated[Optional[EmailBroadcastFundingHold], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Why sending stopped for funds or a sending limit, and what happens next. Present only while `status` is `waiting_for_funds` or `paused`.\n\nFor a funds hold, add funds during the wait to let sending continue automatically. After the broadcast pauses, check the balance and add funds if it is still short, then resume it explicitly. For `send_limit_reached`, adding funds does not help: sending continues when the limit allows more email, and after a pause you resume it once it does. Resume is refused while the next batch still cannot be paid for or would go over a sending limit. A failed broadcast cannot resume.\n\nEach interruption can wait up to 20 minutes for funds. An interruption for a sending limit (`send_limit_reached`) waits until 10 minutes after the next midnight UTC, when the daily limit resets. Checks, refused batches and partial top-ups during the same interruption do not extend its deadline. Automatic continuation or an explicit resume clears the hold; if sending later stops again, a new wait begins.",
+        description="Why sending stopped for funds or a sending limit, and what happens next. Present only while `status` is `waiting_for_funds` or `paused`.\n\nFor a funds hold, add funds during the wait to let sending continue automatically. After the broadcast pauses, check the balance and add funds if it is still short, then resume it explicitly. For `send_limit_reached`, adding funds does not help: sending continues when the limit allows more email, and after a pause you resume it once it does. Resume sends what the limits allow and is refused while not even part of the next batch can be paid for or fits within the sending limits. A failed broadcast cannot resume.\n\nEach interruption can wait up to 20 minutes for funds. An interruption for the daily limit waits until 10 minutes after the next midnight UTC, when the daily limit resets. Other sending limits pause the broadcast within a few minutes, after sending what still fits, unless they reset before that deadline. Checks, refused batches and top-ups that still let nothing send do not extend its deadline. A top-up that lets part of the next batch send ends the interruption, so a later refusal starts a new 20-minute wait. Automatic continuation or an explicit resume clears the hold; if sending later stops again, a new wait begins.",
     )] = None
     next: Annotated[Optional[List[NextAction]], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -5225,7 +5233,7 @@ class EmailBroadcastSendQuota(BaseModel):
         ge=0,
     )]
     allowed: Annotated[int, Field(
-        description="Number of recipients covered by the organization's email send allowance at `send_at`, or now if you omit it. Equals `recipients` when no email limit restricts the send. It is lower when the remaining allowance cannot cover the audience.\n\nPartially covered broadcasts send in whole batches. This count is rounded down to a batch boundary and can be lower than `remaining`. Read this value directly instead of calculating it from `limit` and `remaining`.\n\nA value of 0 means no recipients are currently covered. This happens if the audience exceeds a full daily or funded monthly limit, if a temporary funding restriction blocks sending, or if the remaining allowance cannot cover a batch. Use `can_start` to decide whether a broadcast with insufficient funds can start and wait for funds.",
+        description="Number of recipients covered by the organization's email send allowance at `send_at`, or now if you omit it. Equals `recipients` when no email limit restricts the send. It is lower when the remaining allowance cannot cover the audience.\n\nPartially covered broadcasts send in whole batches. This count is rounded down to a batch boundary and can be lower than `remaining`. Read this value directly instead of calculating it from `limit` and `remaining`.\n\nA broadcast whose audience is larger than this sends what the allowance covers, then waits or pauses at the limit. A value of 0 means no recipients are currently covered. This happens if a temporary funding restriction blocks sending or the remaining allowance cannot cover a batch. Use `can_start` to decide whether a broadcast with insufficient funds can start and wait for funds.",
         examples=[5000],
         ge=0,
     )]
@@ -5246,7 +5254,7 @@ class EmailBroadcastSendQuota(BaseModel):
     )] = None
     resets_at: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="When usage resets to 0 for the email limit identified by `limited_by`, evaluated at `send_at`, or now if you omit it.\n\nA broadcast sent before this time uses the same window and the allowance left after other sends. A broadcast sent at or after this time uses a new window. If `recipients` exceeds a full daily or funded monthly limit, the send is rejected in any window with that limit. When `limit_reason` is `unfunded`, the reported `limit` can instead be a temporary funding restriction; use `can_start` to determine whether the broadcast can start and wait for funds. Pass the later time as `send_at` to check whether the other email limit still restricts the send.\n\nOmitted when no email limit restricts the send, when the reset is at or before `send_at`, or when the billing period has ended and the next one has not started.",
+        description="When usage resets to 0 for the email limit identified by `limited_by`, evaluated at `send_at`, or now if you omit it.\n\nA broadcast sent before this time uses the same window and the allowance left after other sends. A broadcast sent at or after this time uses a new window. When `limit_reason` is `unfunded`, the reported `limit` can instead be a temporary funding restriction; use `can_start` to determine whether the broadcast can start and wait for funds. Pass the later time as `send_at` to check whether the other email limit still restricts the send.\n\nOmitted when no email limit restricts the send, when the reset is at or before `send_at`, or when the billing period has ended and the next one has not started.",
         examples=["2026-09-01T00:00:00Z"],
         min_length=1,
     )] = None
@@ -5259,7 +5267,7 @@ class EmailBroadcastSendQuota(BaseModel):
         description="The organization's broadcast count allowance for the current window. This counts broadcasts rather than emails. The window is the billing period, or the UTC day when no current billing period is available.\n\nSending or scheduling a draft uses one broadcast from the window current when you submit the request. The scheduled send time does not determine the window. Sending an already scheduled broadcast again uses no additional broadcast allowance. `send_at` on the send-quota request does not change this allowance.",
     )] = None
     can_start: Annotated[bool, Field(
-        description="Whether the organization's email limits let this broadcast start at `send_at`, or now if you omit it. This ignores a temporary funding restriction, including exhausted included volume when paid overage is available. It still checks daily limits and the monthly limit that applies after funding is restored.\n\nIt is `false` when no recipient fits the daily or funded monthly limits, including when the audience exceeds a full daily or funded monthly limit, or when usage has exhausted either limit. The response field `remaining` can instead reflect the temporary funding restriction: with `limit_reason: unfunded`, `remaining: 0` can accompany `can_start: true` if those daily and funded monthly limits allow sending. The broadcast can then start and wait for funds. A `true` value does not reserve allowance or promise that every recipient is sent. Other checks still apply when you send.",
+        description="Whether the organization's email limits let this broadcast start at `send_at`, or now if you omit it. This ignores a temporary funding restriction, including exhausted included volume when paid overage is available. It still checks daily limits and the monthly limit that applies after funding is restored.\n\nIt is `false` when no recipient fits the daily or funded monthly limits because usage has exhausted either limit. An audience larger than a limit can start: the broadcast sends what fits, then waits or pauses at the limit. The response field `remaining` can instead reflect the temporary funding restriction: with `limit_reason: unfunded`, `remaining: 0` can accompany `can_start: true` if those daily and funded monthly limits allow sending. The broadcast can then start and wait for funds. A `true` value does not reserve allowance or promise that every recipient is sent. Other checks still apply when you send.",
         examples=[True],
     )]
 
@@ -6554,10 +6562,6 @@ class SMSMessageCategory(str, Enum):
     marketing = "marketing"
     authentication = "authentication"
     service = "service"
-
-
-class SMSMessagingProfileID(RootModel[str]):
-    root: str
 
 
 class SMSMessageID(RootModel[str]):
@@ -24321,10 +24325,6 @@ class EmailTemplateSubmitResult(BaseModel):
 
 
 class InboundAddressID(RootModel[str]):
-    root: str
-
-
-class MailboxID(RootModel[str]):
     root: str
 
 
