@@ -1005,6 +1005,7 @@ class WhatsAppErrorCode:
     """Values of WhatsAppErrorCode known at this SDK version (open enum)."""
 
     INSUFFICIENT_BALANCE: Final = "insufficient_balance"
+    INSUFFICIENT_QUALITY_OR_BID: Final = "insufficient_quality_or_bid"
     INTERNAL_ERROR: Final = "internal_error"
     MEDIA_REJECTED: Final = "media_rejected"
     PRICE_NOT_FOUND: Final = "price_not_found"

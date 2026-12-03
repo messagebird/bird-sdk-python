@@ -19,6 +19,7 @@ class SmsSendersListParams(TypedDict, total=False):
     """Query params for ``client.sms_senders.list``. Every key is optional."""
 
     type: str
+    q: str
     number_id: str
     sort: str
     order: str
@@ -42,6 +43,7 @@ class SmsSenders(Resource):
         self,
         *,
         type: str | None = None,
+        q: str | None = None,
         number_id: str | None = None,
         sort: str | None = None,
         order: str | None = None,
@@ -54,6 +56,7 @@ class SmsSenders(Resource):
         """Every sender your workspace can send from, dedicated numbers and alphanumeric strings alike, each carrying where it stands per country. Start here when you do not already hold a sender id: nothing else hands you one, and every other read in this area is addressed by it. A sender's `status` says whether it can send at all; `sms_sender_requirements.list` is where you find out which destinations are open to it and what the closed ones want first."""
         query = {
             "type": type,
+            "q": q,
             "number_id": number_id,
             "sort": sort,
             "order": order,
@@ -107,6 +110,7 @@ class AsyncSmsSenders(AsyncResource):
         self,
         *,
         type: str | None = None,
+        q: str | None = None,
         number_id: str | None = None,
         sort: str | None = None,
         order: str | None = None,
@@ -119,6 +123,7 @@ class AsyncSmsSenders(AsyncResource):
         """Every sender your workspace can send from, dedicated numbers and alphanumeric strings alike, each carrying where it stands per country. Start here when you do not already hold a sender id: nothing else hands you one, and every other read in this area is addressed by it. A sender's `status` says whether it can send at all; `sms_sender_requirements.list` is where you find out which destinations are open to it and what the closed ones want first."""
         query = {
             "type": type,
+            "q": q,
             "number_id": number_id,
             "sort": sort,
             "order": order,

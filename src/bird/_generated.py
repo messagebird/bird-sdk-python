@@ -2419,6 +2419,7 @@ class WhatsAppErrorCode(str, Enum):
     recipient_suppressed = "recipient_suppressed"
     media_rejected = "media_rejected"
     workspace_suspended = "workspace_suspended"
+    insufficient_quality_or_bid = "insufficient_quality_or_bid"
 
 
 class WhatsAppErrorCodeStatsPoint(BaseModel):
@@ -6782,7 +6783,7 @@ class SMSMessage(BaseModel):
     )]
     text: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The message body. Absent on media-only or subject-only MMS and on a binary message, which returns `binary` instead. For a template send, this is the rendered text after parameter substitution. System template messages preserve the surrounding text and mask sensitive codes with one asterisk per digit. Authentication messages without declared sensitive variables return `**REDACTED**`. The recipient receives the real code; message history retains only its masked representation.",
+        description="The message body. Absent on media-only or subject-only MMS, on an inbound message that carried no content, and on a binary message, which returns `binary` instead. For a template send, this is the rendered text after parameter substitution. System template messages preserve the surrounding text and mask sensitive codes with one asterisk per digit. Authentication messages without declared sensitive variables return `**REDACTED**`. The recipient receives the real code; message history retains only its masked representation.",
         examples=["Your order has shipped and is on its way."],
         min_length=1,
     )] = None
@@ -10436,6 +10437,10 @@ class WhatsAppAddress(BaseModel):
     )] = None
 
 
+class WhatsAppFileID(RootModel[str]):
+    root: str
+
+
 class WhatsAppLocationSend(BaseModel):
     "A free-form location to send: a point on the map the recipient can open in their maps app. Deliverable only inside an open 24-hour customer service window; outside one, send a template instead."
     model_config = ConfigDict(extra="allow")
@@ -10593,10 +10598,6 @@ class WhatsAppText(BaseModel):
         examples=["Does it come in another color?"],
         min_length=1,
     )]
-
-
-class WhatsAppFileID(RootModel[str]):
-    root: str
 
 
 class WhatsAppImage(BaseModel):
@@ -11217,7 +11218,7 @@ class WhatsAppError(BaseModel):
     "Failure detail for a message that could not be delivered or was rejected."
     model_config = ConfigDict(extra="allow")
     code: Annotated[Annotated[Union[WhatsAppErrorCode, str], Field(union_mode="left_to_right")], Field(
-        description="Standardized failure reason:\n\n- `insufficient_balance`: The workspace wallet could not fund the send.\n- `price_not_found`: No price was configured for the destination and template.\n- `internal_error`: An unexpected service failure occurred.\n- `undeliverable`: The recipient could not be reached.\n- `service_window_expired`: The 24-hour service window closed; send a template.\n- `rate_limited`: The send was throttled.\n- `recipient_suppressed`: The recipient is on the workspace suppression list.\n- `media_rejected`: WhatsApp could not fetch the media URL, or refused the file it found there or the stored file Bird handed it; a stored file that expired or was removed before the message was sent is reported here too, and in rare cases an earlier attempt that Bird could not confirm may still have been delivered. `description` carries the reason.\n- `workspace_suspended`: The workspace is suspended, so Bird stopped this message and will not send it after reactivation. In rare cases an earlier attempt that Bird could not confirm may still have been delivered. A message refused after it was charged keeps its charge. Contact Bird support to reactivate the workspace.\n\nThis is an open enum. Accept unrecognized values.",
+        description="Standardized failure reason:\n\n- `insufficient_balance`: The workspace wallet could not fund the send.\n- `price_not_found`: No price was configured for the destination and template.\n- `internal_error`: An unexpected service failure occurred.\n- `undeliverable`: The recipient could not be reached.\n- `service_window_expired`: The 24-hour service window closed; send a template.\n- `rate_limited`: The send was throttled.\n- `recipient_suppressed`: The recipient is on the workspace suppression list.\n- `media_rejected`: WhatsApp could not fetch the media URL, or refused the file it found there or the stored file Bird handed it; a stored file that expired or was removed before the message was sent is reported here too, and in rare cases an earlier attempt that Bird could not confirm may still have been delivered. `description` carries the reason.\n- `workspace_suspended`: The workspace is suspended, so Bird stopped this message and will not send it after reactivation. In rare cases an earlier attempt that Bird could not confirm may still have been delivered. A message refused after it was charged keeps its charge. Contact Bird support to reactivate the workspace.\n- `insufficient_quality_or_bid`: WhatsApp did not deliver this marketing message because of the template's quality or, for a template with a maximum price, its bid. Raising either can help later sends but does not guarantee delivery.\n\nThis is an open enum. Accept unrecognized values.",
     )]
     description: Annotated[str, Field(
         description="Human-readable explanation of the failure.",
