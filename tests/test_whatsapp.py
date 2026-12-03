@@ -83,3 +83,41 @@ def test_send_bid_multiplier_without_a_template_still_reaches_the_api() -> None:
     client().whatsapp.send(to="+14155552671", from_="+14155552672", bid_multiplier=0.8)
     body = json.loads(route.calls.last.request.content)
     assert body["template"] == {"bid_multiplier": 0.8}
+
+
+@respx.mock
+def test_send_media_by_stored_file_id() -> None:
+    document = {"file_id": "waf_01kyb2m4xq7whs0d8n3prv6tez", "caption": "Invoice 4821"}
+    route = respx.post(f"{BASE}/v1/whatsapp/messages").mock(
+        return_value=httpx.Response(202, json=_message({}))
+    )
+    client().whatsapp.send(to="+14155552671", from_="+13124495648", document=document)
+    body = json.loads(route.calls.last.request.content)
+    assert body["document"] == document
+
+
+@respx.mock
+def test_send_template_media_header_by_stored_file_id() -> None:
+    components = [
+        {"type": "header", "parameters": [{"type": "document", "file_id": "waf_01kyb2m4xq7whs0d8n3prv6tez"}]}
+    ]
+    route = respx.post(f"{BASE}/v1/whatsapp/messages").mock(
+        return_value=httpx.Response(202, json=_message({}))
+    )
+    client().whatsapp.send(
+        to="+14155552671",
+        from_="+13124495648",
+        template="order_invoice",
+        language="en_US",
+        components=components,
+    )
+    client().whatsapp.send(
+        to="+14155552671",
+        from_="+13124495648",
+        template="order_invoice",
+        language="en_US",
+        parameters={"header_file_id": "waf_01kyb2m4xq7whs0d8n3prv6tez"},
+    )
+    by_components, by_parameters = (json.loads(call.request.content)["template"] for call in route.calls)
+    assert by_components["components"] == components
+    assert by_parameters["parameters"] == {"header_file_id": "waf_01kyb2m4xq7whs0d8n3prv6tez"}

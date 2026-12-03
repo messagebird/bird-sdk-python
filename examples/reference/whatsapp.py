@@ -503,3 +503,9 @@ def whatsapp_conversations_get_message() -> None:
         "wacv_01krdgeqcxet5s7t44vh8rt9mg", "wam_01krdgeqcxet5s7t44vh8rt9mg"
     )
     print(message.direction, message.status)
+
+
+def whatsapp_files_get() -> None:
+    file = client.whatsapp.files.get("waf_01kyb2m4xq7whs0d8n3prv6tez")
+    # Only a message from file.from_ can send it, until expires_at.
+    print(file.name, file.mime_type, file.size, file.expires_at)

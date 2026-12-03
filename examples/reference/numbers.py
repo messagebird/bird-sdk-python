@@ -75,3 +75,11 @@ def numbers_update() -> None:
         "nda_01krdgeqcxet5s7t44vh8rt9mg", name="Support line", reference="STORE-042"
     )
     print(allocated.name, allocated.reference)
+
+
+def numbers_cancel_bulk() -> None:
+    answer = client.numbers.cancel_bulk(
+        number_ids=["nda_01krdgeqcxet5s7t44vh8rt9mg", "nda_01krdgeqcxet5s7t44vh8rt9mh"]
+    )
+    for item in answer.data:
+        print(item.number_id, item.outcome)

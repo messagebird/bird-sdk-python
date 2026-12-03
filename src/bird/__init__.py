@@ -55,6 +55,7 @@ from bird.resources.email_gen import EmailContentParams, EmailRecipientsParams
 from bird.resources.compliance_attachments import ComplianceAttachment, ComplianceFile
 from bird.resources.voice_legs_recordings import VoiceRecordingAudio
 from bird.resources.sms_messages import SmsMediaDownload
+from bird.resources.whatsapp_files import WhatsappFileContent
 from bird.resources.whatsapp_messages import WhatsappMedia
 from bird.resources.whatsapp_business_accounts_gen import (
     WhatsappBusinessAccountsListParams,
@@ -260,6 +261,7 @@ from bird._generated import (
     WebhookEvent,
     WhatsAppEvent,
     WhatsAppEventList,
+    WhatsAppFile,
     WhatsAppMessage,
     WhatsAppGroup,
     WhatsAppGroupError,
@@ -1319,10 +1321,12 @@ __all__ = [
     "ComplianceAttachment",
     "ComplianceFile",
     "WhatsappMedia",
+    "WhatsappFileContent",
     "SmsMediaDownload",
     "VoiceRecordingAudio",
     "WhatsappSendParams",
     "WhatsAppMessage",
+    "WhatsAppFile",
     "WhatsAppEvent",
     "WhatsAppEventList",
     "WhatsAppNumber",

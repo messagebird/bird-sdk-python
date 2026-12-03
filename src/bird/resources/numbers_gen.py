@@ -8,6 +8,8 @@ from urllib.parse import quote
 
 from bird._generated import (
     Number,
+    NumberBulkCancel,
+    NumberBulkCancelResult,
     NumberUpdate,
 )
 from bird._models import to_wire
@@ -36,6 +38,14 @@ class NumbersUpdateParams(TypedDict, total=False):
 
     name: str | None
     reference: str | None
+
+
+class _NumbersCancelBulkRequired(TypedDict):
+    number_ids: Sequence[str]
+
+
+class NumbersCancelBulkParams(_NumbersCancelBulkRequired, total=False):
+    """Params for ``client.numbers.cancel_bulk``. ``number_ids`` is required."""
 
 
 class NumbersBase(Resource):
@@ -164,6 +174,35 @@ class NumbersBase(Resource):
         """
         return self._delete_model(f"/v1/numbers/{quote(number_id, safe='')}", Number, options)
 
+    def cancel_bulk(
+        self,
+        *,
+        number_ids: Sequence[str],
+        options: RequestOptions | None = None,
+    ) -> NumberBulkCancelResult:
+        """
+        ```python
+        answer = client.numbers.cancel_bulk(
+            number_ids=["nda_01krdgeqcxet5s7t44vh8rt9mg", "nda_01krdgeqcxet5s7t44vh8rt9mh"]
+        )
+        for item in answer.data:
+            print(item.number_id, item.outcome)
+        ```
+        """
+        body = to_wire(
+            NumberBulkCancel,
+            {
+                "number_ids": number_ids,
+            },
+        )
+        return self._write(
+            "POST",
+            "/v1/numbers/bulk-cancel",
+            body,
+            NumberBulkCancelResult,
+            options,
+        )
+
 
 class AsyncNumbersBase(AsyncResource):
     def list(
@@ -290,3 +329,32 @@ class AsyncNumbersBase(AsyncResource):
         ```
         """
         return await self._delete_model(f"/v1/numbers/{quote(number_id, safe='')}", Number, options)
+
+    async def cancel_bulk(
+        self,
+        *,
+        number_ids: Sequence[str],
+        options: RequestOptions | None = None,
+    ) -> NumberBulkCancelResult:
+        """
+        ```python
+        answer = await client.numbers.cancel_bulk(
+            number_ids=["nda_01krdgeqcxet5s7t44vh8rt9mg", "nda_01krdgeqcxet5s7t44vh8rt9mh"]
+        )
+        for item in answer.data:
+            print(item.number_id, item.outcome)
+        ```
+        """
+        body = to_wire(
+            NumberBulkCancel,
+            {
+                "number_ids": number_ids,
+            },
+        )
+        return await self._write(
+            "POST",
+            "/v1/numbers/bulk-cancel",
+            body,
+            NumberBulkCancelResult,
+            options,
+        )

@@ -25,6 +25,7 @@ from bird.resources.whatsapp_keyword_rules_gen import (
     AsyncWhatsappKeywordRules,
     WhatsappKeywordRules,
 )
+from bird.resources.whatsapp_files import AsyncWhatsappFiles, WhatsappFiles
 from bird.resources.whatsapp_messages import AsyncWhatsappMessages, WhatsappMessages
 from bird.resources.whatsapp_numbers import AsyncWhatsappNumbers, WhatsappNumbers
 from bird.resources.whatsapp_reaction_gen import AsyncWhatsappReaction, WhatsappReaction
@@ -120,6 +121,7 @@ class Whatsapp(WhatsappBase):
         super().__init__(client)
         self.stats = WhatsappStats(client)
         self.messages = WhatsappMessages(client)
+        self.files = WhatsappFiles(client)
         self.templates = WhatsappTemplates(client)
         self.groups = WhatsappGroups(client)
         self.reaction = WhatsappReaction(client)
@@ -156,7 +158,10 @@ class Whatsapp(WhatsappBase):
     ) -> WhatsAppMessage:
         """Send one message to a single recipient, carrying exactly one kind of
         content: a template named by its id (``wat_…``) or slug, or a free-form
-        arm shaped like its wire object (``text={"body": …}``). ``interactive``
+        arm shaped like its wire object (``text={"body": …}``). A media arm
+        takes a public ``url`` or the ``file_id`` of a file stored with
+        ``client.whatsapp.files.create``, as does a template's media header
+        parameter. ``interactive``
         is the arm that gives the recipient something to tap — reply buttons, a
         list menu, a link button, media cards, or a request for their location
         or contact details. ``contact_cards`` sends up to five contact cards: a
@@ -209,6 +214,7 @@ class AsyncWhatsapp(AsyncWhatsappBase):
         super().__init__(client)
         self.stats = AsyncWhatsappStats(client)
         self.messages = AsyncWhatsappMessages(client)
+        self.files = AsyncWhatsappFiles(client)
         self.templates = AsyncWhatsappTemplates(client)
         self.groups = AsyncWhatsappGroups(client)
         self.reaction = AsyncWhatsappReaction(client)

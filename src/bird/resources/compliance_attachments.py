@@ -6,13 +6,13 @@ a multipart body and the other returns raw bytes.
 from __future__ import annotations
 
 from dataclasses import dataclass
-import re
 from typing import IO
-from urllib.parse import quote, unquote
+from urllib.parse import quote
 
 import httpx
 
 from bird._generated import Attachment as ComplianceAttachment
+from bird._files import disposition_filename
 from bird._resource import _opts
 from bird._types import RequestOptions
 from bird.resources.compliance_attachments_gen import (
@@ -36,32 +36,11 @@ class ComplianceFile:
     filename: str | None
 
 
-_EXTENDED_FILENAME = re.compile(r"filename\*\s*=\s*UTF-8''([^;]+)", re.IGNORECASE)
-_PLAIN_FILENAME = re.compile(r'filename\s*=\s*(?:"([^"]*)"|([^;]+))', re.IGNORECASE)
-
-
-def _disposition_filename(header: str | None) -> str | None:
-    # The server sends an ASCII ``filename`` fallback and the RFC 5987
-    # ``filename*`` original; the original wins when it is there.
-    if not header:
-        return None
-    extended = _EXTENDED_FILENAME.search(header)
-    if extended:
-        try:
-            return unquote(extended.group(1).strip(), errors="strict")
-        except UnicodeDecodeError:
-            pass
-    plain = _PLAIN_FILENAME.search(header)
-    if not plain:
-        return None
-    return (plain.group(1) if plain.group(1) is not None else plain.group(2).strip()) or None
-
-
 def _compliance_file(response: httpx.Response) -> ComplianceFile:
     return ComplianceFile(
         data=response.content,
         content_type=response.headers.get("Content-Type") or "application/octet-stream",
-        filename=_disposition_filename(response.headers.get("Content-Disposition")),
+        filename=disposition_filename(response.headers.get("Content-Disposition")),
     )
 
 

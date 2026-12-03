@@ -198,6 +198,42 @@ class UserID(RootModel[str]):
     root: str
 
 
+class ErrorType(str, Enum):
+    auth_error = "auth_error"
+    bad_request_error = "bad_request_error"
+    billing_error = "billing_error"
+    client_closed_request_error = "client_closed_request_error"
+    conflict_error = "conflict_error"
+    gone_error = "gone_error"
+    internal_error = "internal_error"
+    misdirected_error = "misdirected_error"
+    not_found_error = "not_found_error"
+    not_implemented_error = "not_implemented_error"
+    payload_too_large_error = "payload_too_large_error"
+    permission_error = "permission_error"
+    precondition_error = "precondition_error"
+    rate_limit_error = "rate_limit_error"
+    service_unavailable_error = "service_unavailable_error"
+    too_early_error = "too_early_error"
+    validation_error = "validation_error"
+
+
+class BulkRowError(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    type: Annotated[ErrorType, Field(
+        description="Machine-readable error category for coarse client branching, the closed vocabulary shared by the top-level error `type` and per-row bulk errors.",
+    )]
+    code: Annotated[str, Field(
+        description="Specific error code for this row, from the same catalog as the top-level error `code`. The code distinguishes cases a coarse `type` cannot, such as two different reasons a row is invalid.",
+        min_length=6,
+        pattern="^E\\d{5}$",
+    )]
+    message: Annotated[str, Field(
+        description="Human-readable explanation of why this row failed.",
+        min_length=1,
+    )]
+
+
 class APIKeyID(RootModel[str]):
     root: str
 
@@ -10486,6 +10522,13 @@ class WhatsAppMessageTemplateComponentParameter(BaseModel):
         examples=["https://cdn.example.com/receipts/a1b2c3.png"],
         min_length=1,
     )] = None
+    file_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A file you uploaded with `POST /v1/whatsapp/files`, as the media header of an `image`, `video`, `gif` or `document` parameter. Supply this in place of a URL. The message's `from` must be the number the file was uploaded with, so a Bird-managed template cannot take one. A document without a `filename` is sent under the file's own name. In `template.parameters`, name the file with `header_file_id`, or `header_file_id_1`, `header_file_id_2` for a carousel card, in place of the matching `header_url`.",
+        examples=["waf_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^waf_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
     filename: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="Document name with extension; rejected on other parameter types.",
@@ -11424,7 +11467,7 @@ class WhatsAppTemplateSend(BaseModel):
     )] = None
     parameters: Annotated[Optional[Dict[str, Any]], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The template's inputs as one map, instead of `components`. Each key is a name in the version's `variables`: a placeholder's own name, or its number (`1`, `2`) for a numbered placeholder, `header_url` (or `header_url_1`, `header_url_2` for a carousel card), `header_filename`, `header_location` and `code` for values with no placeholder, `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a numbered URL suffix, or an input a parameter binding reads. A media header left out, or whose value is empty, sends the template's approved sample; a template without one, such as one imported from WhatsApp, needs its media URL. A value is a string, number or boolean, except `header_location`, an object with `latitude` and `longitude`, and optionally `name` and `address`. Keys the language does not use are ignored, and `bird` is reserved. At most 16 KB. Send `parameters` or `components`, not both. A template with parameter bindings, or with named variables in a card or a button URL, takes only `parameters`.",
+        description="The template's inputs as one map, instead of `components`. Each key is a name in the version's `variables`: a placeholder's own name, or its number (`1`, `2`) for a numbered placeholder, `header_url` (or `header_url_1`, `header_url_2` for a carousel card), `header_filename`, `header_location` and `code` for values with no placeholder, `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a numbered URL suffix, or an input a parameter binding reads. A media header left out, or whose value is empty, sends the template's approved sample; a template without one, such as one imported from WhatsApp, needs its media URL. To send a file uploaded with `POST /v1/whatsapp/files` as the header instead, give its ID as `header_file_id` (or `header_file_id_1`, `header_file_id_2`) in place of the matching `header_url`, unless the template derives `header_url` through a parameter binding or reads it elsewhere, which then takes `header_url`. A value is a string, number or boolean, except `header_location`, an object with `latitude` and `longitude`, and optionally `name` and `address`. Keys the language does not use are ignored, and `bird` is reserved. At most 16 KB. Send `parameters` or `components`, not both. A template with parameter bindings, or with named variables in a card or a button URL, takes only `parameters`.",
     )] = None
     components: Annotated[Optional[List[WhatsAppMessageTemplateComponent]], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -11450,11 +11493,19 @@ class WhatsAppTextSend(BaseModel):
 class WhatsAppImageSend(BaseModel):
     "A free-form image to send, with an optional caption. Deliverable only inside an open 24-hour customer service window; outside one, send a template instead."
     model_config = ConfigDict(extra="allow")
-    url: Annotated[str, Field(
-        description="Public HTTPS URL fetched at send time. JPEG/PNG, up to 5 MB.",
+    url: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Public HTTPS URL fetched at send time. JPEG/PNG, up to 5 MB. Give this or `file_id`, not both.",
         examples=["https://cdn.example.com/receipts/a1b2c3.png"],
         min_length=1,
-    )]
+    )] = None
+    file_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A file you uploaded with `POST /v1/whatsapp/files`, a JPEG or PNG image of at most 5 MB, sent from the number it was uploaded with: this message's `from` must match the file's. Supply this in place of a URL.",
+        examples=["waf_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^waf_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
     caption: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="Text shown beneath the image.",
@@ -11466,11 +11517,19 @@ class WhatsAppImageSend(BaseModel):
 class WhatsAppVideoSend(BaseModel):
     "A free-form video to send, with an optional caption. Deliverable only inside an open 24-hour customer service window; outside one, send a template instead."
     model_config = ConfigDict(extra="allow")
-    url: Annotated[str, Field(
-        description="Public HTTPS URL fetched at send time. MP4 with H.264 video and AAC audio, up to 16 MB.",
+    url: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Public HTTPS URL fetched at send time. MP4 with H.264 video and AAC audio, up to 16 MB. Give this or `file_id`, not both.",
         examples=["https://cdn.example.com/unboxing.mp4"],
         min_length=1,
-    )]
+    )] = None
+    file_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A file you uploaded with `POST /v1/whatsapp/files`, an MP4 video of at most 16 MB, sent from the number it was uploaded with: this message's `from` must match the file's. Supply this in place of a URL.",
+        examples=["waf_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^waf_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
     caption: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="Text shown beneath the video.",
@@ -11482,11 +11541,19 @@ class WhatsAppVideoSend(BaseModel):
 class WhatsAppAudioSend(BaseModel):
     "Free-form audio to send, either as a voice note or as a basic audio file. Deliverable only inside an open 24-hour customer service window; outside one, send a template instead."
     model_config = ConfigDict(extra="allow")
-    url: Annotated[str, Field(
-        description="Public HTTPS URL fetched at send time. AAC, AMR, MP3, M4A, or OGG (OPUS, mono), up to 16 MB.",
+    url: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Public HTTPS URL fetched at send time. AAC, AMR, MP3, M4A, or OGG (OPUS, mono), up to 16 MB. Give this or `file_id`, not both.",
         examples=["https://cdn.example.com/voice/9f2e4a.ogg"],
         min_length=1,
-    )]
+    )] = None
+    file_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A file you uploaded with `POST /v1/whatsapp/files`, an audio file of at most 16 MB, sent from the number it was uploaded with: this message's `from` must match the file's. Supply this in place of a URL.",
+        examples=["waf_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^waf_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
     voice: Annotated[Optional[bool], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="Send as a voice note; requires an `.ogg` file with the OPUS codec.",
@@ -11496,21 +11563,37 @@ class WhatsAppAudioSend(BaseModel):
 class WhatsAppStickerSend(BaseModel):
     "A free-form sticker to send. Deliverable only inside an open 24-hour customer service window; outside one, send a template instead."
     model_config = ConfigDict(extra="allow")
-    url: Annotated[str, Field(
-        description="Public HTTPS URL fetched at send time. WebP, up to 100 KB static or 500 KB animated.",
+    url: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Public HTTPS URL fetched at send time. WebP, up to 100 KB static or 500 KB animated. Give this or `file_id`, not both.",
         examples=["https://cdn.example.com/stickers/thumbs-up.webp"],
         min_length=1,
-    )]
+    )] = None
+    file_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A file you uploaded with `POST /v1/whatsapp/files`, a WebP sticker, sent from the number it was uploaded with: this message's `from` must match the file's. Supply this in place of a URL.",
+        examples=["waf_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^waf_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
 
 
 class WhatsAppDocumentSend(BaseModel):
     "A free-form document to send, with an optional caption and filename. Deliverable only inside an open 24-hour customer service window; outside one, send a template instead."
     model_config = ConfigDict(extra="allow")
-    url: Annotated[str, Field(
-        description="Public HTTPS URL fetched at send time, up to 100 MB. PDF, Word, Excel, PowerPoint, and plain text render reliably.",
+    url: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Public HTTPS URL fetched at send time, up to 100 MB. PDF, Word, Excel, PowerPoint, and plain text render reliably. Give this or `file_id`, not both.",
         examples=["https://cdn.example.com/invoices/a1b2c3.pdf"],
         min_length=1,
-    )]
+    )] = None
+    file_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A file you uploaded with `POST /v1/whatsapp/files`, a document of at most 100 MB, sent from the number it was uploaded with: this message's `from` must match the file's. Supply this in place of a URL.",
+        examples=["waf_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^waf_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
     caption: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="Text shown beneath the document.",
@@ -12233,6 +12316,79 @@ class WhatsAppEventList(BaseModel):
     model_config = ConfigDict(extra="allow")
     data: Annotated[List[WhatsAppEvent], Field(
         description="Timeline events for this WhatsApp message, in chronological order. The timeline is bounded and returned in full; this list is not paginated.",
+    )]
+
+
+class WhatsAppFileUpload(BaseModel):
+    "A multipart upload. Send `from`, `name` and `mime_type` before `file`."
+    model_config = ConfigDict(extra="allow")
+    from_: Annotated[str, Field(
+        alias="from",
+        description="Connected E.164 number owned by this workspace that the file is uploaded to WhatsApp with. Only a message sent from this number can send the file.",
+        examples=["+13124495648"],
+        max_length=32,
+        min_length=1,
+    )]
+    name: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Display filename. Defaults to the uploaded filename.",
+        examples=["receipt.pdf"],
+        max_length=200,
+        min_length=1,
+    )] = None
+    mime_type: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Media type of the file. Defaults to the type we detect from the contents; send it for a type detection cannot tell apart, such as an Office document or AAC, AMR, M4A or 3GPP media.",
+        examples=["application/pdf"],
+        max_length=255,
+        min_length=1,
+    )] = None
+    file: Annotated[str, Field(
+        description="The file, at most 100 MB, as the last part of the form. Its filename becomes the file's name unless `name` is given.",
+        min_length=1,
+    )]
+
+
+class WhatsAppFile(BaseModel):
+    "A file stored for your WhatsApp messages and already handed to WhatsApp for the number in `from`. Send it by passing `id` as `file_id` on a free-form media send or a template's media header from that number. It is kept for 30 days after it is uploaded."
+    model_config = ConfigDict(extra="allow")
+    id: Annotated[str, Field(
+        description="ID of the stored file, which a free-form media send or a template's media header accepts as `file_id`.",
+        examples=["waf_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^waf_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    from_: Annotated[str, Field(
+        alias="from",
+        description="The E.164 number the file was uploaded to WhatsApp with; only a message from this number can send it.",
+        examples=["+13124495648"],
+        min_length=1,
+    )]
+    name: Annotated[str, Field(
+        description="Display filename.",
+        examples=["receipt.pdf"],
+        min_length=1,
+    )]
+    mime_type: Annotated[str, Field(
+        description="Media type of the file.",
+        examples=["application/pdf"],
+        min_length=1,
+    )]
+    size: Annotated[int, Field(
+        description="File size in bytes.",
+        examples=[48213],
+        ge=1,
+        le=104857600,
+    )]
+    created_at: Annotated[str, Field(
+        description="When the file was stored.",
+        examples=["2026-12-03T12:00:00Z"],
+        min_length=1,
+    )]
+    expires_at: Annotated[str, Field(
+        description="When the file is removed, 30 days after it was stored. A send within 24 hours of this time is refused.",
+        examples=["2027-01-02T12:00:00Z"],
+        min_length=1,
     )]
 
 
@@ -31082,6 +31238,54 @@ class NumbersOrderCreate(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
         description="Ownership paperwork for a number being ordered, where its country requires any. Optional always: the order completes and the number is yours either way, and supplying this only decides whether it can carry traffic sooner. Read `GET /v1/compliance/requirements` for the number to learn what is asked for, or file it after the order with `POST /v1/compliance/submissions`. Filing this cannot fail your order: if it is refused, the number is still yours and you can file again. The answers are a legal representation filed under the name of the business they describe. Sending this block uses the order's existing `numbers` scope at write level.",
     )] = None
+
+
+class NumberBulkCancel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    number_ids: Annotated[List[str], Field(
+        description="Select up to 25 distinct numbers from one workspace.",
+        max_length=25,
+        min_length=1,
+    )]
+
+
+class NumberCancellationOutcome(str, Enum):
+    scheduled = "scheduled"
+    released = "released"
+    failed = "failed"
+    not_attempted = "not_attempted"
+    unknown = "unknown"
+
+
+class NumberBulkCancelResultItem(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    number_id: Annotated[str, Field(
+        description="Identifier of a number allocated to your workspace, as returned in the id field of `GET /v1/numbers`.",
+        examples=["nda_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^(nda|nal)_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    outcome: Annotated[NumberCancellationOutcome, Field(
+        description="A scheduled number remains allocated with its current restrictions until its release date. A released number was given up immediately. A failed item was refused. Retry unattempted items in a new request. For an unknown outcome, check the number before retrying because the cancellation may have taken effect.",
+    )]
+    releases_at: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="End of the paid period for a scheduled cancellation.",
+    )] = None
+    released_at: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Time of release for an immediately released number.",
+    )] = None
+    error: Annotated[Optional[BulkRowError], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
+
+
+class NumberBulkCancelResult(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: Annotated[List[NumberBulkCancelResultItem], Field(
+        description="One outcome per number, in request order.",
+    )]
 
 
 class NumberUpdate(BaseModel):
