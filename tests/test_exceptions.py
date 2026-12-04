@@ -160,6 +160,29 @@ def test_from_response_surfaces_quota_context() -> None:
     err = from_response(422, json.dumps(body), {})
     assert isinstance(err, ValidationError)
     assert err.quota == QuotaContext(quota_key="webhook_subscriptions_max", scope="workspace")
+    enriched_body = {
+        "error": {
+            "type": "validation_error",
+            "code": "E06009",
+            "message": "x",
+            "quota": {
+                "quota_key": "email_monthly_max",
+                "scope": "organization",
+                "limit": 0,
+                "usage": 0,
+                "resets_at": "2027-01-01T00:00:00Z",
+            },
+        }
+    }
+    enriched = from_response(422, json.dumps(enriched_body), {})
+    assert isinstance(enriched, ValidationError)
+    assert enriched.quota == QuotaContext(
+        quota_key="email_monthly_max",
+        scope="organization",
+        limit=0,
+        usage=0,
+        resets_at="2027-01-01T00:00:00Z",
+    )
     bare = from_response(422, json.dumps({"error": {"type": "validation_error", "code": "E06009", "message": "x"}}), {})
     assert isinstance(bare, ValidationError)
     assert bare.quota is None

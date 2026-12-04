@@ -106,13 +106,6 @@ def sms_sender_registrations_create() -> None:
     client.sms_sender_registrations.create("snd_01krdgeqcxet5s7t44vh8rt9mg", country_code="NL")
 
 
-def billing_prices_resolve() -> None:
-    import os
-    # Use a delegated user OAuth token with org:billing:read in its issuing region.
-    client = Bird(api_key=os.environ["BIRD_OAUTH_ACCESS_TOKEN"], region="eu1")
-    client.billing_prices.resolve(product_slug="sms_sender_registration", dimensions={"country_code": "NL", "sender_type": "alphanumeric"})
-
-
 def billing_wallets_list() -> None:
     import os
     # Use a delegated user OAuth token with org:billing:read in its issuing region.

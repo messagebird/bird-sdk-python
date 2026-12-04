@@ -32,7 +32,7 @@ from bird.resources.lookup_gen import AsyncLookup, Lookup
 from bird.resources.sms_senders_gen import SmsSenders, AsyncSmsSenders
 from bird.resources.sms_sender_requirements_gen import SmsSenderRequirements, AsyncSmsSenderRequirements
 from bird.resources.sms_sender_registrations_gen import SmsSenderRegistrations, AsyncSmsSenderRegistrations
-from bird.resources.billing_prices_gen import BillingPrices, AsyncBillingPrices
+from bird.resources.billing_rates_gen import BillingRates, AsyncBillingRates
 from bird.resources.billing_wallets_gen import BillingWallets, AsyncBillingWallets
 from bird.resources.compliance_attachments import AsyncComplianceAttachments, ComplianceAttachments
 from bird.resources.compliance_document_templates import (
@@ -278,7 +278,7 @@ class Bird(SyncAPIClient):
         self.compliance_attachments = ComplianceAttachments(self)
         self.compliance_identities = ComplianceIdentities(self)
         self.billing_wallets = BillingWallets(self)
-        self.billing_prices = BillingPrices(self)
+        self.billing_rates = BillingRates(self)
         self.sms_sender_registrations = SmsSenderRegistrations(self)
         self.sms_sender_requirements = SmsSenderRequirements(self)
         self.sms_senders = SmsSenders(self)
@@ -437,7 +437,7 @@ class AsyncBird(AsyncAPIClient):
         self.compliance_attachments = AsyncComplianceAttachments(self)
         self.compliance_identities = AsyncComplianceIdentities(self)
         self.billing_wallets = AsyncBillingWallets(self)
-        self.billing_prices = AsyncBillingPrices(self)
+        self.billing_rates = AsyncBillingRates(self)
         self.sms_sender_registrations = AsyncSmsSenderRegistrations(self)
         self.sms_sender_requirements = AsyncSmsSenderRequirements(self)
         self.sms_senders = AsyncSmsSenders(self)

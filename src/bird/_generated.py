@@ -94,6 +94,23 @@ class QuotaErrorContext(BaseModel):
     scope: Annotated[QuotaScope, Field(
         description="Which limit refused the request.\n\n- `organization`: the limit shared by every workspace in the organization.\n- `workspace`: the limit set for this workspace.",
     )]
+    limit: Annotated[Optional[int], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Effective limit for the refusing scope, when available.",
+        examples=[10],
+        ge=0,
+    )] = None
+    usage: Annotated[Optional[int], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Current usage against the refusing scope before this request, when available.",
+        examples=[10],
+        ge=0,
+    )] = None
+    resets_at: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="When the periodic allowance resets, for period-scoped quotas.",
+        examples=["2026-12-01T00:00:00Z"],
+    )] = None
 
 
 class ErrorBodyType(str, Enum):
@@ -195,6 +212,10 @@ class TemplateSlug(RootModel[str]):
 
 
 class UserID(RootModel[str]):
+    root: str
+
+
+class AssetID(RootModel[str]):
     root: str
 
 
@@ -4357,6 +4378,12 @@ class EmailEvent(BaseModel):
         min_length=1,
         pattern="^er_[0-9a-hjkmnp-tv-z]{26}$",
     )]
+    broadcast_id: Annotated[Optional[str], Field(
+        description="The broadcast stored on this event, so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast or the event carried no broadcast. An opt-out Bird records itself can recover the broadcast from the recipient's stored send even when the unsubscribe link named none, so it can name a broadcast where the webhook event reported null. Current servers always include the field.",
+        examples=["eb_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^eb_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
     bounce_type: Annotated[Optional[EmailEventBounceType], Field(
         description="Bounce classification. Present on `email.bounced`, `email.out_of_band_bounce`, and\n`email.deferred` events.\n\n- `hard`: a permanent failure (invalid address or non-existent domain).\n- `soft`: a transient failure (mailbox full or server temporarily unavailable).\n- `block`: the receiving mail server blocked the sending IP for reputation reasons.\n- `admin`: an administrative refusal (relaying denied or blocklisted domain).\n- `undetermined`: the receiving server's response is ambiguous.",
     )] = None
@@ -5438,6 +5465,11 @@ class EmailBroadcastValidationResult(BaseModel):
     )] = None
 
 
+class EmailBroadcastPreviewValidation(str, Enum):
+    strict = "strict"
+    relaxed = "relaxed"
+
+
 class EmailBroadcastPreviewRequest(BaseModel):
     "Replacements over the saved broadcast, and the contact to render this preview for. A supplied field replaces the saved value for this preview only and an omitted field keeps it; nothing is saved. A changed template ID clears the saved language and parameters before supplied replacements apply, and repeating the same ID keeps them."
     model_config = ConfigDict(extra="allow")
@@ -5469,6 +5501,10 @@ class EmailBroadcastPreviewRequest(BaseModel):
         examples=["con_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^con_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+    validation: Annotated[Optional[EmailBroadcastPreviewValidation], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="How the preview treats a missing value: a parameter with no value or contact data with no `contact_id`. Contact property fallbacks apply first. `strict` returns `422` naming it. `relaxed` renders it blank and lists it in `problems`. Defaults to `strict`.",
     )] = None
 
 
@@ -7970,6 +8006,14 @@ class SMSSenderID(RootModel[str]):
     root: str
 
 
+class TCREntityType(str, Enum):
+    sole_proprietor = "sole_proprietor"
+    private_profit = "private_profit"
+    public_profit = "public_profit"
+    non_profit = "non_profit"
+    government = "government"
+
+
 class ComplianceDataType(str, Enum):
     string = "string"
     text = "text"
@@ -8122,6 +8166,28 @@ class ComplianceRequirementField(BaseModel):
     reason: Annotated[Optional[str], Field(
         description="Why this requirement was rejected, when it was. `null` otherwise.",
     )]
+
+
+class TCRCampaignUseCase(str, Enum):
+    two_factor_authentication = "two_factor_authentication"
+    account_notification = "account_notification"
+    agents_franchises = "agents_franchises"
+    charity = "charity"
+    customer_care = "customer_care"
+    delivery_notification = "delivery_notification"
+    fraud_alert = "fraud_alert"
+    higher_education = "higher_education"
+    k12_education = "k12_education"
+    low_volume = "low_volume"
+    m2m = "m2m"
+    marketing = "marketing"
+    mixed = "mixed"
+    political = "political"
+    polling_voting = "polling_voting"
+    proxy = "proxy"
+    public_service_announcement = "public_service_announcement"
+    security_alert = "security_alert"
+    sweepstake = "sweepstake"
 
 
 class AttachmentStatus(str, Enum):
@@ -8375,10 +8441,6 @@ class AssetUploadSessionState(str, Enum):
     rejected = "rejected"
     cancelled = "cancelled"
     expired = "expired"
-
-
-class AssetID(RootModel[str]):
-    root: str
 
 
 class AssetUploadReceipt(BaseModel):
@@ -30879,13 +30941,8 @@ class BillingPricingInterval(BaseModel):
     )]
 
 
-class BillingPricingModel(str, Enum):
-    plan = "plan"
-    metered = "metered"
-    rate_card = "rate_card"
-    unit_subscription = "unit_subscription"
-    custom = "custom"
-    counter = "counter"
+class BillingPriceIncrement(RootModel[str]):
+    root: str
 
 
 class NumberType(str, Enum):
@@ -31308,67 +31365,774 @@ class AutomationPortKey(RootModel[str]):
     root: str
 
 
-class BillingResolvedPrice(BaseModel):
+class BillingAMBRateItem(str, Enum):
+    monthly_active_contact = "monthly_active_contact"
+    invitation = "invitation"
+
+
+class BillingAMBRateUnit(str, Enum):
+    contact = "contact"
+    invitation = "invitation"
+
+
+class BillingRate(BaseModel):
+    "The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out."
     model_config = ConfigDict(extra="allow")
-    is_priced: Annotated[bool, Field(
-        description="Whether a published price matched. True includes an explicitly published zero price. False means no price matched and the zero amounts are placeholders, not a quote.",
-        examples=[True],
-    )]
-    unit_price: Money
-    tax_rate: Annotated[str, Field(
-        description="The tax rate applied to this price for your organization, as a decimal (for example `0.21` for 21%). `0` if your organization is tax-exempt or no tax applies.",
-        examples=["0.21"],
+    amount: Annotated[str, Field(
+        description="The price of one unit. Where the rate has two fees, it is the sum of the fees present.",
+        examples=["0.0097"],
         min_length=1,
     )]
-    tax_amount: Money
-    gross_price: Money
-    billing_unit_size: Annotated[int, Field(
-        description="Number of units that form one chargeable block. Overage usage is ceiling-rounded to the nearest multiple of this value before the unit price is applied. A value of 1 charges per individual unit.",
-        examples=[1000],
+    currency_code: Annotated[str, Field(
+        description="ISO 4217 three-letter currency code.",
+        examples=["EUR"],
+        max_length=3,
+        min_length=3,
+        pattern="^[A-Z]{3}$",
+    )]
+    transaction_amount: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Our own fee for one unit, on a rate made of two fees. It is the rate behind `cost.transaction_amount` on a message. Left out on a rate with a single fee, and where this fee is not priced.",
+        examples=["0.0062"],
+        min_length=1,
+    )] = None
+    passthrough_amount: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The third-party fee passed on for one unit. It is the rate behind `cost.passthrough_amount` on a message. Left out on a rate with a single fee, and where no such fee applies.",
+        examples=["0.0035"],
+        min_length=1,
+    )] = None
+
+
+class BillingAMBRate(BaseModel):
+    "What your organization pays for one unit of an Apple Messages for Business fee."
+    model_config = ConfigDict(extra="allow")
+    item: Annotated[BillingAMBRateItem, Field(
+        description="What an Apple Messages for Business rate is for:\n- `monthly_active_contact`: One contact of one business in one workspace, charged at your first message to it in a calendar month, counted in UTC. The same person messaged by two businesses is two contacts.\n- `invitation`: One invitation, charged once before it is sent. The fee stays when the send then fails.",
+    )]
+    unit: Annotated[BillingAMBRateUnit, Field(description="What one `rate` pays for.")]
+    rate: Annotated[BillingRate, Field(
+        description="The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out.",
+    )]
+
+
+class BillingAMBRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingAMBRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingEmailRateItem(str, Enum):
+    email = "email"
+    dedicated_ip = "dedicated_ip"
+
+
+class BillingEmailRateUnit(str, Enum):
+    email = "email"
+    ip_address = "ip_address"
+
+
+class BillingEmailRate(BaseModel):
+    "What your organization pays for one unit of an email item: an email charged to your balance, or a dedicated IP address for one period."
+    model_config = ConfigDict(extra="allow")
+    item: Annotated[BillingEmailRateItem, Field(
+        description="What an email rate is for:\n- `email`: One email charged to your balance: a message accepted for one recipient, sent on its own or in a broadcast, or one inbound email delivered to you. Email inside your plan's allowance is not charged at this rate.\n- `dedicated_ip`: One dedicated IP address, charged per `recurring_period` for as long as you keep it.",
+    )]
+    unit: Annotated[BillingEmailRateUnit, Field(
+        description="What one `rate` pays for.",
+    )]
+    rate: Annotated[BillingRate, Field(
+        description="The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out.",
+    )]
+    recurring_period: Annotated[Optional[BillingPricingInterval], Field(
+        description="The period `rate` covers on `dedicated_ip`. `null` on `email`, which is charged per email.",
+    )]
+    intervals_per_charge: Annotated[Optional[int], Field(
+        description="How many `recurring_period`s one charge bills at once, so a charge for an IP address your plan does not include is `rate` multiplied by this. It is your signed contract's billing frequency where one applies, and the product's own count otherwise. `null` on `email`.",
         ge=1,
+    )]
+
+
+class BillingEmailRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingEmailRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingLookupEmailRate(BaseModel):
+    "What your organization pays for one answered email lookup, at the pay-as-you-go price charged to your wallet. Lookups made under a Lookup plan follow that plan's allowance and overage terms, which are not quoted here."
+    model_config = ConfigDict(extra="allow")
+    unit: Annotated[Literal["lookup"], Field(description="What one `rate` pays for.")]
+    rate: Annotated[BillingRate, Field(
+        description="The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out.",
+    )]
+
+
+class BillingLookupEmailRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingLookupEmailRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingLookupPhoneNumberRateItem(str, Enum):
+    lookup = "lookup"
+    classification = "classification"
+    porting = "porting"
+    presence = "presence"
+    roaming = "roaming"
+    sim_swap = "sim_swap"
+    score = "score"
+
+
+class BillingLookupPhoneNumberRateUnit(str, Enum):
+    lookup = "lookup"
+    property = "property"
+
+
+class BillingLookupPhoneNumberRate(BaseModel):
+    "What your organization pays for one item of a phone number lookup. Rows with a `null` `country_code` or `mcc_mnc` are fallbacks. To find the rate of an item, look for its row with the number's country and network, then its country and a `null` network, then the row where both are `null`. The first row found is the rate."
+    model_config = ConfigDict(extra="allow")
+    country_code: Annotated[Optional[str], Field(
+        description="The country of the looked-up number this rate is specific to. `null` on a rate that applies to every country without a row of its own.",
+        examples=["US"],
+        max_length=2,
+        min_length=2,
+        pattern="^[A-Za-z]{2}$",
+    )]
+    mcc_mnc: Annotated[Optional[str], Field(
+        description="The mobile network of the looked-up number this rate is specific to, as its MCC and MNC digits. `null` on a rate that applies to every network without a row of its own.",
+        min_length=1,
+    )]
+    item: Annotated[BillingLookupPhoneNumberRateItem, Field(
+        description="What a phone number lookup rate is for:\n- `lookup`: The lookup itself, charged once per lookup.\n- `classification`, `porting`, `presence`, `roaming`, `sim_swap`, `score`: One property, charged in addition to the lookup when you request it and it is delivered.",
+    )]
+    unit: Annotated[BillingLookupPhoneNumberRateUnit, Field(
+        description="What one `rate` pays for.",
+    )]
+    rate: Annotated[BillingRate, Field(
+        description="The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out.",
+    )]
+
+
+class BillingLookupPhoneNumberRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingLookupPhoneNumberRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingMMSInboundRate(BaseModel):
+    "What your organization pays to receive one MMS. Rows with a `null` `mcc_mnc` or `sender_type` are fallbacks. To find the rate for a message, take the rows for the country of the number that received it, then look for a row with the sender's network and the receiving number's type, then that network and a `null` type, then a `null` network and that type, then the row where both are `null`. The first row found is the rate."
+    model_config = ConfigDict(extra="allow")
+    country_code: Annotated[str, Field(
+        description="ISO 3166-1 alpha-2 country code.",
+        examples=["US"],
+        max_length=2,
+        min_length=2,
+        pattern="^[A-Za-z]{2}$",
+    )]
+    mcc_mnc: Annotated[Optional[str], Field(
+        description="The mobile network of the subscriber who sent the message, as its MCC and MNC digits, not the network of the receiving number. `null` on a rate that applies to every network without a row of its own.",
+        examples=["310260"],
+        min_length=1,
+    )]
+    sender_type: Annotated[Optional[SMSSenderType], Field(
+        description="The type of the receiving number this rate is specific to. A number that receives messages is a `long_code`, `short_code` or `toll_free`. `null` on a rate that applies to every number type without a row of its own.",
+    )]
+    unit: Annotated[Literal["message"], Field(
+        description="What a message rate is charged per:\n- `message`: One message, whatever its length.",
+    )]
+    rate: Annotated[BillingRate, Field(
+        description="The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out.",
+    )]
+
+
+class BillingMMSInboundRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingMMSInboundRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingMMSOutboundRate(BaseModel):
+    "What your organization pays to send one MMS to a destination. Rows with a `null` `category` or `mcc_mnc` are fallbacks. To find the rate for a message, take the rows for its destination country and sender type, then look for a row with the message's category and network, then its category and a `null` network, then a `null` category and its network, then the row where both are `null`. The first row found is the rate."
+    model_config = ConfigDict(extra="allow")
+    country_code: Annotated[str, Field(
+        description="ISO 3166-1 alpha-2 country code.",
+        examples=["US"],
+        max_length=2,
+        min_length=2,
+        pattern="^[A-Za-z]{2}$",
+    )]
+    mcc_mnc: Annotated[Optional[str], Field(
+        description="The destination mobile network this rate is specific to, as its MCC and MNC digits. `null` on a rate that applies to every network without a row of its own.",
+        examples=["310260"],
+        min_length=1,
+    )]
+    sender_type: Annotated[SMSSenderType, Field(
+        description="The kind of sender identity a message was sent from: a standard long-code number, a short code, an alphanumeric sender ID, or a toll-free number. Toll-free is its own value rather than a kind of long code, because it carries a separate regulatory regime and both sending policy and pricing key on it directly.",
+    )]
+    category: Annotated[Optional[SMSMessageCategory], Field(
+        description="The message category this rate is specific to. `null` on a rate that applies to every category without a row of its own.",
+    )]
+    unit: Annotated[Literal["message"], Field(
+        description="What a message rate is charged per:\n- `message`: One message, whatever its length.",
+    )]
+    rate: Annotated[BillingRate, Field(
+        description="The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out.",
+    )]
+
+
+class BillingMMSOutboundRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingMMSOutboundRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingNumberRatePricing(BaseModel):
+    "What your organization pays for a new number, net of tax, in your billing currency. The fields have the meaning of the same fields on an available number's `pricing`."
+    model_config = ConfigDict(extra="allow")
+    setup_price: Annotated[Optional[Money], Field(
+        description="One-off setup fee, net of tax. Its `amount` is `\"0\"` when the published fee is zero. `null` when no setup fee applies to this country and number type.",
+    )]
+    recurring_price: Money
+    recurring_period: Annotated[BillingPricingInterval, Field(
+        description="A period: a unit and a count. A day is a fixed 24-hour UTC period. A larger `count` lengthens the period without multiplying the amount quoted for it.",
+    )]
+    intervals_per_charge: Annotated[int, Field(
+        description="How many `recurring_period`s one charge bills at once. Your organization is charged `recurring_price` multiplied by this at purchase and at each renewal.",
+        examples=[12],
+        ge=1,
+    )]
+
+
+class BillingNumberRate(BaseModel):
+    "What a phone number costs your organization to acquire in a country, by number type. It is the price a new number is subscribed at. A number you already hold can carry its own price, which is on the number itself."
+    model_config = ConfigDict(extra="allow")
+    country_code: Annotated[str, Field(
+        description="ISO 3166-1 alpha-2 country code.",
+        examples=["US"],
+        max_length=2,
+        min_length=2,
+        pattern="^[A-Za-z]{2}$",
+    )]
+    number_type: Annotated[Annotated[Union[NumberType, str], Field(union_mode="left_to_right")], Field(
+        description="Physical type of a phone number. A `uifn` is a universal international freephone number (+800): it belongs to no country, so its `country_code` is `XX`, and it receives voice calls only. New number types may be added over time, so treat unrecognized values as supported types rather than errors.",
+    )]
+    pricing: Annotated[BillingNumberRatePricing, Field(
+        description="What your organization pays for a new number, net of tax, in your billing currency. The fields have the meaning of the same fields on an available number's `pricing`.",
+    )]
+
+
+class BillingNumberRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingNumberRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingSMS10DLCRateItem(str, Enum):
+    brand_registration = "brand_registration"
+    campaign = "campaign"
+    campaign_vetting = "campaign_vetting"
+
+
+class BillingSMS10DLCRateUnit(str, Enum):
+    registration = "registration"
+    campaign = "campaign"
+    submission = "submission"
+
+
+class BillingSMS10DLCRatePricing(BaseModel):
+    "The fee of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied, in the shape the SMS sender rates use. A `brand_registration` or `campaign_vetting` fee is the `setup_price` and a `campaign` fee the `recurring_price`; the other price is `null`."
+    model_config = ConfigDict(extra="allow")
+    setup_price: Annotated[Optional[Money], Field(
+        description="The fee charged once for each `unit`: a brand registration, or a campaign's submission for vetting. `null` on a `campaign` rate.",
+    )]
+    recurring_price: Annotated[Optional[Money], Field(
+        description="The price per `recurring_period` a new campaign is subscribed at. A renewal is charged the rate that applies when it renews. `null` on a fee charged once.",
+    )]
+    recurring_period: Annotated[Optional[BillingPricingInterval], Field(
+        description="The period `recurring_price` covers. `null` on a fee charged once.",
+    )]
+    intervals_per_charge: Annotated[Optional[int], Field(
+        description="How many `recurring_period`s one charge bills at once, so a charge is `recurring_price` multiplied by this. It is your signed contract's billing frequency where one applies, and the product's own count otherwise. `null` on a fee charged once.",
+        ge=1,
+    )]
+
+
+class BillingSMS10DLCRate(BaseModel):
+    "What your organization pays for one US 10DLC registration fee. Carrier fees on messages and the fees of other sender registrations are not on this card."
+    model_config = ConfigDict(extra="allow")
+    item: Annotated[BillingSMS10DLCRateItem, Field(
+        description="What a US 10DLC registration rate is for:\n- `brand_registration`: Registering a brand, charged once for each registration submitted. Priced by the brand's `entity_type`.\n- `campaign`: Keeping a campaign registered, charged per `recurring_period` from the campaign's registration. Priced by the campaign's `use_case`.\n- `campaign_vetting`: The review of a campaign, charged once for each submission of the campaign.",
+    )]
+    entity_type: Annotated[Optional[TCREntityType], Field(
+        description="The brand entity type a `brand_registration` rate applies to. `null` on other items. A sole proprietor is not listed, because a sole proprietor brand cannot be registered yet.",
+        examples=["private_profit"],
+    )]
+    use_case: Annotated[Optional[TCRCampaignUseCase], Field(
+        description="The campaign use case a `campaign` rate applies to. `null` on other items.",
+    )]
+    unit: Annotated[BillingSMS10DLCRateUnit, Field(
+        description="What one fee pays for.",
+    )]
+    pricing: Annotated[BillingSMS10DLCRatePricing, Field(
+        description="The fee of one `unit`, net of tax, in your organization's billing currency, after your agreed prices are applied, in the shape the SMS sender rates use. A `brand_registration` or `campaign_vetting` fee is the `setup_price` and a `campaign` fee the `recurring_price`; the other price is `null`.",
+    )]
+
+
+class BillingSMS10DLCRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingSMS10DLCRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingSMSInboundRate(BaseModel):
+    "What your organization pays to receive one SMS segment. Rows with a `null` `mcc_mnc` or `sender_type` are fallbacks. To find the rate for a message, take the rows for the country of the number that received it, then look for a row with the sender's network and the receiving number's type, then that network and a `null` type, then a `null` network and that type, then the row where both are `null`. The first row found is the rate."
+    model_config = ConfigDict(extra="allow")
+    country_code: Annotated[str, Field(
+        description="ISO 3166-1 alpha-2 country code.",
+        examples=["US"],
+        max_length=2,
+        min_length=2,
+        pattern="^[A-Za-z]{2}$",
+    )]
+    mcc_mnc: Annotated[Optional[str], Field(
+        description="The mobile network of the subscriber who sent the message, as its MCC and MNC digits, not the network of the receiving number. `null` on a rate that applies to every network without a row of its own.",
+        examples=["310260"],
+        min_length=1,
+    )]
+    sender_type: Annotated[Optional[SMSSenderType], Field(
+        description="The type of the receiving number this rate is specific to. A number that receives messages is a `long_code`, `short_code` or `toll_free`. `null` on a rate that applies to every number type without a row of its own.",
+    )]
+    unit: Annotated[Literal["segment"], Field(
+        description="What an SMS rate is charged per:\n- `segment`: One message segment. A long message is sent as several segments and charged for each.",
+    )]
+    rate: Annotated[BillingRate, Field(
+        description="The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out.",
+    )]
+
+
+class BillingSMSInboundRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingSMSInboundRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingSMSOutboundRate(BaseModel):
+    "What your organization pays to send one SMS segment to a destination. Rows with a `null` `category` or `mcc_mnc` are fallbacks. To find the rate for a message, take the rows for its destination country and sender type, then look for a row with the message's category and network, then its category and a `null` network, then a `null` category and its network, then the row where both are `null`. The first row found is the rate."
+    model_config = ConfigDict(extra="allow")
+    country_code: Annotated[str, Field(
+        description="ISO 3166-1 alpha-2 country code.",
+        examples=["US"],
+        max_length=2,
+        min_length=2,
+        pattern="^[A-Za-z]{2}$",
+    )]
+    mcc_mnc: Annotated[Optional[str], Field(
+        description="The destination mobile network this rate is specific to, as its MCC and MNC digits. `null` on a rate that applies to every network without a row of its own.",
+        examples=["310260"],
+        min_length=1,
+    )]
+    sender_type: Annotated[SMSSenderType, Field(
+        description="The kind of sender identity a message was sent from: a standard long-code number, a short code, an alphanumeric sender ID, or a toll-free number. Toll-free is its own value rather than a kind of long code, because it carries a separate regulatory regime and both sending policy and pricing key on it directly.",
+    )]
+    category: Annotated[Optional[SMSMessageCategory], Field(
+        description="The message category this rate is specific to. `null` on a rate that applies to every category without a row of its own.",
+    )]
+    unit: Annotated[Literal["segment"], Field(
+        description="What an SMS rate is charged per:\n- `segment`: One message segment. A long message is sent as several segments and charged for each.",
+    )]
+    rate: Annotated[BillingRate, Field(
+        description="The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out.",
+    )]
+
+
+class BillingSMSOutboundRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingSMSOutboundRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingSMSSenderRatePricing(BaseModel):
+    "What your organization pays for a sender registration, net of tax, in your billing currency. At least one of the two fees is present on a row."
+    model_config = ConfigDict(extra="allow")
+    setup_price: Annotated[Optional[Money], Field(
+        description="One-off fee charged once for the registration, net of tax. Its `amount` is `\"0\"` when the published fee is zero. `null` when no registration fee applies.",
+    )]
+    recurring_price: Annotated[Optional[Money], Field(
+        description="The rate per `recurring_period` a new registration is subscribed at for keeping the sender registered, net of tax, after your agreed prices are applied. It is the rate before any registrations your plan includes, which are not charged. A renewal is charged the rate that applies when it renews. `null` when no recurring fee applies.",
+    )]
+    recurring_period: Annotated[Optional[BillingPricingInterval], Field(
+        description="The period `recurring_price` covers. `null` when no recurring fee applies.",
+    )]
+    intervals_per_charge: Annotated[Optional[int], Field(
+        description="How many `recurring_period`s one charge bills at once, so a charge is `recurring_price` multiplied by this. It is your signed contract's billing frequency where one applies, and the product's own count otherwise. `null` when no recurring fee applies.",
+        examples=[1],
+        ge=1,
+    )]
+
+
+class BillingSMSSenderRate(BaseModel):
+    "What registering an SMS sender for a destination country costs your organization. Rows with a `null` `sender_type` are fallbacks: to find the fees of a sender, take the row for its destination country and sender type, then the row for that country with a `null` sender type. A country and sender type with no row has no sender registration fee; fees of other programmes, such as US 10DLC and toll-free verification, are not on this card."
+    model_config = ConfigDict(extra="allow")
+    country_code: Annotated[str, Field(
+        description="ISO 3166-1 alpha-2 country code.",
+        examples=["US"],
+        max_length=2,
+        min_length=2,
+        pattern="^[A-Za-z]{2}$",
+    )]
+    sender_type: Annotated[Optional[SMSSenderType], Field(
+        description="The sender type these fees are specific to. `null` on a row that applies to every sender type in the country without a row of its own.",
+    )]
+    pricing: Annotated[BillingSMSSenderRatePricing, Field(
+        description="What your organization pays for a sender registration, net of tax, in your billing currency. At least one of the two fees is present on a row.",
+    )]
+
+
+class BillingSMSSenderRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingSMSSenderRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingVoiceFeature(str, Enum):
+    call_handling = "call_handling"
+    recording = "recording"
+    transcription = "transcription"
+    text_to_speech = "text_to_speech"
+
+
+class BillingVoiceFeatureRate(BaseModel):
+    "What your organization pays for one call feature. The feature is charged separately from the rate of the call itself and from the other features."
+    model_config = ConfigDict(extra="allow")
+    item: Annotated[BillingVoiceFeature, Field(
+        description="A call feature that is charged separately from the call rate:\n- `call_handling`: Bird's per-minute fee for carrying a call. A call pays it once, however many legs it has.\n- `recording`: Recording a call's audio.\n- `transcription`: Turning a recording into text.\n- `text_to_speech`: Speech prepared for a call. The full length of the prepared audio is charged, including audio reused from an earlier prompt and audio the caller hangs up on before it has played.",
+    )]
+    unit: Annotated[Literal["minute"], Field(
+        description="The time a rate is quoted for:\n- `minute`: The rate is the price of one minute.",
     )]
     increment: Annotated[Optional[str], Field(
-        description="The billing rounding window for time-based products, expressed as `{initial_seconds}/{continuation_seconds}`. For example, `60/60` means each unit covers 60 seconds. `null` for per-unit products.",
-        examples=["60/60"],
-    )] = None
-    dimensions: Annotated[Dict[str, str], Field(
-        description="Pricing dimensions that determined this price (for example, `country_code`, `sender_type`).",
+        description="How the feature's duration is rounded before it is priced, as `{first}/{subsequent}` whole seconds. For example, `1/1` charges by the second and `60/60` charges whole minutes. To price a duration, round it up by the increment, multiply the seconds by `rate` and divide by 60. `null` when the price carries no increment.",
+        examples=["60/6"],
+        pattern="^[1-9][0-9]{0,2}/[1-9][0-9]{0,2}$",
     )]
-    name: Annotated[str, Field(
-        description="Display name of the product this price was resolved for.",
-        examples=["10DLC Brand Registration"],
+    rate: Annotated[BillingRate, Field(
+        description="The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out.",
+    )]
+
+
+class BillingVoiceFeatureRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingVoiceFeatureRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingVoiceCallerLineType(str, Enum):
+    fixed = "fixed"
+    mobile = "mobile"
+    payphone = "payphone"
+
+
+class BillingVoiceInboundRate(BaseModel):
+    "What your organization pays per minute for a call arriving on one of its numbers. It does not include the call handling fee or any other call feature, which are charged separately. Rows with a `null` `number_type` or `caller_line_type` are fallbacks. To find the rate for a call, take the rows for the country of the number that received it, then look for a row with the number's type and the caller's line, then that type and a `null` line, then a `null` type and that line, then the row where both are `null`. The first row found is the rate."
+    model_config = ConfigDict(extra="allow")
+    country_code: Annotated[str, Field(
+        description="ISO 3166-1 alpha-2 country code.",
+        examples=["US"],
+        max_length=2,
+        min_length=2,
+        pattern="^[A-Za-z]{2}$",
+    )]
+    number_type: Annotated[Optional[Annotated[Union[NumberType, str], Field(union_mode="left_to_right")]], Field(
+        description="The type of the receiving number this rate is specific to. `null` on a rate that applies to every number type without a row of its own.",
+    )]
+    caller_line_type: Annotated[Optional[BillingVoiceCallerLineType], Field(
+        description="The caller's line this rate is specific to. A line-specific rate applies only when the caller is in the number's own country; every other call pays the row with a `null` line. `null` on a rate that applies to every caller without a row of their own.",
+    )]
+    unit: Annotated[Literal["minute"], Field(
+        description="The time a rate is quoted for:\n- `minute`: The rate is the price of one minute.",
+    )]
+    increment: Annotated[Optional[str], Field(
+        description="How the call's duration is rounded before it is priced, as `{first}/{subsequent}` whole seconds. For example, `1/1` charges by the second and `60/60` charges whole minutes. To price a call, round its duration up by the increment, multiply the seconds by `rate` and divide by 60. `null` when the price carries no increment.",
+        examples=["60/6"],
+        pattern="^[1-9][0-9]{0,2}/[1-9][0-9]{0,2}$",
+    )]
+    rate: Annotated[BillingRate, Field(
+        description="The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out.",
+    )]
+
+
+class BillingVoiceInboundRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingVoiceInboundRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingVoiceDestinationType(str, Enum):
+    mobile = "mobile"
+    fixed = "fixed"
+    toll_free = "toll_free"
+
+
+class BillingVoiceCallZone(str, Enum):
+    domestic = "domestic"
+    eea = "eea"
+    international = "international"
+
+
+class BillingVoiceOutboundRate(BaseModel):
+    "What your organization pays per minute for a call to the numbers of one breakout code, from one call zone. To find the rate for a call, find the breakout code of the dialled number in the prefixes download, then take the row with that code and the call's zone."
+    model_config = ConfigDict(extra="allow")
+    country_code: Annotated[str, Field(
+        description="ISO 3166-1 alpha-2 country code.",
+        examples=["US"],
+        max_length=2,
+        min_length=2,
+        pattern="^[A-Za-z]{2}$",
+    )]
+    breakout_code: Annotated[str, Field(
+        description="The set of destination numbers this rate applies to. Codes can be renamed, split or merged when the breakout codes are revised, which changes `breakout_codes_version`.",
+        examples=["NL-MOB"],
         min_length=1,
     )]
-    external_description: Annotated[Optional[str], Field(
-        description="Customer-facing description of the product this price was resolved for, when set.",
-    )] = None
-    pricing_model: Annotated[BillingPricingModel, Field(
-        description="How this product is priced.\n\n- `plan`: it comes with the organization's subscribed plan, with usage tracked\n  against that plan's included allowance.\n- `metered`: it is billed per unit beyond any included allowance.\n- `rate_card`: the per-unit price varies by attributes of the usage, such as\n  destination, instead of being flat.\n- `unit_subscription`: it is a standalone add-on billed as its own recurring\n  subscription, independent of the plan.\n- `custom`: a pricing arrangement that does not fit the other models.\n- `counter`: usage is recorded without enforcing a spending cap or blocking\n  requests.",
+    line_type: Annotated[Optional[BillingVoiceDestinationType], Field(
+        description="The kind of line the code's numbers are. `null` when the code covers more than one kind of line, or lines Bird cannot classify; its rate still applies to every number its prefixes cover.",
     )]
-    included: Annotated[bool, Field(
-        description="Whether your organization's next unit of this `unit_subscription` product, with the requested `dimensions`, is free because a plan includes it. It reflects the organization's current active entitlements, whatever `plan_id` is requested, so it does not describe a candidate plan. A unit with dimensions that no included pattern matches is not free. `unit_price` and `gross_price` stay the published price a unit pays beyond the included units. Always `false` for other pricing models.",
-        examples=[False],
+    call_zone: Annotated[BillingVoiceCallZone, Field(
+        description="Where a call comes from relative to its destination, decided from the country of the caller\nID the call presents:\n- `domestic`: The caller is in the destination country.\n- `eea`: The caller and the destination are in different countries of the European calling zone, which is the European Economic Area and the United Kingdom.\n- `international`: Any other call, and any call whose caller ID is absent, is not verified or has no known country.",
     )]
-    billing_interval: Annotated[Optional[BillingInterval], Field(
-        json_schema_extra={"x-bird-nullable": False},
-        description="The recurring interval one subscription charge covers.",
-    )] = None
-    billing_interval_count: Annotated[Optional[int], Field(
-        json_schema_extra={"x-bird-nullable": False},
-        description="Compatibility alias for `intervals_per_charge`. Only present when `pricing_model` is `unit_subscription`, or `plan` with configured recurring terms. Omitted for other pricing models and plans without configured terms.",
-        examples=[1],
+    unit: Annotated[Literal["minute"], Field(
+        description="The time a rate is quoted for:\n- `minute`: The rate is the price of one minute.",
+    )]
+    increment: Annotated[Optional[str], Field(
+        description="How the call's duration is rounded before it is priced, as `{first}/{subsequent}` whole seconds. For example, `1/1` charges by the second and `60/60` charges whole minutes. To price a call, round its duration up by the increment, multiply the seconds by `rate` and divide by 60. `null` when the price carries no increment, and on a free rate, which is charged without one.",
+        examples=["60/6"],
+        pattern="^[1-9][0-9]{0,2}/[1-9][0-9]{0,2}$",
+    )]
+    rate: Annotated[BillingRate, Field(
+        description="The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out.",
+    )]
+    breakout_codes_version: Annotated[int, Field(
+        description="The version of the breakout codes this row's code belongs to. The prefixes download carries the same number; when your copy has another, download it again.",
+        examples=[42],
         ge=1,
-    )] = None
-    pricing_interval: Annotated[Optional[BillingPricingInterval], Field(
-        json_schema_extra={"x-bird-nullable": False},
-        description="A period: a unit and a count. A day is a fixed 24-hour UTC period. A larger `count` lengthens the period without multiplying the amount quoted for it.",
-    )] = None
-    intervals_per_charge: Annotated[Optional[int], Field(
-        json_schema_extra={"x-bird-nullable": False},
-        description="Number of complete pricing intervals bought by each recurring charge. Renewal duration is `pricing_interval.count` multiplied by this value. Present alongside `pricing_interval` for `unit_subscription` products and plans with configured recurring terms; omitted otherwise.",
-        examples=[1],
-        ge=1,
-    )] = None
+    )]
+
+
+class BillingVoiceOutboundRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingVoiceOutboundRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingWhatsAppRateCategory(str, Enum):
+    service = "service"
+    authentication = "authentication"
+    authentication_international = "authentication_international"
+    utility = "utility"
+    marketing = "marketing"
+
+
+class BillingWhatsAppOutboundRate(BaseModel):
+    "What your organization pays to send one WhatsApp message to a country in a category."
+    model_config = ConfigDict(extra="allow")
+    country_code: Annotated[str, Field(
+        description="ISO 3166-1 alpha-2 country code.",
+        examples=["US"],
+        max_length=2,
+        min_length=2,
+        pattern="^[A-Za-z]{2}$",
+    )]
+    category: Annotated[BillingWhatsAppRateCategory, Field(
+        description="The category a WhatsApp message is charged under:\n- `service`: A message that is not a template, and any message a Meta Business Agent sends.\n- `authentication`: A template message that delivers a one-time passcode.\n- `authentication_international`: An authentication message to a recipient in another country, as Meta bills it.\n- `utility`: A template message about something the recipient did or asked for.\n- `marketing`: A promotional template message.",
+    )]
+    unit: Annotated[Literal["message"], Field(
+        description="What a message rate is charged per:\n- `message`: One message, whatever its length.",
+    )]
+    rate: Annotated[BillingRate, Field(
+        description="The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out.",
+    )]
+
+
+class BillingWhatsAppOutboundRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingWhatsAppOutboundRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingOperatorNetwork(BaseModel):
+    "The operator one mobile network is grouped under when the network rows of the SMS and MMS rate cards are shown by operator."
+    model_config = ConfigDict(extra="allow")
+    mcc_mnc: Annotated[str, Field(
+        description="The mobile network, as its MCC and MNC digits, the same as on the SMS and MMS rate rows.",
+        examples=["310016"],
+        min_length=1,
+    )]
+    operator: Annotated[str, Field(
+        description="The slug of the operator the network is grouped under.",
+        examples=["at-t"],
+        min_length=1,
+    )]
+    name: Annotated[str, Field(
+        description="The operator's display name. Every network of one operator carries the same name.",
+        examples=["AT&T"],
+        min_length=1,
+    )]
+
+
+class BillingOperatorNetworkList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingOperatorNetwork]
 
 
 class BillingWalletCollectionStatus(str, Enum):

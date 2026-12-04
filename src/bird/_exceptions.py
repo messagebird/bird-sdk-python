@@ -89,6 +89,9 @@ class QuotaContext:
 
     quota_key: str
     scope: str
+    limit: int | None = None
+    usage: int | None = None
+    resets_at: str | None = None
 
 
 
@@ -322,4 +325,14 @@ def _quota(raw: Any) -> QuotaContext | None:
     quota_key, scope = raw.get("quota_key"), raw.get("scope")
     if not (isinstance(quota_key, str) and isinstance(scope, str)):
         return None
-    return QuotaContext(quota_key=quota_key, scope=scope)
+    raw_limit, raw_usage, raw_resets = raw.get("limit"), raw.get("usage"), raw.get("resets_at")
+    limit = raw_limit if isinstance(raw_limit, int) and not isinstance(raw_limit, bool) else None
+    usage = raw_usage if isinstance(raw_usage, int) and not isinstance(raw_usage, bool) else None
+    resets_at = raw_resets if isinstance(raw_resets, str) else None
+    return QuotaContext(
+        quota_key=quota_key,
+        scope=scope,
+        limit=limit,
+        usage=usage,
+        resets_at=resets_at,
+    )

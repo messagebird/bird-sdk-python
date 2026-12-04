@@ -336,3 +336,31 @@ async def test_member_test_requires_caller_intent_key(options: Any) -> None:
         with pytest.raises(BirdError, match="idempotency"):
             await async_client.broadcasts.test(ID1, to="member@example.com", preview_fingerprint="matching", options=options)
     assert not route.called
+
+
+def _preview() -> dict:
+    return {
+        "resolution": {
+            "template_id": "emt_01krdgeqcxet5s7t44vh8rt9mg",
+            "observed_version_id": "emv_01krdgeqcxet5s7t44vh8rt9mg",
+            "effective_language": "en",
+            "requirements_fingerprint": "f",
+        },
+        "subject": "Hi ", "preheader": "", "html": "<p></p>", "text": "",
+        "resolved_parameters": {}, "problems": [], "preview_fingerprint": "p",
+    }
+
+
+@respx.mock
+@pytest.mark.asyncio
+async def test_preview_sends_validation_only_when_given() -> None:
+    route = respx.post(f"{BASE}/v1/email/broadcasts/{ID1}/preview").mock(
+        return_value=httpx.Response(200, json=_preview())
+    )
+    client().broadcasts.preview(ID1)
+    client().broadcasts.preview(ID1, validation="relaxed")
+    async with AsyncBird(api_key="bk_eu1_secret") as async_client:
+        await async_client.broadcasts.preview(ID1, validation="relaxed")
+    bodies = [json.loads(call.request.content or b"{}") for call in route.calls]
+    assert "validation" not in bodies[0]
+    assert [body.get("validation") for body in bodies[1:]] == ["relaxed", "relaxed"]

@@ -9,7 +9,7 @@ generator has no wire conversion for, and ``create``/``update`` also carry a
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Mapping, Sequence, TypedDict
+from typing import Any, Literal, Mapping, Sequence, TypedDict
 from urllib.parse import quote
 
 from bird._base_client import AsyncAPIClient, SyncAPIClient
@@ -426,12 +426,17 @@ class Broadcasts(BroadcastsBase):
         reply_to: Sequence[EmailAddressInput] | None | Omit = omit,
         headers: Mapping[str, str] | Omit = omit,
         brand_id: str | None | Omit = omit,
+        validation: Literal["strict", "relaxed"] | Omit = omit,
         options: RequestOptions | None = None,
     ) -> EmailBroadcastPreviewResult:
         """Render the broadcast's current published content for one contact,
         using its actual values and the inputs given here, without sending
         mail. Pass ``contact_id`` when the template reads contact data; the
-        returned ``preview_fingerprint`` is what ``test`` repeats.
+        returned ``preview_fingerprint`` is what ``test`` repeats. Contact
+        property fallbacks apply first. A missing value (a parameter with no
+        value or contact data with no ``contact_id``) raises the 422 unless
+        ``validation="relaxed"``, which renders it blank and lists it in
+        ``problems``.
 
         ```python
         preview = client.broadcasts.preview(
@@ -443,6 +448,8 @@ class Broadcasts(BroadcastsBase):
         ```
         """
         body = _parameter_operation_body(template, from_, reply_to, headers, contact_id, brand_id)
+        if not isinstance(validation, Omit):
+            body["validation"] = validation
         body = to_wire(EmailBroadcastPreviewRequest, body)
         return self._write("POST", f"/v1/email/broadcasts/{quote(broadcast_id, safe='')}/preview", body, EmailBroadcastPreviewResult, options)
 
@@ -606,10 +613,13 @@ class AsyncBroadcasts(AsyncBroadcastsBase):
         reply_to: Sequence[EmailAddressInput] | None | Omit = omit,
         headers: Mapping[str, str] | Omit = omit,
         brand_id: str | None | Omit = omit,
+        validation: Literal["strict", "relaxed"] | Omit = omit,
         options: RequestOptions | None = None,
     ) -> EmailBroadcastPreviewResult:
         """Render a broadcast for one contact. See `Broadcasts.preview`."""
         body = _parameter_operation_body(template, from_, reply_to, headers, contact_id, brand_id)
+        if not isinstance(validation, Omit):
+            body["validation"] = validation
         body = to_wire(EmailBroadcastPreviewRequest, body)
         return await self._write("POST", f"/v1/email/broadcasts/{quote(broadcast_id, safe='')}/preview", body, EmailBroadcastPreviewResult, options)
 
