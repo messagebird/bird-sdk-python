@@ -20,7 +20,9 @@ class WhatsappNumbersListParams(TypedDict, total=False):
 
     waba: str
     phone_number: str
+    q: str
     status: Sequence[str]
+    quality_rating: Sequence[str]
     scope: str
     sort: str
     order: str
@@ -46,7 +48,9 @@ class WhatsappNumbersBase(Resource):
         *,
         waba: str | None = None,
         phone_number: str | None = None,
+        q: str | None = None,
         status: Sequence[str] | None = None,
+        quality_rating: Sequence[str] | None = None,
         scope: str | None = None,
         sort: str | None = None,
         order: str | None = None,
@@ -66,7 +70,9 @@ class WhatsappNumbersBase(Resource):
         query = {
             "waba": waba,
             "phone_number": phone_number,
+            "q": q,
             "status": status,
+            "quality_rating": quality_rating,
             "scope": scope,
             "sort": sort,
             "order": order,
@@ -131,7 +137,9 @@ class AsyncWhatsappNumbersBase(AsyncResource):
         *,
         waba: str | None = None,
         phone_number: str | None = None,
+        q: str | None = None,
         status: Sequence[str] | None = None,
+        quality_rating: Sequence[str] | None = None,
         scope: str | None = None,
         sort: str | None = None,
         order: str | None = None,
@@ -151,7 +159,9 @@ class AsyncWhatsappNumbersBase(AsyncResource):
         query = {
             "waba": waba,
             "phone_number": phone_number,
+            "q": q,
             "status": status,
+            "quality_rating": quality_rating,
             "scope": scope,
             "sort": sort,
             "order": order,

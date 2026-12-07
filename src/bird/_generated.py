@@ -2770,7 +2770,7 @@ class AMBMessageKindStatsPoint(BaseModel):
     "Outbound counts and latency percentiles for a single message content kind over the requested period."
     model_config = ConfigDict(extra="allow")
     message_kind: Annotated[AMBContentKind, Field(
-        description="Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them, and templates do not accept `apple_pay`. A sign-in message template has the kind `authenticate`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, or the customer's response to one. Apple Pay requests are in preview.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
+        description="Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them. A sign-in message template has the kind `authenticate`, and an Apple Pay message template has the kind `apple_pay`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template. Apple Pay requests are in preview.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
     )]
     counts: Annotated[AMBOutboundStatsCounts, Field(
         description="Outbound Apple Messages for Business counts for the requested scope, attributed to when each message was accepted. Apple Messages for Business has no delivery receipt, so there is no `delivered` count anywhere in this API: `sent` is the last outbound state Bird observes for a message. Very large counts are close estimates rather than exact tallies. Rates are computed once here, clamped to 1, and null when nothing was accepted.",
@@ -14516,6 +14516,13 @@ class WhatsAppAgentNotificationCreate(BaseModel):
     )]
 
 
+class WhatsAppNumberSortField(str, Enum):
+    created_at = "created_at"
+    name = "name"
+    phone_number = "phone_number"
+    quality_rating = "quality_rating"
+
+
 class WhatsAppNumberList(BaseModel):
     model_config = ConfigDict(extra="allow")
     data: Annotated[List[WhatsAppNumber], Field(
@@ -16637,7 +16644,7 @@ class AMBMessage(BaseModel):
         description="Send status:\n\n- `accepted`: Accepted and queued for delivery to Apple.\n- `sent`: Handed to Apple. There is no delivery or read receipt on this\n  channel, so `sent` is the furthest an outbound message's status\n  advances.\n- `send_failed`: Sending stopped because of a business or conversation\n  restriction, a recipient opt-out, an Apple refusal, a workspace\n  suspension, or exhausted attempts. A message stopped after it was charged\n  keeps its charge. An earlier attempt may have reached Apple if its\n  response or the local record of success was lost. See `last_error` for\n  why sending stopped.\n- `rejected`: Refused by Bird before any send attempt and never charged:\n  the destination has no price, the wallet could not fund the send, the\n  workspace is suspended, or the content cannot be sent yet. See\n  `last_error`.\n- `received`: Received as an inbound message.",
     )]
     kind: Annotated[AMBContentKind, Field(
-        description="Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them, and templates do not accept `apple_pay`. A sign-in message template has the kind `authenticate`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, or the customer's response to one. Apple Pay requests are in preview.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
+        description="Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them. A sign-in message template has the kind `authenticate`, and an Apple Pay message template has the kind `apple_pay`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template. Apple Pay requests are in preview.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
     )]
     source: Annotated[Optional[AMBMessageSource], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -17348,6 +17355,14 @@ class AMBAuthenticationCreate(BaseModel):
     )] = None
 
 
+class AMBPaymentContactField(str, Enum):
+    postal_address = "postal_address"
+    name = "name"
+    phone = "phone"
+    email = "email"
+    phonetic_name = "phonetic_name"
+
+
 class AMBConversationTypingEvent(str, Enum):
     typing_start = "typing_start"
     typing_end = "typing_end"
@@ -17712,7 +17727,7 @@ class AMBTemplateSummary(BaseModel):
         description="Why messages use this template, fixed at creation. On Apple Messages the category describes intent and becomes the message's reporting `category`; it grants and restricts nothing. Use `marketing` for promotions and `transactional` for service messages.",
     )]
     content_kind: Annotated[AMBContentKind, Field(
-        description="Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them, and templates do not accept `apple_pay`. A sign-in message template has the kind `authenticate`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, or the customer's response to one. Apple Pay requests are in preview.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
+        description="Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them. A sign-in message template has the kind `authenticate`, and an Apple Pay message template has the kind `apple_pay`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template. Apple Pay requests are in preview.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
     )]
     customize_before_use: Annotated[bool, Field(
         description="Whether this built-in template holds sample business details, such as a store location or product images, that must be replaced before it can be sent. Sending it returns `422`; duplicate it into your workspace and customize the copy. Always false on workspace templates.",
@@ -17792,6 +17807,73 @@ class AMBSignInMessage(BaseModel):
     )] = None
 
 
+class AMBApplePayReceivedMessage(BaseModel):
+    "The payment bubble the customer receives. Messages shows it in the large style, the only style Apple supports for Apple Pay."
+    model_config = ConfigDict(extra="allow")
+    title: Annotated[str, Field(
+        description="Text shown on the bubble. Rendered, it is 1 to 100 characters. It may contain `{{ }}` placeholders.",
+        max_length=512,
+        min_length=1,
+    )]
+    subtitle: Annotated[str, Field(
+        description="Secondary text shown below the title, such as the order reference. Rendered, it is 1 to 512 characters. It may contain `{{ }}` placeholders.",
+        max_length=512,
+        min_length=1,
+    )]
+    image_identifier: Annotated[str, Field(
+        description="Identifier of the bubble's image in `images`.",
+        min_length=1,
+    )]
+
+
+class AMBApplePayReplyMessage(BaseModel):
+    "The bubble Messages shows after the customer completes the Apple Pay sheet. Apple's reply doesn't confirm that the payment settled, so use a title that doesn't state the outcome, such as `Payment`, the title Bird's own reply bubble has."
+    model_config = ConfigDict(extra="allow")
+    title: Annotated[str, Field(
+        description="Text shown on the bubble. Rendered, it is 1 to 100 characters. It may contain `{{ }}` placeholders.",
+        max_length=512,
+        min_length=1,
+    )]
+
+
+class AMBApplePayMessage(BaseModel):
+    "The message an Apple Pay request sends: the payment bubble and its image, the reply bubble that replaces it once the customer finishes the Apple Pay sheet, and the label beside the total on the sheet. Only a template holds it. An Apple Pay request renders the template and sends it. A message send does not accept it. Amounts, the currency, line items and shipping options come from the payment request, never from the template. The template can set the contact details Apple Pay asks for and the fallback link, for a request that leaves them out. These belong to the template: every language, and every read of a language, uses the default language's. A language keeps the values it was saved with, so making it the default makes those the template's. Bird fills the variables `amount`, `currency_code` and `order_reference` from the payment request. `amount` is the request's `amount` with its currency's minor-unit digits, such as `120.00`. It leaves out shipping options and later checkout updates, so the total the Apple Pay sheet asks the customer to pay can differ from it. Show it only as `{{ amount }}` or `{{ amount | money: currency_code }}`. Bird rejects a template that uses it any other way. Use `currency_code` and `order_reference` as text, or `currency_code` as the currency of `money`."
+    model_config = ConfigDict(extra="allow")
+    received_message: Annotated[AMBApplePayReceivedMessage, Field(
+        description="The payment bubble the customer receives. Messages shows it in the large style, the only style Apple supports for Apple Pay.",
+    )]
+    reply_message: Annotated[AMBApplePayReplyMessage, Field(
+        description="The bubble Messages shows after the customer completes the Apple Pay sheet. Apple's reply doesn't confirm that the payment settled, so use a title that doesn't state the outcome, such as `Payment`, the title Bird's own reply bubble has.",
+    )]
+    images: Annotated[List[AMBNativeImage], Field(
+        description="The payment bubble's image, whose `identifier` is the bubble's `image_identifier`.",
+        max_length=1,
+        min_length=1,
+    )]
+    total_label: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Label beside the total on the Apple Pay sheet. Rendered, it is at most 100 characters and 256 UTF-8 bytes. Omit it to show the merchant display name. It may contain `{{ }}` placeholders.",
+        max_length=512,
+        min_length=1,
+    )] = None
+    shipping_contact_fields: Annotated[Optional[List[AMBPaymentContactField]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Shipping contact details Apple Pay asks the customer to confirm when a payment request that names this template leaves out `shipping_contact_fields`. A request that sends an empty list asks for none. Every language uses the default language's.",
+        max_length=5,
+    )] = None
+    billing_contact_fields: Annotated[Optional[List[AMBPaymentContactField]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Billing contact details Apple Pay asks the customer to confirm when a payment request that names this template leaves out `billing_contact_fields`. A request that sends an empty list asks for none. Every language uses the default language's. Apple Pay returns only the postal address and name on the billing contact, so only `postal_address` and `name` are accepted.",
+        max_length=5,
+    )] = None
+    fallback_url: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="HTTPS page Apple opens when the customer's device can't pay with Apple Pay, when a payment request that names this template leaves out `fallback_url`. It may contain `{{ }}` placeholders, such as `https://shop.example.com/orders/{{ order_reference }}`, whose values are inserted as they are. Rendered, it is an HTTPS URL of at most 2,048 bytes without user information. Every language uses the default language's.",
+        max_length=2048,
+        min_length=1,
+    )] = None
+
+
 class AMBTemplate(BaseModel):
     "One Apple Messages template identity and its authoring state. Content and variables live on versions, so this resource stays shallow."
     model_config = ConfigDict(extra="allow")
@@ -17832,7 +17914,7 @@ class AMBTemplate(BaseModel):
         description="Why messages use this template, fixed at creation. On Apple Messages the category describes intent and becomes the message's reporting `category`; it grants and restricts nothing. Use `marketing` for promotions and `transactional` for service messages.",
     )]
     content_kind: Annotated[AMBContentKind, Field(
-        description="Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them, and templates do not accept `apple_pay`. A sign-in message template has the kind `authenticate`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, or the customer's response to one. Apple Pay requests are in preview.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
+        description="Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them. A sign-in message template has the kind `authenticate`, and an Apple Pay message template has the kind `apple_pay`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template. Apple Pay requests are in preview.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
     )]
     customize_before_use: Annotated[bool, Field(
         description="Whether this built-in template holds sample business details, such as a store location or product images, that must be replaced before it can be sent. Sending it returns `422`; duplicate it into your workspace and customize the copy. Always false on workspace templates.",
@@ -17971,6 +18053,10 @@ class AMBTemplateVersionLanguage(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
         description="Stored sign-in message. Includes its `{{ variable }}` placeholders.",
     )] = None
+    apple_pay: Annotated[Optional[AMBApplePayMessage], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Stored Apple Pay message. Includes its `{{ variable }}` placeholders.",
+    )] = None
     revision: Annotated[int, Field(
         description="This language's revision counter.",
         ge=0,
@@ -18083,6 +18169,10 @@ class AMBTemplateLanguage(BaseModel):
     sign_in: Annotated[Optional[AMBSignInMessage], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="Stored sign-in message. Includes its `{{ variable }}` placeholders.",
+    )] = None
+    apple_pay: Annotated[Optional[AMBApplePayMessage], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Stored Apple Pay message. Includes its `{{ variable }}` placeholders.",
     )] = None
     revision: Annotated[int, Field(
         description="This language's revision counter, used for concurrent-edit checks on draft writes.",
