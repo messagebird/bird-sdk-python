@@ -72,8 +72,10 @@ from bird.resources.whatsapp_groups_join_requests_gen import (
 )
 from bird.resources.whatsapp_groups_pins_gen import WhatsappGroupsPinsCreateParams
 from bird.resources.whatsapp_numbers_gen import (
+    WhatsappNumbersCreateParams,
     WhatsappNumbersListEventsParams,
     WhatsappNumbersListParams,
+    WhatsappNumbersUpdateParams,
 )
 from bird.resources.whatsapp_templates_gen import (
     WhatsappTemplatesCreateParams,
@@ -798,6 +800,7 @@ from bird._open_enums import (
     WhatsAppNumberQualityRating,
     WhatsAppNumberStatus,
     WhatsAppNumberThroughputLevel,
+    WhatsAppReferralSourceType,
     WhatsAppStatsMessageCategory,
     WhatsAppSuppressionReason,
     WhatsAppSuppressionOrigin,
@@ -1473,6 +1476,8 @@ __all__ = [
     "WhatsAppNumberProfile",
     "WhatsappNumbersListParams",
     "WhatsappNumbersListEventsParams",
+    "WhatsappNumbersCreateParams",
+    "WhatsappNumbersUpdateParams",
     "WhatsAppBusinessAccount",
     "WhatsAppBusinessAccountList",
     "WhatsappBusinessAccountsListParams",
@@ -1651,6 +1656,7 @@ __all__ = [
     "WhatsAppNumberQualityRating",
     "WhatsAppNumberStatus",
     "WhatsAppNumberThroughputLevel",
+    "WhatsAppReferralSourceType",
     "WhatsAppStatsMessageCategory",
     "WhatsAppSuppressionReason",
     "WhatsAppSuppressionOrigin",

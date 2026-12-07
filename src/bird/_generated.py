@@ -267,6 +267,10 @@ class TenantName(RootModel[str]):
     root: str
 
 
+class CurrencyCode(RootModel[str]):
+    root: str
+
+
 class ProductID(RootModel[str]):
     root: str
 
@@ -289,10 +293,6 @@ class QuotaUnit(str, Enum):
 class QuotaType(str, Enum):
     integer = "integer"
     boolean = "boolean"
-
-
-class CurrencyCode(RootModel[str]):
-    root: str
 
 
 class DestinationRegion(str, Enum):
@@ -3325,6 +3325,11 @@ class WhatsAppNumber(BaseModel):
         min_length=1,
         pattern="^wan_[0-9a-hjkmnp-tv-z]{26}$",
     )]
+    conversations_enabled: Annotated[Optional[bool], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Whether Bird keeps a conversation for every contact or group this number messages. While it is on, each thread appears in the conversation list with its unread count, labels and most recent message. Turning it off stops new conversations from being kept and stops existing ones from being updated; it deletes nothing. Existing conversations and their labels stay as they are, and only their messages expire.",
+        examples=[False],
+    )] = None
     waba: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="The WhatsApp Business Account this number is connected under. Present only for a number your workspace connected itself.",
@@ -11233,6 +11238,91 @@ class WhatsAppInteractive(BaseModel):
     )] = None
 
 
+class WhatsAppReferralSourceType(str, Enum):
+    ad = "ad"
+    post = "post"
+
+
+class WhatsAppReferralMediaType(str, Enum):
+    image = "image"
+    video = "video"
+
+
+class WhatsAppReferralMedia(BaseModel):
+    "The image or video the ad or post showed. The links are WhatsApp's own and expire, so copy the media if you need to keep it."
+    model_config = ConfigDict(extra="allow")
+    type: Annotated[Optional[Annotated[Union[WhatsAppReferralMediaType, str], Field(union_mode="left_to_right")]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Whether the ad or post showed an image or a video.",
+        examples=["image"],
+        min_length=1,
+    )] = None
+    url: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Link to the image or video.",
+        examples=["https://scontent.xx.fbcdn.net/v/t45.1600-4/example.jpg"],
+    )] = None
+    thumbnail_url: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Link to a still frame of the video. Absent for an image.",
+        examples=["https://scontent.xx.fbcdn.net/v/t15.5256-10/example.jpg"],
+    )] = None
+
+
+class WhatsAppReferral(BaseModel):
+    "The Click-to-WhatsApp ad or post the contact tapped before sending a message. A property WhatsApp did not send is omitted."
+    model_config = ConfigDict(extra="allow")
+    source_type: Annotated[Optional[Annotated[Union[WhatsAppReferralSourceType, str], Field(union_mode="left_to_right")]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="What the contact tapped before writing, as Meta reports it.\n\n- `ad`: a Click-to-WhatsApp ad. `source_id` is the ad's ID, and `ctwa_clid` is present unless the ad ran in WhatsApp Status.\n- `post`: a post rather than an ad. `source_id` is the post's ID, and there is no `ctwa_clid`.",
+    )] = None
+    source_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Meta ID of the ad or post the contact tapped.",
+        examples=["120226305854810726"],
+        min_length=1,
+    )] = None
+    source_url: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Link to the ad or post.",
+        examples=["https://fb.me/3cr4Wqqkv"],
+    )] = None
+    ctwa_clid: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Click ID Meta issued for this tap. Each tap gets a new one. Absent for a post, and for an ad shown in WhatsApp Status.",
+        examples=["Aff-n8ZTODiE79d22KtAwQKj9e_mIEOOj27vDVwFjN80dp4"],
+        min_length=1,
+    )] = None
+    headline: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The headline the ad or post showed.",
+        examples=["Chat with us"],
+        min_length=1,
+    )] = None
+    body: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The primary text the ad or post showed.",
+        examples=["Summer succulents are here!"],
+        min_length=1,
+    )] = None
+    media: Annotated[Optional[WhatsAppReferralMedia], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The image or video the ad or post showed. The links are WhatsApp's own and expire, so copy the media if you need to keep it.",
+    )] = None
+    welcome_message: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The greeting Meta showed before the contact wrote.",
+        examples=["Hi there! Let us know how we can help!"],
+        min_length=1,
+    )] = None
+    ref: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A reference value Meta sends on some referrals, passed through as received. Meta has not documented its meaning.",
+        examples=["summer-sale"],
+        min_length=1,
+    )] = None
+
+
 class WhatsAppInteractiveReplyType(str, Enum):
     button = "button"
     list = "list"
@@ -11409,6 +11499,10 @@ class WhatsAppMessage(BaseModel):
         examples=["wam_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^wam_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+    referral: Annotated[Optional[WhatsAppReferral], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The Click-to-WhatsApp ad or post the contact tapped before sending this message. Present only on the inbound message sent from it. Later messages in the conversation have none, and another tap sends a new one.",
     )] = None
     interactive_reply: Annotated[Optional[WhatsAppInteractiveReply], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -12612,6 +12706,71 @@ class WhatsAppConversationLastMessage(BaseModel):
     )]
 
 
+class WhatsAppConversationReferral(BaseModel):
+    "The newest Click-to-WhatsApp referral in the conversation, with the message it arrived on. The referral stays on the conversation after that message passes its 30-day retention, and reading the message then returns 404."
+    model_config = ConfigDict(extra="allow")
+    source_type: Annotated[Optional[Annotated[Union[WhatsAppReferralSourceType, str], Field(union_mode="left_to_right")]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="What the contact tapped before writing, as Meta reports it.\n\n- `ad`: a Click-to-WhatsApp ad. `source_id` is the ad's ID, and `ctwa_clid` is present unless the ad ran in WhatsApp Status.\n- `post`: a post rather than an ad. `source_id` is the post's ID, and there is no `ctwa_clid`.",
+    )] = None
+    source_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Meta ID of the ad or post the contact tapped.",
+        examples=["120226305854810726"],
+        min_length=1,
+    )] = None
+    source_url: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Link to the ad or post.",
+        examples=["https://fb.me/3cr4Wqqkv"],
+    )] = None
+    ctwa_clid: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Click ID Meta issued for this tap. Each tap gets a new one. Absent for a post, and for an ad shown in WhatsApp Status.",
+        examples=["Aff-n8ZTODiE79d22KtAwQKj9e_mIEOOj27vDVwFjN80dp4"],
+        min_length=1,
+    )] = None
+    headline: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The headline the ad or post showed.",
+        examples=["Chat with us"],
+        min_length=1,
+    )] = None
+    body: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The primary text the ad or post showed.",
+        examples=["Summer succulents are here!"],
+        min_length=1,
+    )] = None
+    media: Annotated[Optional[WhatsAppReferralMedia], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The image or video the ad or post showed. The links are WhatsApp's own and expire, so copy the media if you need to keep it.",
+    )] = None
+    welcome_message: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The greeting Meta showed before the contact wrote.",
+        examples=["Hi there! Let us know how we can help!"],
+        min_length=1,
+    )] = None
+    ref: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A reference value Meta sends on some referrals, passed through as received. Meta has not documented its meaning.",
+        examples=["summer-sale"],
+        min_length=1,
+    )] = None
+    message_id: Annotated[str, Field(
+        description="The inbound message the referral arrived on.",
+        examples=["wam_01krdg9b7m3xq2n8p5v4t6w1zc"],
+        min_length=1,
+        pattern="^wam_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    received_at: Annotated[str, Field(
+        description="When the contact sent that message.",
+        examples=["2026-11-04T09:30:00Z"],
+        min_length=1,
+    )]
+
+
 class ConversationLabels(RootModel[List[str]]):
     root: List[str]
 
@@ -12649,6 +12808,9 @@ class WhatsAppConversation(BaseModel):
     )]
     last_message: Annotated[Optional[WhatsAppConversationLastMessage], Field(
         description="A pointer to the most recent message in this conversation. It names the message; read its content through the conversation's message list. Null when the conversation has no message yet.",
+    )]
+    last_referral: Annotated[Optional[WhatsAppConversationReferral], Field(
+        description="The newest Click-to-WhatsApp referral in this conversation, kept when a later message has none. Another ad or post tap replaces it. Null when no message in the conversation came from one, and for group conversations.",
     )]
     unread_count: Annotated[int, Field(
         description="Number of inbound messages the workspace has not acknowledged. Shared across the workspace. Sending a reply does not mark messages read.",
@@ -14381,6 +14543,80 @@ class WhatsAppInboundStatsByPhoneNumberResponse(BaseModel):
     )]
 
 
+class WhatsAppInboundAdStatsPoint(BaseModel):
+    "Received-message count for a single Click-to-WhatsApp ad over the requested period."
+    model_config = ConfigDict(extra="allow")
+    ad_id: Annotated[str, Field(
+        description="Meta ID of the ad, the referral's `source_id` on each message the ad started.",
+        examples=["120226305854810726"],
+        min_length=1,
+    )]
+    headline: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Newest headline Meta sent for the ad among the counted entries; with `phone_number`, among that number's entries only. Absent when none of them had a headline.",
+        examples=["Chat with us"],
+        min_length=1,
+    )] = None
+    received: Annotated[int, Field(
+        description="Distinct messages in the period whose referral named this ad, one for each tap followed by a message; with `phone_number`, only that number's. High-volume counts are approximate.",
+        examples=[37],
+        ge=0,
+    )]
+
+
+class WhatsAppInboundStatsByAdResponse(BaseModel):
+    "Per-ad breakdown of received messages for the requested period, ranked by volume descending and capped at the requested `limit` (default 50, max 200)."
+    model_config = ConfigDict(extra="allow")
+    period: Annotated[WhatsAppStatsSummaryPeriod, Field(
+        description="The window the server actually computed against. The summary serves two window grains: calendar days (bounds are YYYY-MM-DD) and hours (bounds are RFC 3339 instants on the hour). The grain of `from` and `to` mirrors the grain of the request's bounds.",
+    )]
+    data: Annotated[List[WhatsAppInboundAdStatsPoint], Field(
+        description="Ad rows ranked by received-message volume descending, capped at the requested `limit`. An ad with no messages in the period is absent rather than zero-filled.",
+    )]
+    total: Annotated[int, Field(
+        description="Total distinct ads with received messages in the period, regardless of `limit`; with `phone_number`, the ads that number received messages from. When it exceeds the number of rows returned, the ranking was capped; raise `limit` (up to 200) or narrow the window to see more.",
+        examples=[1],
+        ge=0,
+    )]
+
+
+class WhatsAppInboundPostStatsPoint(BaseModel):
+    "Received-message count for a single post over the requested period."
+    model_config = ConfigDict(extra="allow")
+    post_id: Annotated[str, Field(
+        description="Meta ID of the post, the referral's `source_id` on each message the post started.",
+        examples=["122104561237820943"],
+        min_length=1,
+    )]
+    headline: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Newest headline Meta sent for the post among the counted entries; with `phone_number`, among that number's entries only. Absent when none of them had a headline.",
+        examples=["Chat with us"],
+        min_length=1,
+    )] = None
+    received: Annotated[int, Field(
+        description="Distinct messages in the period whose referral named this post, one for each tap followed by a message; with `phone_number`, only that number's. High-volume counts are approximate.",
+        examples=[12],
+        ge=0,
+    )]
+
+
+class WhatsAppInboundStatsByPostResponse(BaseModel):
+    "Per-post breakdown of received messages for the requested period, ranked by volume descending and capped at the requested `limit` (default 50, max 200)."
+    model_config = ConfigDict(extra="allow")
+    period: Annotated[WhatsAppStatsSummaryPeriod, Field(
+        description="The window the server actually computed against. The summary serves two window grains: calendar days (bounds are YYYY-MM-DD) and hours (bounds are RFC 3339 instants on the hour). The grain of `from` and `to` mirrors the grain of the request's bounds.",
+    )]
+    data: Annotated[List[WhatsAppInboundPostStatsPoint], Field(
+        description="Post rows ranked by received-message volume descending, capped at the requested `limit`. A post with no messages in the period is absent rather than zero-filled.",
+    )]
+    total: Annotated[int, Field(
+        description="Total distinct posts with received messages in the period, regardless of `limit`; with `phone_number`, the posts that number received messages from. When it exceeds the number of rows returned, the ranking was capped; raise `limit` (up to 200) or narrow the window to see more.",
+        examples=[1],
+        ge=0,
+    )]
+
+
 class WhatsAppAgentNotificationStatus(str, Enum):
     accepted = "accepted"
     success = "success"
@@ -14549,6 +14785,43 @@ class NumbersDedicatedAllocationID(RootModel[str]):
     root: str
 
 
+class WhatsAppNumberCreate(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    number_id: Annotated[str, Field(
+        description="The number you hold with us to connect to WhatsApp, as its id in GET /v1/numbers (`nda_` prefix). This is not the WhatsApp number's own `wan_` id that update and delete take. It must be a number of your own, not one you share with other workspaces: WhatsApp takes exclusive ownership of it. It must also be able to receive a text or a call, because WhatsApp verifies ownership by sending a code over one of them.",
+        examples=["nda_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^nda_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    name: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Your workspace's own label for the number while we prepare it, used until you finish connecting it. Leave it out and the number's own phone number stands in. Finishing embedded signup replaces it with the label given there, and renaming the number afterwards sets the one that lasts. This has no bearing on what WhatsApp displays to people the number messages.",
+        examples=["Sales EU"],
+        max_length=100,
+        min_length=1,
+    )] = None
+    data_localization_region: Annotated[Optional[WhatsAppDataLocalizationRegion], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A country where WhatsApp can store a business phone number's message content at rest, as its two-letter ISO 3166 code.",
+    )] = None
+
+
+class WhatsAppNumberUpdate(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    name: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Your workspace's own label for this number. This has no bearing on what WhatsApp displays to people the number messages.",
+        examples=["Sales EU"],
+        max_length=100,
+        min_length=1,
+    )] = None
+    conversations_enabled: Annotated[Optional[bool], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Turn conversation tracking on or off for this number. While it is on, each contact or group this number messages gets a conversation carrying its unread count, labels and most recent message. Turning it off stops new conversations from being kept and stops existing ones from being updated; it deletes nothing.",
+        examples=[True],
+    )] = None
+
+
 class WhatsAppNumberEventID(RootModel[str]):
     root: str
 
@@ -14559,6 +14832,7 @@ class WhatsAppNumberEventType(str, Enum):
     whatsapp_number_profile_name_update = "whatsapp_number.profile_name_update"
     whatsapp_number_quality_rating_updated = "whatsapp_number.quality_rating_updated"
     whatsapp_number_status_changed = "whatsapp_number.status_changed"
+    whatsapp_number_conversations_updated = "whatsapp_number.conversations_updated"
 
 
 class WhatsAppNumberEvent(BaseModel):
@@ -30131,6 +30405,10 @@ class EventWhatsAppReceivedData(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
         description="Where the message came from when it did not come through Bird live, the same value `GET /v1/whatsapp/messages/{message_id}` returns. Absent when the contact sent the message to Bird.",
     )] = None
+    referral: Annotated[Optional[WhatsAppReferral], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The Click-to-WhatsApp ad or post the contact tapped before sending this message, so you can route the entry without reading the message back. Present only on the message sent from it.",
+    )] = None
     text: Annotated[Optional[WhatsAppText], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="Text the contact sent.",
@@ -31599,6 +31877,11 @@ class BillingLookupEmailRateList(BaseModel):
         description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
         examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
     )]
+
+
+class BillingRateCountrySortField(str, Enum):
+    country_code = "country_code"
+    country_name = "country_name"
 
 
 class BillingLookupPhoneNumberRateItem(str, Enum):

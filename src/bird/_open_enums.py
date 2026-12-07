@@ -1158,6 +1158,13 @@ class WhatsAppNumberThroughputLevel:
     STANDARD: Final = "standard"
 
 
+class WhatsAppReferralSourceType:
+    """Values of WhatsAppReferralSourceType known at this SDK version (open enum)."""
+
+    AD: Final = "ad"
+    POST: Final = "post"
+
+
 class WhatsAppStatsMessageCategory:
     """Values of WhatsAppStatsMessageCategory known at this SDK version (open enum)."""
 
@@ -1392,6 +1399,7 @@ __all__ = [
     "WhatsAppNumberQualityRating",
     "WhatsAppNumberStatus",
     "WhatsAppNumberThroughputLevel",
+    "WhatsAppReferralSourceType",
     "WhatsAppStatsMessageCategory",
     "WhatsAppSuppressionCoverage",
     "WhatsAppSuppressionEndReason",

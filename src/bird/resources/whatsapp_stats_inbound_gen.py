@@ -5,7 +5,9 @@ from __future__ import annotations
 from typing import TypedDict
 
 from bird._generated import (
+    WhatsAppInboundStatsByAdResponse,
     WhatsAppInboundStatsByPhoneNumberResponse,
+    WhatsAppInboundStatsByPostResponse,
     WhatsAppInboundStatsResponse,
     WhatsAppInboundStatsSummaryResponse,
 )
@@ -44,6 +46,26 @@ class WhatsappStatsInboundByPhoneNumberParams(TypedDict, total=False):
     from_: str
     to: str
     timezone: str
+    limit: int
+
+
+class WhatsappStatsInboundByAdParams(TypedDict, total=False):
+    """Query params for ``client.whatsapp.stats.inbound.by_ad``. Every key is optional."""
+
+    from_: str
+    to: str
+    timezone: str
+    phone_number: str
+    limit: int
+
+
+class WhatsappStatsInboundByPostParams(TypedDict, total=False):
+    """Query params for ``client.whatsapp.stats.inbound.by_post``. Every key is optional."""
+
+    from_: str
+    to: str
+    timezone: str
+    phone_number: str
     limit: int
 
 
@@ -161,6 +183,70 @@ class WhatsappStatsInbound(Resource):
             options,
         )
 
+    def by_ad(
+        self,
+        *,
+        from_: str | None = None,
+        to: str | None = None,
+        timezone: str | None = None,
+        phone_number: str | None = None,
+        limit: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> WhatsAppInboundStatsByAdResponse:
+        """Received WhatsApp message counts grouped by the Click-to-WhatsApp ad that started them, ranked by volume. Use it to see which ads bring customers into a conversation. Only referrals with `source_type` `ad` and an ad ID count. A `post` referral counts in the by-post breakdown instead. Each row names the ad's Meta ID and, when Meta sent one, its newest headline. Narrow to one receiving number with `phone_number`. Cap the rows with `limit` (default 50, max 200).
+
+        ```python
+        # A "post" referral counts in by_post instead.
+        stats = client.whatsapp.stats.inbound.by_ad(from_="2026-11-04", to="2026-12-04")
+        for row in stats.data or []:
+            print(row.ad_id, row.headline, row.received)
+        ```
+        """
+        return self._get(
+            "/v1/whatsapp/stats/inbound/ads",
+            {
+                "from": from_,
+                "to": to,
+                "timezone": timezone,
+                "phone_number": phone_number,
+                "limit": limit,
+            },
+            WhatsAppInboundStatsByAdResponse,
+            options,
+        )
+
+    def by_post(
+        self,
+        *,
+        from_: str | None = None,
+        to: str | None = None,
+        timezone: str | None = None,
+        phone_number: str | None = None,
+        limit: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> WhatsAppInboundStatsByPostResponse:
+        """Received WhatsApp message counts grouped by the post that started them, ranked by volume. Use it to see which posts bring customers into a conversation. Each row names the post's Meta ID and, when Meta sent one, its newest headline. Ads are counted by the by-ad breakdown, not here. Narrow to one receiving number with `phone_number`. Cap the rows with `limit` (default 50, max 200).
+
+        ```python
+        # Only referrals with source_type "post" count. Ads are in the by-ad breakdown.
+        stats = client.whatsapp.stats.inbound.by_post(from_="2026-11-04", to="2026-12-04")
+        for row in stats.data or []:
+            print(row.post_id, row.headline, row.received)
+        ```
+        """
+        return self._get(
+            "/v1/whatsapp/stats/inbound/posts",
+            {
+                "from": from_,
+                "to": to,
+                "timezone": timezone,
+                "phone_number": phone_number,
+                "limit": limit,
+            },
+            WhatsAppInboundStatsByPostResponse,
+            options,
+        )
+
 
 class AsyncWhatsappStatsInbound(AsyncResource):
     async def summary(
@@ -273,5 +359,69 @@ class AsyncWhatsappStatsInbound(AsyncResource):
                 "limit": limit,
             },
             WhatsAppInboundStatsByPhoneNumberResponse,
+            options,
+        )
+
+    async def by_ad(
+        self,
+        *,
+        from_: str | None = None,
+        to: str | None = None,
+        timezone: str | None = None,
+        phone_number: str | None = None,
+        limit: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> WhatsAppInboundStatsByAdResponse:
+        """Received WhatsApp message counts grouped by the Click-to-WhatsApp ad that started them, ranked by volume. Use it to see which ads bring customers into a conversation. Only referrals with `source_type` `ad` and an ad ID count. A `post` referral counts in the by-post breakdown instead. Each row names the ad's Meta ID and, when Meta sent one, its newest headline. Narrow to one receiving number with `phone_number`. Cap the rows with `limit` (default 50, max 200).
+
+        ```python
+        # A "post" referral counts in by_post instead.
+        stats = await client.whatsapp.stats.inbound.by_ad(from_="2026-11-04", to="2026-12-04")
+        for row in stats.data or []:
+            print(row.ad_id, row.headline, row.received)
+        ```
+        """
+        return await self._get(
+            "/v1/whatsapp/stats/inbound/ads",
+            {
+                "from": from_,
+                "to": to,
+                "timezone": timezone,
+                "phone_number": phone_number,
+                "limit": limit,
+            },
+            WhatsAppInboundStatsByAdResponse,
+            options,
+        )
+
+    async def by_post(
+        self,
+        *,
+        from_: str | None = None,
+        to: str | None = None,
+        timezone: str | None = None,
+        phone_number: str | None = None,
+        limit: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> WhatsAppInboundStatsByPostResponse:
+        """Received WhatsApp message counts grouped by the post that started them, ranked by volume. Use it to see which posts bring customers into a conversation. Each row names the post's Meta ID and, when Meta sent one, its newest headline. Ads are counted by the by-ad breakdown, not here. Narrow to one receiving number with `phone_number`. Cap the rows with `limit` (default 50, max 200).
+
+        ```python
+        # Only referrals with source_type "post" count. Ads are in the by-ad breakdown.
+        stats = await client.whatsapp.stats.inbound.by_post(from_="2026-11-04", to="2026-12-04")
+        for row in stats.data or []:
+            print(row.post_id, row.headline, row.received)
+        ```
+        """
+        return await self._get(
+            "/v1/whatsapp/stats/inbound/posts",
+            {
+                "from": from_,
+                "to": to,
+                "timezone": timezone,
+                "phone_number": phone_number,
+                "limit": limit,
+            },
+            WhatsAppInboundStatsByPostResponse,
             options,
         )

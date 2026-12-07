@@ -184,6 +184,25 @@ def whatsapp_numbers_get() -> None:
     print(number.status, number.quality_rating, number.messaging_limit)
 
 
+def whatsapp_numbers_create() -> None:
+    number = client.whatsapp.numbers.create(
+        number_id="nda_01krdgeqcxet5s7t44vh8rt9mg", name="Support US"
+    )
+    # preparing; read it back until awaiting_signup, then open finish_setup_url.
+    print(number.id, number.status)
+
+
+def whatsapp_numbers_update() -> None:
+    number = client.whatsapp.numbers.update(
+        "wan_01krdgeqcxet5s7t44vh8rt9mg", name="Support US", conversations_enabled=True
+    )
+    print(number.name, number.conversations_enabled)
+
+
+def whatsapp_numbers_delete() -> None:
+    client.whatsapp.numbers.delete("wan_01krdgeqcxet5s7t44vh8rt9mg")
+
+
 def whatsapp_numbers_profile_get() -> None:
     profile = client.whatsapp.numbers.profile.get("wan_01krdgeqcxet5s7t44vh8rt9mg")
     print(profile.display_name, profile.description)
@@ -283,6 +302,20 @@ def whatsapp_stats_inbound_by_phone_number() -> None:
     stats = client.whatsapp.stats.inbound.by_phone_number(from_="2026-05-01", to="2026-05-31")
     for row in stats.data or []:
         print(row.phone_number, row.received)
+
+
+def whatsapp_stats_inbound_by_ad() -> None:
+    # A "post" referral counts in by_post instead.
+    stats = client.whatsapp.stats.inbound.by_ad(from_="2026-11-04", to="2026-12-04")
+    for row in stats.data or []:
+        print(row.ad_id, row.headline, row.received)
+
+
+def whatsapp_stats_inbound_by_post() -> None:
+    # Only referrals with source_type "post" count. Ads are in the by-ad breakdown.
+    stats = client.whatsapp.stats.inbound.by_post(from_="2026-11-04", to="2026-12-04")
+    for row in stats.data or []:
+        print(row.post_id, row.headline, row.received)
 
 
 def whatsapp_groups_create() -> None:

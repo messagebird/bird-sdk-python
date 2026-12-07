@@ -8,8 +8,11 @@ from urllib.parse import quote
 
 from bird._generated import (
     WhatsAppNumber,
+    WhatsAppNumberCreate,
     WhatsAppNumberEvent,
+    WhatsAppNumberUpdate,
 )
+from bird._models import to_wire
 from bird._resource import AsyncResource, Resource
 from bird._types import RequestOptions
 from bird.pagination import AsyncPage, SyncPage
@@ -40,6 +43,24 @@ class WhatsappNumbersListEventsParams(TypedDict, total=False):
     limit: int
     starting_after: str
     ending_before: str
+
+
+class _WhatsappNumbersCreateRequired(TypedDict):
+    number_id: str
+
+
+class WhatsappNumbersCreateParams(_WhatsappNumbersCreateRequired, total=False):
+    """Params for ``client.whatsapp.numbers.create``. ``number_id`` is required."""
+
+    name: str
+    data_localization_region: str
+
+
+class WhatsappNumbersUpdateParams(TypedDict, total=False):
+    """Params for ``client.whatsapp.numbers.update``. Every key is optional."""
+
+    name: str
+    conversations_enabled: bool
 
 
 class WhatsappNumbersBase(Resource):
@@ -130,6 +151,86 @@ class WhatsappNumbersBase(Resource):
         }
         return SyncPage(self._client, f"/v1/whatsapp/numbers/{quote(number_id, safe='')}/events", query, WhatsAppNumberEvent, options)
 
+    def create(
+        self,
+        *,
+        number_id: str,
+        name: str | None = None,
+        data_localization_region: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> WhatsAppNumber:
+        """Connect a number the workspace already holds to WhatsApp. Take the number's id from `numbers.list`, where a connectable number is a dedicated one (`nda_` prefix) that can receive a text or a call; WhatsApp proves ownership for you, so no verification code is asked for. The number comes back `preparing` and takes a couple of minutes. Read it back with `whatsapp.numbers.get` until it reports `awaiting_signup`, at which point it carries `finish_setup_url` (a browser flow behind an OAuth screen that a person must complete, and that no operation here can substitute for). `failed` means it could not be prepared and `error` says why. A number held with another provider connects in the dashboard; see [WhatsApp numbers](https://bird.com/docs/guides/whatsapp/numbers/overview). [Coexistence](https://bird.com/docs/guides/whatsapp/coexistence) connects a WhatsApp Business app number while the app keeps working on the same number; standard setup connects a number without keeping any WhatsApp app active. A number in personal WhatsApp either moves to the WhatsApp Business app for coexistence, or has its WhatsApp account deleted before standard setup, after which it no longer works in WhatsApp.
+
+        ```python
+        number = client.whatsapp.numbers.create(
+            number_id="nda_01krdgeqcxet5s7t44vh8rt9mg", name="Support US"
+        )
+        # preparing; read it back until awaiting_signup, then open finish_setup_url.
+        print(number.id, number.status)
+        ```
+        """
+        body = to_wire(
+            WhatsAppNumberCreate,
+            {
+                "number_id": number_id,
+                "name": name,
+                "data_localization_region": data_localization_region,
+            },
+        )
+        return self._write(
+            "POST",
+            "/v1/whatsapp/numbers",
+            body,
+            WhatsAppNumber,
+            options,
+        )
+
+    def update(
+        self,
+        number_id: str,
+        *,
+        name: str | None = None,
+        conversations_enabled: bool | None = None,
+        options: RequestOptions | None = None,
+    ) -> WhatsAppNumber:
+        """Change your workspace's own label for a WhatsApp number your workspace connected, or turn conversations on or off for it. A `system` number Bird connected on your behalf cannot be updated. Turning conversations off fails while the number is also on the WhatsApp Business app.
+
+        ```python
+        number = client.whatsapp.numbers.update(
+            "wan_01krdgeqcxet5s7t44vh8rt9mg", name="Support US", conversations_enabled=True
+        )
+        print(number.name, number.conversations_enabled)
+        ```
+        """
+        body = to_wire(
+            WhatsAppNumberUpdate,
+            {
+                "name": name,
+                "conversations_enabled": conversations_enabled,
+            },
+        )
+        return self._write(
+            "PATCH",
+            f"/v1/whatsapp/numbers/{quote(number_id, safe='')}",
+            body,
+            WhatsAppNumber,
+            options,
+        )
+
+    def delete(
+        self,
+        number_id: str,
+        *,
+        options: RequestOptions | None = None,
+    ) -> None:
+        """Disconnect a WhatsApp number from the workspace so it can no longer send.
+
+        ```python
+        client.whatsapp.numbers.delete("wan_01krdgeqcxet5s7t44vh8rt9mg")
+        ```
+        """
+        self._delete(f"/v1/whatsapp/numbers/{quote(number_id, safe='')}", options)
+
 
 class AsyncWhatsappNumbersBase(AsyncResource):
     def list(
@@ -218,3 +319,83 @@ class AsyncWhatsappNumbersBase(AsyncResource):
             "ending_before": ending_before,
         }
         return AsyncPage(self._client, f"/v1/whatsapp/numbers/{quote(number_id, safe='')}/events", query, WhatsAppNumberEvent, options)
+
+    async def create(
+        self,
+        *,
+        number_id: str,
+        name: str | None = None,
+        data_localization_region: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> WhatsAppNumber:
+        """Connect a number the workspace already holds to WhatsApp. Take the number's id from `numbers.list`, where a connectable number is a dedicated one (`nda_` prefix) that can receive a text or a call; WhatsApp proves ownership for you, so no verification code is asked for. The number comes back `preparing` and takes a couple of minutes. Read it back with `whatsapp.numbers.get` until it reports `awaiting_signup`, at which point it carries `finish_setup_url` (a browser flow behind an OAuth screen that a person must complete, and that no operation here can substitute for). `failed` means it could not be prepared and `error` says why. A number held with another provider connects in the dashboard; see [WhatsApp numbers](https://bird.com/docs/guides/whatsapp/numbers/overview). [Coexistence](https://bird.com/docs/guides/whatsapp/coexistence) connects a WhatsApp Business app number while the app keeps working on the same number; standard setup connects a number without keeping any WhatsApp app active. A number in personal WhatsApp either moves to the WhatsApp Business app for coexistence, or has its WhatsApp account deleted before standard setup, after which it no longer works in WhatsApp.
+
+        ```python
+        number = await client.whatsapp.numbers.create(
+            number_id="nda_01krdgeqcxet5s7t44vh8rt9mg", name="Support US"
+        )
+        # preparing; read it back until awaiting_signup, then open finish_setup_url.
+        print(number.id, number.status)
+        ```
+        """
+        body = to_wire(
+            WhatsAppNumberCreate,
+            {
+                "number_id": number_id,
+                "name": name,
+                "data_localization_region": data_localization_region,
+            },
+        )
+        return await self._write(
+            "POST",
+            "/v1/whatsapp/numbers",
+            body,
+            WhatsAppNumber,
+            options,
+        )
+
+    async def update(
+        self,
+        number_id: str,
+        *,
+        name: str | None = None,
+        conversations_enabled: bool | None = None,
+        options: RequestOptions | None = None,
+    ) -> WhatsAppNumber:
+        """Change your workspace's own label for a WhatsApp number your workspace connected, or turn conversations on or off for it. A `system` number Bird connected on your behalf cannot be updated. Turning conversations off fails while the number is also on the WhatsApp Business app.
+
+        ```python
+        number = await client.whatsapp.numbers.update(
+            "wan_01krdgeqcxet5s7t44vh8rt9mg", name="Support US", conversations_enabled=True
+        )
+        print(number.name, number.conversations_enabled)
+        ```
+        """
+        body = to_wire(
+            WhatsAppNumberUpdate,
+            {
+                "name": name,
+                "conversations_enabled": conversations_enabled,
+            },
+        )
+        return await self._write(
+            "PATCH",
+            f"/v1/whatsapp/numbers/{quote(number_id, safe='')}",
+            body,
+            WhatsAppNumber,
+            options,
+        )
+
+    async def delete(
+        self,
+        number_id: str,
+        *,
+        options: RequestOptions | None = None,
+    ) -> None:
+        """Disconnect a WhatsApp number from the workspace so it can no longer send.
+
+        ```python
+        await client.whatsapp.numbers.delete("wan_01krdgeqcxet5s7t44vh8rt9mg")
+        ```
+        """
+        await self._delete(f"/v1/whatsapp/numbers/{quote(number_id, safe='')}", options)

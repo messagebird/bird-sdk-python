@@ -1,7 +1,7 @@
 """``client.whatsapp.numbers`` — the WhatsApp numbers this workspace can send from.
 
-The generated base carries the number reads; this wrapper exists to nest the
-business profile under them, so a caller reaches it at
+The generated base carries the number operations; this wrapper exists to nest
+the business profile under them, so a caller reaches it at
 ``client.whatsapp.numbers.profile`` rather than a second top-level resource.
 """
 
