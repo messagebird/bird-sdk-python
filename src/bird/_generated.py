@@ -30617,6 +30617,10 @@ class VoiceLegRejectionReason(str, Enum):
     emergency_carrier_unavailable = "emergency_carrier_unavailable"
 
 
+class VoiceLegNoRouteCause(str, Enum):
+    inbound_rule_condition_failed = "inbound_rule_condition_failed"
+
+
 class VoiceLegInboundRouteReject(BaseModel):
     model_config = ConfigDict(extra="allow")
     type: Annotated[Literal["reject"], Field(
@@ -30857,6 +30861,9 @@ class VoiceLeg(BaseModel):
     rejection_reason: Annotated[Optional[Annotated[Union[VoiceLegRejectionReason, str], Field(union_mode="left_to_right")]], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="Why we rejected the leg. Sequence-state reasons require\n`voice_management:read`; the field is absent without that permission.\nAlso absent on connected legs and legs rejected\nby the carrier or recipient. For carrier or recipient rejections, see\n`sip_response_code`; a `6xx` decline gives the leg a `rejected` status.\n\nRead alongside `route` when present. A number's own configured rejection\nhas no rejection reason; the route records that configuration. An\nunavailable sequence has a reason identifying its state when you have\nthat permission.",
+    )] = None
+    no_route_cause: Annotated[Optional[Annotated[Union[VoiceLegNoRouteCause, str], Field(union_mode="left_to_right")]], Field(
+        json_schema_extra={"x-bird-nullable": False},
     )] = None
     route: Annotated[Optional[VoiceLegInboundRoute], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -32011,7 +32018,7 @@ class BillingVoiceCallZone(str, Enum):
 
 
 class BillingVoiceOutboundRate(BaseModel):
-    "What your organization pays per minute for a call to the numbers of one breakout code, from one call zone. To find the rate for a call, find the breakout code of the dialled number in the prefixes download, then take the row with that code and the call's zone."
+    "What your organization pays per minute for a call to the numbers of one breakout code, from one call zone. To find the rate for a call, send the dialled number as `number` on the list, or find its breakout code in the prefixes download, then take the row with that code and the call's zone."
     model_config = ConfigDict(extra="allow")
     country_code: Annotated[str, Field(
         description="ISO 3166-1 alpha-2 country code.",
@@ -32534,7 +32541,7 @@ class VoiceTrunkGateway(BaseModel):
         ge=0,
     )]
     origination_format: Annotated[str, Field(
-        description="The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nThe default is E.164 (`+{number}`).\n\nWith the upcoming inbound routing update, Bird sends the selected identity\nheader (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.",
+        description="The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nThe default is E.164 (`+{number}`).\n\nWhen a number (DID) routes a call directly to this trunk, Bird sends\nthe selected identity header (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nA Voice Sequence dialing this trunk can supply its own caller.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.",
         examples=["+{number}"],
         max_length=64,
         min_length=1,
@@ -32573,7 +32580,7 @@ class VoiceTrunkGatewayCreate(BaseModel):
     )]
     origination_format: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nOmit the field for E.164 (`+{number}`).\nA format can contain digits, letters and\nthe characters `-_.!~*'()&=+$,;?/%#`. Use `{number}` at most once.\nOther placeholders are rejected.\n\nWith the upcoming inbound routing update, Bird sends the selected identity\nheader (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.",
+        description="The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nOmit the field for E.164 (`+{number}`).\nA format can contain digits, letters and\nthe characters `-_.!~*'()&=+$,;?/%#`. Use `{number}` at most once.\nOther placeholders are rejected.\n\nWhen a number (DID) routes a call directly to this trunk, Bird sends\nthe selected identity header (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nA Voice Sequence dialing this trunk can supply its own caller.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.",
         examples=["+{number}"],
         max_length=64,
     )] = None
@@ -32604,7 +32611,7 @@ class VoiceTrunkGatewayUpdate(BaseModel):
     )] = None
     origination_format: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nSend an empty string to restore E.164 (`+{number}`).\nA format can contain digits, letters and\nthe characters `-_.!~*'()&=+$,;?/%#`. Use `{number}` at most once.\nOther placeholders are rejected.\n\nWith the upcoming inbound routing update, Bird sends the selected identity\nheader (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.",
+        description="The format of the calling number sent to this gateway. On an ordinary\ncall, the result is the user part of `From`. A withheld caller has an\nanonymous `From`. Use `{number}` for the digits without the leading\n`+`, or omit the placeholder for a fixed value.\nSend an empty string to restore E.164 (`+{number}`).\nA format can contain digits, letters and\nthe characters `-_.!~*'()&=+$,;?/%#`. Use `{number}` at most once.\nOther placeholders are rejected.\n\nWhen a number (DID) routes a call directly to this trunk, Bird sends\nthe selected identity header (P-Asserted-Identity by default) when the value matches the\ncarrier-delivered caller, including its configured number format, or is an\nE.164 number the workspace may present. Otherwise Bird omits the header.\nA Voice Sequence dialing this trunk can supply its own caller.\nIf your PBX screens callers, verify that it accepts an ordinary call\nwith the identity header absent before switching traffic.",
         examples=["+{number}"],
         max_length=64,
     )] = None

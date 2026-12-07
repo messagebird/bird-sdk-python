@@ -852,6 +852,12 @@ class VoiceLegMediaEncryption:
     SDES: Final = "sdes"
 
 
+class VoiceLegNoRouteCause:
+    """Values of VoiceLegNoRouteCause known at this SDK version (open enum)."""
+
+    INBOUND_RULE_CONDITION_FAILED: Final = "inbound_rule_condition_failed"
+
+
 class VoiceLegRejectionReason:
     """Values of VoiceLegRejectionReason known at this SDK version (open enum)."""
 
@@ -1358,6 +1364,7 @@ __all__ = [
     "VerificationChannel",
     "VerificationTerminalReason",
     "VoiceLegMediaEncryption",
+    "VoiceLegNoRouteCause",
     "VoiceLegRejectionReason",
     "VoiceLegTranscriptSource",
     "VoicePartyEndpointType",
