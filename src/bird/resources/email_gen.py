@@ -27,6 +27,7 @@ class EmailListParams(TypedDict, total=False):
     created_before: str
     broadcast_id: str
     status: str
+    engagement: str
     tag: Sequence[str]
     reference: str
     category: str
@@ -87,6 +88,7 @@ class EmailBase(Resource):
         created_before: str | None = None,
         broadcast_id: str | None = None,
         status: str | None = None,
+        engagement: str | None = None,
         tag: Sequence[str] | None = None,
         reference: str | None = None,
         category: str | None = None,
@@ -109,6 +111,7 @@ class EmailBase(Resource):
             "created_before": created_before,
             "broadcast_id": broadcast_id,
             "status": status,
+            "engagement": engagement,
             "tag": tag,
             "reference": reference,
             "category": category,
@@ -242,6 +245,7 @@ class AsyncEmailBase(AsyncResource):
         created_before: str | None = None,
         broadcast_id: str | None = None,
         status: str | None = None,
+        engagement: str | None = None,
         tag: Sequence[str] | None = None,
         reference: str | None = None,
         category: str | None = None,
@@ -264,6 +268,7 @@ class AsyncEmailBase(AsyncResource):
             "created_before": created_before,
             "broadcast_id": broadcast_id,
             "status": status,
+            "engagement": engagement,
             "tag": tag,
             "reference": reference,
             "category": category,

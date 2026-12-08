@@ -3654,6 +3654,12 @@ class EmailMessageStatus(str, Enum):
     canceled = "canceled"
 
 
+class EmailMessageEngagement(str, Enum):
+    opened = "opened"
+    clicked = "clicked"
+    unsubscribed = "unsubscribed"
+
+
 class MessageReference(RootModel[str]):
     root: str
 
