@@ -26074,6 +26074,7 @@ class WebhookEventType(str, Enum):
     voice_call_answered = "voice_call.answered"
     voice_call_ended = "voice_call.ended"
     voice_call_initiated = "voice_call.initiated"
+    voice_call_transcript_completed = "voice_call.transcript_completed"
     whatsapp_accepted = "whatsapp.accepted"
     whatsapp_delivered = "whatsapp.delivered"
     whatsapp_failed = "whatsapp.failed"
@@ -29963,6 +29964,63 @@ class EventVoiceCallInitiated(BaseModel):
     )]
 
 
+class EventVoiceCallTranscriptCompletedData(BaseModel):
+    "Metadata for a voice call whose transcripts have settled. Fetch the merged captions with `GET /v1/voice/calls/{call_id}/transcript`."
+    model_config = ConfigDict(extra="allow")
+    call_id: Annotated[str, Field(
+        examples=["vcs_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^vcs_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    workspace_id: Annotated[str, Field(
+        examples=["ws_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^ws_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    direction: Annotated[VoiceCallDirection, Field(
+        description="Whether the call was placed from your side, by your PBX, the API, the browser or Bird dialing onward for you (outbound), or arrived from a remote party (inbound).",
+    )]
+    from_: Annotated[Optional[str], Field(
+        alias="from",
+        description="Initial caller identifier: an E.164 phone number, SIP URI, user ID, or `anonymous` when an inbound PSTN caller withheld caller ID. `null` when unavailable.",
+        examples=["+14155551234"],
+    )]
+    to: Annotated[Optional[str], Field(
+        description="Initial destination or workspace phone number (E.164 or SIP URI), or `null` when unavailable.",
+        examples=["+12025550199"],
+    )]
+    started_at: Annotated[str, Field(
+        description="When the call started.",
+        examples=["2026-11-01T12:00:00Z"],
+        min_length=1,
+    )]
+    ended_at: Annotated[str, Field(
+        description="When the call ended.",
+        examples=["2026-11-01T12:00:45Z"],
+        min_length=1,
+    )]
+    complete: Annotated[bool, Field(
+        description="`true` when every transcribed stream for the call succeeded; `false` when at least one stream's transcription failed or a recording capture was abandoned.",
+        examples=[True],
+    )]
+
+
+class EventVoiceCallTranscriptCompleted(BaseModel):
+    "All transcripts for an ended voice call have settled and are ready to read."
+    model_config = ConfigDict(extra="allow")
+    type: Annotated[Literal["voice_call.transcript_completed"], Field(
+        description="Always `voice_call.transcript_completed` for this event.",
+    )]
+    timestamp: Annotated[str, Field(
+        description="When all call transcripts settled, independent of webhook delivery time.",
+        examples=["2026-11-01T12:01:00Z"],
+        min_length=1,
+    )]
+    data: Annotated[EventVoiceCallTranscriptCompletedData, Field(
+        description="Metadata for a voice call whose transcripts have settled. Fetch the merged captions with `GET /v1/voice/calls/{call_id}/transcript`.",
+    )]
+
+
 class EventWhatsAppBaseDirection(str, Enum):
     outbound = "outbound"
     inbound = "inbound"
@@ -30663,8 +30721,8 @@ class WebhookTestResponseStatus(str, Enum):
     failed = "failed"
 
 
-class WebhookEvent(RootModel[EventAMBAccepted | EventAMBAuthenticationUpdated | EventAMBConversationClosed | EventAMBConversationReopened | EventAMBConversationStarted | EventAMBReceived | EventAMBRejected | EventAMBSendFailed | EventAMBSent | EventAMBSuppressionCreated | EventDomainFailed | EventDomainVerified | EventEmailAccepted | EventEmailBounced | EventEmailCanceled | EventEmailClicked | EventEmailComplained | EventEmailDeferred | EventEmailDelivered | EventEmailListUnsubscribed | EventEmailOpened | EventEmailOutOfBandBounce | EventEmailProcessed | EventEmailReceived | EventEmailRejected | EventEmailScheduled | EventEmailUnsubscribed | EventEmailMailboxMessageDelivered | EventEmailMailboxMessageFailed | EventEmailMailboxMessageReceived | EventEmailMailboxMessageSent | EventEmailMailboxSuspended | EventEmailMailboxThreadCreated | EventEmailSuppressionCreated | EventPreferenceDeleted | EventPreferenceGranted | EventPreferenceRevoked | EventSMSAccepted | EventSMSDelivered | EventSMSExpired | EventSMSFailed | EventSMSReceived | EventSMSRejected | EventSMSSent | EventSMSUndelivered | EventSMSSuppressionCreated | EventVerifyAttemptDelivered | EventVerifyAttemptSent | EventVerifyAttemptUndelivered | EventVerifyVerificationCreated | EventVerifyVerificationFailed | EventVerifyVerificationVerified | EventVoiceCallAnswered | EventVoiceCallEnded | EventVoiceCallInitiated | EventWhatsAppAccepted | EventWhatsAppDelivered | EventWhatsAppFailed | EventWhatsAppGroupJoinRequestCreated | EventWhatsAppGroupJoinRequestRevoked | EventWhatsAppReacted | EventWhatsAppRead | EventWhatsAppReceived | EventWhatsAppRejected | EventWhatsAppSent | EventWhatsAppSuppressionCreated]):
-    root: EventAMBAccepted | EventAMBAuthenticationUpdated | EventAMBConversationClosed | EventAMBConversationReopened | EventAMBConversationStarted | EventAMBReceived | EventAMBRejected | EventAMBSendFailed | EventAMBSent | EventAMBSuppressionCreated | EventDomainFailed | EventDomainVerified | EventEmailAccepted | EventEmailBounced | EventEmailCanceled | EventEmailClicked | EventEmailComplained | EventEmailDeferred | EventEmailDelivered | EventEmailListUnsubscribed | EventEmailOpened | EventEmailOutOfBandBounce | EventEmailProcessed | EventEmailReceived | EventEmailRejected | EventEmailScheduled | EventEmailUnsubscribed | EventEmailMailboxMessageDelivered | EventEmailMailboxMessageFailed | EventEmailMailboxMessageReceived | EventEmailMailboxMessageSent | EventEmailMailboxSuspended | EventEmailMailboxThreadCreated | EventEmailSuppressionCreated | EventPreferenceDeleted | EventPreferenceGranted | EventPreferenceRevoked | EventSMSAccepted | EventSMSDelivered | EventSMSExpired | EventSMSFailed | EventSMSReceived | EventSMSRejected | EventSMSSent | EventSMSUndelivered | EventSMSSuppressionCreated | EventVerifyAttemptDelivered | EventVerifyAttemptSent | EventVerifyAttemptUndelivered | EventVerifyVerificationCreated | EventVerifyVerificationFailed | EventVerifyVerificationVerified | EventVoiceCallAnswered | EventVoiceCallEnded | EventVoiceCallInitiated | EventWhatsAppAccepted | EventWhatsAppDelivered | EventWhatsAppFailed | EventWhatsAppGroupJoinRequestCreated | EventWhatsAppGroupJoinRequestRevoked | EventWhatsAppReacted | EventWhatsAppRead | EventWhatsAppReceived | EventWhatsAppRejected | EventWhatsAppSent | EventWhatsAppSuppressionCreated
+class WebhookEvent(RootModel[EventAMBAccepted | EventAMBAuthenticationUpdated | EventAMBConversationClosed | EventAMBConversationReopened | EventAMBConversationStarted | EventAMBReceived | EventAMBRejected | EventAMBSendFailed | EventAMBSent | EventAMBSuppressionCreated | EventDomainFailed | EventDomainVerified | EventEmailAccepted | EventEmailBounced | EventEmailCanceled | EventEmailClicked | EventEmailComplained | EventEmailDeferred | EventEmailDelivered | EventEmailListUnsubscribed | EventEmailOpened | EventEmailOutOfBandBounce | EventEmailProcessed | EventEmailReceived | EventEmailRejected | EventEmailScheduled | EventEmailUnsubscribed | EventEmailMailboxMessageDelivered | EventEmailMailboxMessageFailed | EventEmailMailboxMessageReceived | EventEmailMailboxMessageSent | EventEmailMailboxSuspended | EventEmailMailboxThreadCreated | EventEmailSuppressionCreated | EventPreferenceDeleted | EventPreferenceGranted | EventPreferenceRevoked | EventSMSAccepted | EventSMSDelivered | EventSMSExpired | EventSMSFailed | EventSMSReceived | EventSMSRejected | EventSMSSent | EventSMSUndelivered | EventSMSSuppressionCreated | EventVerifyAttemptDelivered | EventVerifyAttemptSent | EventVerifyAttemptUndelivered | EventVerifyVerificationCreated | EventVerifyVerificationFailed | EventVerifyVerificationVerified | EventVoiceCallAnswered | EventVoiceCallEnded | EventVoiceCallInitiated | EventVoiceCallTranscriptCompleted | EventWhatsAppAccepted | EventWhatsAppDelivered | EventWhatsAppFailed | EventWhatsAppGroupJoinRequestCreated | EventWhatsAppGroupJoinRequestRevoked | EventWhatsAppReacted | EventWhatsAppRead | EventWhatsAppReceived | EventWhatsAppRejected | EventWhatsAppSent | EventWhatsAppSuppressionCreated]):
+    root: EventAMBAccepted | EventAMBAuthenticationUpdated | EventAMBConversationClosed | EventAMBConversationReopened | EventAMBConversationStarted | EventAMBReceived | EventAMBRejected | EventAMBSendFailed | EventAMBSent | EventAMBSuppressionCreated | EventDomainFailed | EventDomainVerified | EventEmailAccepted | EventEmailBounced | EventEmailCanceled | EventEmailClicked | EventEmailComplained | EventEmailDeferred | EventEmailDelivered | EventEmailListUnsubscribed | EventEmailOpened | EventEmailOutOfBandBounce | EventEmailProcessed | EventEmailReceived | EventEmailRejected | EventEmailScheduled | EventEmailUnsubscribed | EventEmailMailboxMessageDelivered | EventEmailMailboxMessageFailed | EventEmailMailboxMessageReceived | EventEmailMailboxMessageSent | EventEmailMailboxSuspended | EventEmailMailboxThreadCreated | EventEmailSuppressionCreated | EventPreferenceDeleted | EventPreferenceGranted | EventPreferenceRevoked | EventSMSAccepted | EventSMSDelivered | EventSMSExpired | EventSMSFailed | EventSMSReceived | EventSMSRejected | EventSMSSent | EventSMSUndelivered | EventSMSSuppressionCreated | EventVerifyAttemptDelivered | EventVerifyAttemptSent | EventVerifyAttemptUndelivered | EventVerifyVerificationCreated | EventVerifyVerificationFailed | EventVerifyVerificationVerified | EventVoiceCallAnswered | EventVoiceCallEnded | EventVoiceCallInitiated | EventVoiceCallTranscriptCompleted | EventWhatsAppAccepted | EventWhatsAppDelivered | EventWhatsAppFailed | EventWhatsAppGroupJoinRequestCreated | EventWhatsAppGroupJoinRequestRevoked | EventWhatsAppReacted | EventWhatsAppRead | EventWhatsAppReceived | EventWhatsAppRejected | EventWhatsAppSent | EventWhatsAppSuppressionCreated
 
 
 class WebhookTestResponse(BaseModel):
@@ -34518,6 +34576,11 @@ class VoiceCallTranscript(BaseModel):
     )]
     cues: Annotated[List[VoiceCallTranscriptCue], Field(
         description="Every cue of the call in spoken order. A cue without times sits at the start of its stream.",
+    )]
+    text: Annotated[str, Field(
+        description="The merged call transcript formatted as speaker-attributed lines in spoken\norder, prefixed with relative `[MM:SS]` (or `[H:MM:SS]`) timecodes when\ncues are timed. Empty string when the call has no cues.",
+        examples=["[00:00] +14155551234: Hello."],
+        min_length=0,
     )]
     complete: Annotated[bool, Field(
         description="`false` when a stream's every transcription failed, or the read was cut\nat its limit. `true` does not mean every stream has cues: a stream where\nnothing was heard, one never transcribed, or one whose transcript has not\narrived yet contributes none and leaves this `true`.",

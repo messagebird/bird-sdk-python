@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.163.0
+
+- Add the formatted `text` field to `VoiceCallTranscript` on `GET /v1/voice/calls/{call_id}/transcript`.
+- Add the `voice_call.transcript_completed` webhook event for settled call transcripts.
+
 ## 0.162.0
 
 - Add the `engagement` filter to listing email messages, to return only messages where a recipient opened, clicked, or unsubscribed.

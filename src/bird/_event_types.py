@@ -69,6 +69,7 @@ class WebhookEventType:
     VOICE_CALL_ANSWERED: Final = "voice_call.answered"
     VOICE_CALL_ENDED: Final = "voice_call.ended"
     VOICE_CALL_INITIATED: Final = "voice_call.initiated"
+    VOICE_CALL_TRANSCRIPT_COMPLETED: Final = "voice_call.transcript_completed"
     WHATSAPP_ACCEPTED: Final = "whatsapp.accepted"
     WHATSAPP_DELIVERED: Final = "whatsapp.delivered"
     WHATSAPP_FAILED: Final = "whatsapp.failed"
