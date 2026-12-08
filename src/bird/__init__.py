@@ -821,6 +821,7 @@ from bird._open_enums import (
 )
 from bird.resources.realtime import ChannelAuthorization
 from bird.resources.webhooks import GenericWebhookEvent
+from bird._sip_user_token import SipUserCredential, sign_sip_user_token
 from bird._exceptions import (
     APIConnectionError,
     APIError,
@@ -1677,6 +1678,8 @@ __all__ = [
     "WorkspaceQuotaLimitSource",
     "WorkspaceRateLimitLimitSource",
     "BirdError",
+    "SipUserCredential",
+    "sign_sip_user_token",
     "APIError",
     "APIStatusError",
     "RateLimitError",
