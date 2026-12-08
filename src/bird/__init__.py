@@ -105,6 +105,8 @@ from bird.resources.assets_folders_gen import (
 from bird._generated import (
     Actor,
     ActorType,
+    VoiceActor,
+    VoiceActorType,
     EmailMailboxScheduledMessage,
     EmailMailboxScheduledMessageStatus,
     Asset,
@@ -925,6 +927,8 @@ __all__ = [
     "OrganizationWorkspacesUpdateParams",
     "Actor",
     "ActorType",
+    "VoiceActor",
+    "VoiceActorType",
     "EmailMailboxScheduledMessage",
     "EmailMailboxScheduledMessageStatus",
     "Asset",

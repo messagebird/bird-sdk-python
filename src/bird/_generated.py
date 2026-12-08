@@ -31027,6 +31027,34 @@ class VoiceSessionCredential(BaseModel):
     )] = None
 
 
+class VoiceActorType(str, Enum):
+    user = "user"
+    api_key = "api_key"
+    oauth_token = "oauth_token"
+    system = "system"
+    sso = "sso"
+    service_account = "service_account"
+    automation = "automation"
+    sip_user = "sip_user"
+
+
+class VoiceActor(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    id: Annotated[str, Field(
+        description="Actor identifier.",
+        examples=["usr_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+    )]
+    type: Annotated[Annotated[Union[VoiceActorType, str], Field(union_mode="left_to_right")], Field(
+        description="New actor types may be added. Treat unrecognized values as future types, not errors.\n- `user`: a member's own session.\n- `api_key`: a workspace API key.\n- `oauth_token`: a token issued to a caller on a member's behalf.\n- `system`: an action we perform without a customer actor.\n- `sso`: an organization's SSO connection.\n- `service_account`: a workspace's connected Integration acting with no member behind it.\n- `automation`: an automation execution in your workspace.\n- `sip_user`: the SIP user (`vsu_` ID) whose device placed or started it.",
+        examples=["user"],
+        min_length=1,
+    )]
+    display_name: Annotated[Optional[str], Field(
+        description="The label the actor is shown under: typically a member's name or email address, the API key's name, or the SIP user's display name. Null when it could not be resolved.",
+    )] = None
+
+
 class VoiceLegRejectionReason(str, Enum):
     source_not_allowed = "source_not_allowed"
     caller_id_not_verified = "caller_id_not_verified"
@@ -31268,9 +31296,9 @@ class VoiceLeg(BaseModel):
         min_length=1,
         pattern="^[0-9]+$",
     )] = None
-    actor: Annotated[Optional[Actor], Field(
+    actor: Annotated[Optional[VoiceActor], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Who placed the leg: the API key whose credentials it used, the integration acting for the workspace, or the user who placed it from a browser or the CLI. Absent when the leg was admitted only by its source IP address, or when no actor was recorded.",
+        description="Who placed the leg: the API key whose credentials it used, the integration acting for the workspace, the user who placed it from a browser or the CLI, or the SIP user whose device placed it. Absent when the leg was admitted only by its source IP address, or when no actor was recorded.",
     )] = None
     sip_trunk_id: Annotated[Optional[str], Field(
         description="Identifier of the SIP trunk that originated this leg. `null` when no trunk is associated.",
