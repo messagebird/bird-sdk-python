@@ -45,6 +45,16 @@ def billing_rates_whatsapp_outbound() -> None:
         print(rate)
 
 
+def billing_rates_whatsapp_calling_outbound() -> None:
+    for rate in client.billing_rates.whatsapp_calling_outbound(country_code="US"):
+        print(rate)
+
+
+def billing_rates_whatsapp_calling_inbound() -> None:
+    for rate in client.billing_rates.whatsapp_calling_inbound():
+        print(rate)
+
+
 def billing_rates_voice_outbound() -> None:
     for rate in client.billing_rates.voice_outbound(country_code="US"):
         print(rate)

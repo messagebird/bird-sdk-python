@@ -55,7 +55,9 @@ def sign_sip_user_token(
 
     ``secret`` is the trunk signing key's 43-character base64url secret,
     ``key_number`` its ``key_number``, and ``lifetime_seconds`` from 300 to 604800.
-    Bird creates the SIP user on its first registration.
+    Bird creates the SIP user on its first registration. ``external_id`` is signed
+    in lowercase, so IDs that differ only by case are one SIP user: name it in
+    lowercase everywhere else, such as in routing data.
     """
     if not isinstance(key_number, int) or not 0 <= key_number <= 65535:
         raise BirdError("key_number must be an integer from 0 to 65535.")

@@ -288,6 +288,8 @@ KEEP: dict[str, set[str]] = {
     "/v1/billing/rates/mms-outbound": {"get"},
     "/v1/billing/rates/mms-inbound": {"get"},
     "/v1/billing/rates/whatsapp-outbound": {"get"},
+    "/v1/billing/rates/whatsapp-calling-outbound": {"get"},
+    "/v1/billing/rates/whatsapp-calling-inbound": {"get"},
     "/v1/billing/rates/voice-outbound": {"get"},
     "/v1/billing/rates/voice-inbound": {"get"},
     "/v1/billing/rates/voice-features": {"get"},

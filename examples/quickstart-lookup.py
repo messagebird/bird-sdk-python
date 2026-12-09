@@ -2,8 +2,9 @@ from bird import APIError, Bird
 
 with Bird() as client:
     try:
-        # What is this number? The base lookup always answers the country, the
-        # serving network and a coarse line type, and it always bills once.
+        # What is this number? The base lookup always answers a coarse line type and
+        # always bills once. The country is absent for a number in no single country,
+        # such as a non-geographic range, and the serving network when none is known.
         number = client.lookup.phone_number(
             phone_number="+31612345678", type=["porting", "score"]
         )

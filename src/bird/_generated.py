@@ -6866,7 +6866,7 @@ class SMSMessage(BaseModel):
     )]
     text: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The message body. Absent on media-only or subject-only MMS, on an inbound message that carried no content, and on a binary message, which returns `binary` instead. For a template send, this is the rendered text after parameter substitution. System template messages preserve the surrounding text and mask sensitive codes with one asterisk per digit. Authentication messages without declared sensitive variables return `**REDACTED**`. The recipient receives the real code; message history retains only its masked representation.",
+        description="The message body. Absent on media-only or subject-only MMS and on a binary message, which returns `binary` instead. For a template send, this is the rendered text after parameter substitution. System template messages preserve the surrounding text and mask sensitive codes with one asterisk per digit. Authentication messages without declared sensitive variables return `**REDACTED**`. The recipient receives the real code; message history retains only its masked representation.",
         examples=["Your order has shipped and is on its way."],
         min_length=1,
     )] = None
@@ -32569,6 +32569,77 @@ class BillingWhatsAppOutboundRate(BaseModel):
 class BillingWhatsAppOutboundRateList(BaseModel):
     model_config = ConfigDict(extra="allow")
     data: List[BillingWhatsAppOutboundRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingWhatsAppCallingOutboundRate(BaseModel):
+    "What your organization pays per minute to place an outbound (business-initiated) WhatsApp call to a destination country. Each rate carries our call fee, Meta's fee for that country, and their sum. It does not include the voice call handling fee or any other voice feature, which are charged separately."
+    model_config = ConfigDict(extra="allow")
+    country_code: Annotated[str, Field(
+        description="ISO 3166-1 alpha-2 country code.",
+        examples=["US"],
+        max_length=2,
+        min_length=2,
+        pattern="^[A-Za-z]{2}$",
+    )]
+    unit: Annotated[Literal["minute"], Field(
+        description="The time a rate is quoted for:\n- `minute`: The rate is the price of one minute.",
+    )]
+    increment: Annotated[Optional[str], Field(
+        description="How the call's duration is rounded before it is priced, as `{first}/{subsequent}` whole seconds. For example, `6/6` bills in 6-second increments. To price a call, round its duration up by the increment, multiply the seconds by `rate` and divide by 60. `null` when the price carries no increment.",
+        examples=["60/6"],
+        pattern="^[1-9][0-9]{0,2}/[1-9][0-9]{0,2}$",
+    )]
+    rate: Annotated[BillingRate, Field(
+        description="The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out.",
+    )]
+
+
+class BillingWhatsAppCallingOutboundRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingWhatsAppCallingOutboundRate]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class BillingWhatsAppCallingInboundRate(BaseModel):
+    "What your organization pays per minute to receive an inbound (user-initiated) WhatsApp call, whatever the caller's country. Meta charges no fee for inbound WhatsApp calls. This rate does not include the voice call handling fee or any other voice feature, which are charged separately."
+    model_config = ConfigDict(extra="allow")
+    unit: Annotated[Literal["minute"], Field(
+        description="The time a rate is quoted for:\n- `minute`: The rate is the price of one minute.",
+    )]
+    increment: Annotated[Optional[str], Field(
+        description="How the call's duration is rounded before it is priced, as `{first}/{subsequent}` whole seconds. For example, `6/6` bills in 6-second increments. To price a call, round its duration up by the increment, multiply the seconds by `rate` and divide by 60. `null` when the price carries no increment.",
+        examples=["60/6"],
+        pattern="^[1-9][0-9]{0,2}/[1-9][0-9]{0,2}$",
+    )]
+    rate: Annotated[BillingRate, Field(
+        description="The price of one unit on a rate card, net of tax, in `currency_code`. Every amount is a decimal string. Where the rate is made of our own fee and a third-party fee we pass on, the two are stated as well, under the names they have in `cost` on a message; a fee that does not apply is left out.",
+    )]
+
+
+class BillingWhatsAppCallingInboundRateList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingWhatsAppCallingInboundRate]
     next_cursor: Annotated[Optional[str], Field(
         description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
         examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],

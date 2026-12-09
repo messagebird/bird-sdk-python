@@ -389,6 +389,8 @@ def test_surface_conformance() -> None:
     assert callable(client.billing_rates.mms_outbound)
     assert callable(client.billing_rates.mms_inbound)
     assert callable(client.billing_rates.whatsapp_outbound)
+    assert callable(client.billing_rates.whatsapp_calling_outbound)
+    assert callable(client.billing_rates.whatsapp_calling_inbound)
     assert callable(client.billing_rates.voice_outbound)
     assert callable(client.billing_rates.voice_inbound)
     assert callable(client.billing_rates.voice_features)

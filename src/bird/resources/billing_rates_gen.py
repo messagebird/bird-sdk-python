@@ -20,6 +20,8 @@ from bird._generated import (
     BillingVoiceFeatureRate,
     BillingVoiceInboundRate,
     BillingVoiceOutboundRate,
+    BillingWhatsAppCallingInboundRate,
+    BillingWhatsAppCallingOutboundRate,
     BillingWhatsAppOutboundRate,
 )
 from bird._resource import AsyncResource, Resource
@@ -91,6 +93,29 @@ class BillingRatesWhatsappOutboundParams(TypedDict, total=False):
     ending_before: str
     country_code: str
     category: str
+    currency: str
+
+
+class BillingRatesWhatsappCallingOutboundParams(TypedDict, total=False):
+    """Query params for ``client.billing_rates.whatsapp_calling_outbound``. Every key is optional."""
+
+    sort: str
+    order: str
+    limit: int
+    starting_after: str
+    ending_before: str
+    country_code: str
+    currency: str
+
+
+class BillingRatesWhatsappCallingInboundParams(TypedDict, total=False):
+    """Query params for ``client.billing_rates.whatsapp_calling_inbound``. Every key is optional."""
+
+    sort: str
+    order: str
+    limit: int
+    starting_after: str
+    ending_before: str
     currency: str
 
 
@@ -387,6 +412,64 @@ class BillingRates(Resource):
             "currency": currency,
         }
         return SyncPage(self._client, "/v1/billing/rates/whatsapp-outbound", query, BillingWhatsAppOutboundRate, options)
+
+    def whatsapp_calling_outbound(
+        self,
+        *,
+        sort: str | None = None,
+        order: str | None = None,
+        limit: int | None = None,
+        starting_after: str | None = None,
+        ending_before: str | None = None,
+        country_code: str | None = None,
+        currency: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> SyncPage[BillingWhatsAppCallingOutboundRate]:
+        """Read what you pay per minute to place an outbound (business-initiated) WhatsApp call, per destination country, in your organization's billing currency with your agreed prices applied, net of tax. transaction_amount is our call fee, passthrough_amount is Meta's fee for the destination country, and amount is their sum; increment is the billing step in seconds. Voice call handling is charged separately on the voice-features rate card. Filter by country_code to read one country.
+
+        ```python
+        for rate in client.billing_rates.whatsapp_calling_outbound(country_code="US"):
+            print(rate)
+        ```
+        """
+        query = {
+            "sort": sort,
+            "order": order,
+            "limit": limit,
+            "starting_after": starting_after,
+            "ending_before": ending_before,
+            "country_code": country_code,
+            "currency": currency,
+        }
+        return SyncPage(self._client, "/v1/billing/rates/whatsapp-calling-outbound", query, BillingWhatsAppCallingOutboundRate, options)
+
+    def whatsapp_calling_inbound(
+        self,
+        *,
+        sort: str | None = None,
+        order: str | None = None,
+        limit: int | None = None,
+        starting_after: str | None = None,
+        ending_before: str | None = None,
+        currency: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> SyncPage[BillingWhatsAppCallingInboundRate]:
+        """Read what you pay per minute to receive an inbound (user-initiated) WhatsApp call, whatever the caller's country, in your organization's billing currency with your agreed prices applied, net of tax. Meta charges no fee for inbound WhatsApp calls. increment is the billing step in seconds. Voice call handling is charged separately on the voice-features rate card.
+
+        ```python
+        for rate in client.billing_rates.whatsapp_calling_inbound():
+            print(rate)
+        ```
+        """
+        query = {
+            "sort": sort,
+            "order": order,
+            "limit": limit,
+            "starting_after": starting_after,
+            "ending_before": ending_before,
+            "currency": currency,
+        }
+        return SyncPage(self._client, "/v1/billing/rates/whatsapp-calling-inbound", query, BillingWhatsAppCallingInboundRate, options)
 
     def voice_outbound(
         self,
@@ -890,6 +973,64 @@ class AsyncBillingRates(AsyncResource):
             "currency": currency,
         }
         return AsyncPage(self._client, "/v1/billing/rates/whatsapp-outbound", query, BillingWhatsAppOutboundRate, options)
+
+    def whatsapp_calling_outbound(
+        self,
+        *,
+        sort: str | None = None,
+        order: str | None = None,
+        limit: int | None = None,
+        starting_after: str | None = None,
+        ending_before: str | None = None,
+        country_code: str | None = None,
+        currency: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> AsyncPage[BillingWhatsAppCallingOutboundRate]:
+        """Read what you pay per minute to place an outbound (business-initiated) WhatsApp call, per destination country, in your organization's billing currency with your agreed prices applied, net of tax. transaction_amount is our call fee, passthrough_amount is Meta's fee for the destination country, and amount is their sum; increment is the billing step in seconds. Voice call handling is charged separately on the voice-features rate card. Filter by country_code to read one country.
+
+        ```python
+        async for rate in client.billing_rates.whatsapp_calling_outbound(country_code="US"):
+            print(rate)
+        ```
+        """
+        query = {
+            "sort": sort,
+            "order": order,
+            "limit": limit,
+            "starting_after": starting_after,
+            "ending_before": ending_before,
+            "country_code": country_code,
+            "currency": currency,
+        }
+        return AsyncPage(self._client, "/v1/billing/rates/whatsapp-calling-outbound", query, BillingWhatsAppCallingOutboundRate, options)
+
+    def whatsapp_calling_inbound(
+        self,
+        *,
+        sort: str | None = None,
+        order: str | None = None,
+        limit: int | None = None,
+        starting_after: str | None = None,
+        ending_before: str | None = None,
+        currency: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> AsyncPage[BillingWhatsAppCallingInboundRate]:
+        """Read what you pay per minute to receive an inbound (user-initiated) WhatsApp call, whatever the caller's country, in your organization's billing currency with your agreed prices applied, net of tax. Meta charges no fee for inbound WhatsApp calls. increment is the billing step in seconds. Voice call handling is charged separately on the voice-features rate card.
+
+        ```python
+        async for rate in client.billing_rates.whatsapp_calling_inbound():
+            print(rate)
+        ```
+        """
+        query = {
+            "sort": sort,
+            "order": order,
+            "limit": limit,
+            "starting_after": starting_after,
+            "ending_before": ending_before,
+            "currency": currency,
+        }
+        return AsyncPage(self._client, "/v1/billing/rates/whatsapp-calling-inbound", query, BillingWhatsAppCallingInboundRate, options)
 
     def voice_outbound(
         self,
