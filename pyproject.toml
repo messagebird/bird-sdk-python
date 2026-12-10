@@ -1,4 +1,4 @@
-# Python SDK for the Bird API (ADR-0045).
+# Python SDK for the Bird API.
 # Distribution name is `messagebird-sdk` on PyPI; the import package is `bird`.
 [build-system]
 requires = ["hatchling"]
@@ -6,13 +6,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "messagebird-sdk"
-description = "The official Python SDK for the Bird API: email, SMS, WhatsApp, verification, and Realtime on one typed client."
+description = "Official Python SDK for the Bird API: email, SMS, WhatsApp, voice, Apple Messages, verify, lookup, and Realtime."
 readme = "README.md"
 license = "MIT"
 authors = [{ name = "Bird" }]
 dynamic = ["version"]
 requires-python = ">=3.10"
-keywords = ["bird", "api", "sdk", "email", "sms", "whatsapp", "verify", "realtime", "webhooks"]
+keywords = ["bird", "api", "sdk", "email", "sms", "whatsapp", "voice", "verify", "lookup", "realtime", "webhooks"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",

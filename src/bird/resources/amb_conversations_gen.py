@@ -13,6 +13,8 @@ from bird._generated import (
     AMBConversationTypingRequest,
     AMBConversationUpdate,
     AMBMessage,
+    AMBPayment,
+    AMBPaymentCreate,
 )
 from bird._models import to_wire
 from bird._resource import AsyncResource, Resource
@@ -30,6 +32,33 @@ class AMBConversationRoutingChangeDecision(_AMBConversationRoutingChangeDecision
 
 
 class AMBAuthenticationTemplate(TypedDict, total=False):
+    id: str
+    slug: str
+    language: str
+    parameters: Mapping[str, Any]
+
+
+class _AMBPaymentLineItemRequired(TypedDict):
+    label: str
+    amount: str
+
+
+class AMBPaymentLineItem(_AMBPaymentLineItemRequired, total=False):
+    type: str
+
+
+class _AMBPaymentShippingMethodRequired(TypedDict):
+    identifier: str
+    label: str
+    detail: str
+    amount: str
+
+
+class AMBPaymentShippingMethod(_AMBPaymentShippingMethodRequired, total=False):
+    pass
+
+
+class AMBPaymentTemplate(TypedDict, total=False):
     id: str
     slug: str
     language: str
@@ -68,6 +97,34 @@ class AmbConversationsRequestAuthenticationParams(TypedDict, total=False):
     """Params for ``client.amb.conversations.request_authentication``. Every key is optional."""
 
     template: AMBAuthenticationTemplate
+
+
+class _AmbConversationsRequestPaymentRequired(TypedDict):
+    environment: str
+    order_reference: str
+    amount: str
+    currency_code: str
+
+
+class AmbConversationsRequestPaymentParams(_AmbConversationsRequestPaymentRequired, total=False):
+    """Params for ``client.amb.conversations.request_payment``. ``environment``, ``order_reference``, ``amount``, and ``currency_code`` are required."""
+
+    description: str
+    total_label: str
+    line_items: Sequence[AMBPaymentLineItem]
+    shipping_contact_fields: Sequence[str]
+    billing_contact_fields: Sequence[str]
+    shipping_methods: Sequence[AMBPaymentShippingMethod]
+    fallback_url: str
+    template: AMBPaymentTemplate
+
+
+class AmbConversationsListPaymentsParams(TypedDict, total=False):
+    """Query params for ``client.amb.conversations.list_payments``. Every key is optional."""
+
+    limit: int
+    starting_after: str
+    ending_before: str
 
 
 class AmbConversationsListParams(TypedDict, total=False):
@@ -242,6 +299,84 @@ class AmbConversations(Resource):
             AMBAuthentication,
             options,
         )
+
+    def request_payment(
+        self,
+        conversation_id: str,
+        *,
+        environment: str,
+        description: str | None = None,
+        order_reference: str,
+        amount: str,
+        currency_code: str,
+        total_label: str | None = None,
+        line_items: Sequence[AMBPaymentLineItem] | None = None,
+        shipping_contact_fields: Sequence[str] | None = None,
+        billing_contact_fields: Sequence[str] | None = None,
+        shipping_methods: Sequence[AMBPaymentShippingMethod] | None = None,
+        fallback_url: str | None = None,
+        template: AMBPaymentTemplate | None = None,
+        options: RequestOptions | None = None,
+    ) -> AMBPayment:
+        """
+        ```python
+        payment = client.amb.conversations.request_payment(
+            'acv_01krdgeqcxet5s7t44vh8rt9mg',
+            environment='test',
+            order_reference='FL-4821',
+            amount='120.00',
+            currency_code='USD',
+            description='Spring bouquet',
+        )
+        print(payment.id, payment.status)
+        ```
+        """
+        body = to_wire(
+            AMBPaymentCreate,
+            {
+                "environment": environment,
+                "description": description,
+                "order_reference": order_reference,
+                "amount": amount,
+                "currency_code": currency_code,
+                "total_label": total_label,
+                "line_items": line_items,
+                "shipping_contact_fields": shipping_contact_fields,
+                "billing_contact_fields": billing_contact_fields,
+                "shipping_methods": shipping_methods,
+                "fallback_url": fallback_url,
+                "template": template,
+            },
+        )
+        return self._write(
+            "POST",
+            f"/v1/amb/conversations/{quote(conversation_id, safe='')}/payments",
+            body,
+            AMBPayment,
+            options,
+        )
+
+    def list_payments(
+        self,
+        conversation_id: str,
+        *,
+        limit: int | None = None,
+        starting_after: str | None = None,
+        ending_before: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> SyncPage[AMBPayment]:
+        """
+        ```python
+        for payment in client.amb.conversations.list_payments('acv_01krdgeqcxet5s7t44vh8rt9mg', limit=2):
+            print(payment.id, payment.status)
+        ```
+        """
+        query = {
+            "limit": limit,
+            "starting_after": starting_after,
+            "ending_before": ending_before,
+        }
+        return SyncPage(self._client, f"/v1/amb/conversations/{quote(conversation_id, safe='')}/payments", query, AMBPayment, options)
 
     def list(
         self,
@@ -438,6 +573,84 @@ class AsyncAmbConversations(AsyncResource):
             AMBAuthentication,
             options,
         )
+
+    async def request_payment(
+        self,
+        conversation_id: str,
+        *,
+        environment: str,
+        description: str | None = None,
+        order_reference: str,
+        amount: str,
+        currency_code: str,
+        total_label: str | None = None,
+        line_items: Sequence[AMBPaymentLineItem] | None = None,
+        shipping_contact_fields: Sequence[str] | None = None,
+        billing_contact_fields: Sequence[str] | None = None,
+        shipping_methods: Sequence[AMBPaymentShippingMethod] | None = None,
+        fallback_url: str | None = None,
+        template: AMBPaymentTemplate | None = None,
+        options: RequestOptions | None = None,
+    ) -> AMBPayment:
+        """
+        ```python
+        payment = await client.amb.conversations.request_payment(
+            'acv_01krdgeqcxet5s7t44vh8rt9mg',
+            environment='test',
+            order_reference='FL-4821',
+            amount='120.00',
+            currency_code='USD',
+            description='Spring bouquet',
+        )
+        print(payment.id, payment.status)
+        ```
+        """
+        body = to_wire(
+            AMBPaymentCreate,
+            {
+                "environment": environment,
+                "description": description,
+                "order_reference": order_reference,
+                "amount": amount,
+                "currency_code": currency_code,
+                "total_label": total_label,
+                "line_items": line_items,
+                "shipping_contact_fields": shipping_contact_fields,
+                "billing_contact_fields": billing_contact_fields,
+                "shipping_methods": shipping_methods,
+                "fallback_url": fallback_url,
+                "template": template,
+            },
+        )
+        return await self._write(
+            "POST",
+            f"/v1/amb/conversations/{quote(conversation_id, safe='')}/payments",
+            body,
+            AMBPayment,
+            options,
+        )
+
+    def list_payments(
+        self,
+        conversation_id: str,
+        *,
+        limit: int | None = None,
+        starting_after: str | None = None,
+        ending_before: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> AsyncPage[AMBPayment]:
+        """
+        ```python
+        async for payment in client.amb.conversations.list_payments('acv_01krdgeqcxet5s7t44vh8rt9mg', limit=2):
+            print(payment.id, payment.status)
+        ```
+        """
+        query = {
+            "limit": limit,
+            "starting_after": starting_after,
+            "ending_before": ending_before,
+        }
+        return AsyncPage(self._client, f"/v1/amb/conversations/{quote(conversation_id, safe='')}/payments", query, AMBPayment, options)
 
     def list(
         self,

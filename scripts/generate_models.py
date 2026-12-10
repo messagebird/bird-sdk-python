@@ -311,7 +311,9 @@ def main() -> None:
             "--type-mappings", *[f"string+{fmt}=string" for fmt in STRING_FORMATS],
             # Value enums as str-subclass (`class Status(str, Enum)`), so the natural
             # idiom `msg.status == "delivered"` is both true at runtime and type-checks —
-            # parity with Go's typed string constants and TS's string unions.
+            # parity with Go's typed string constants and TS's string unions. The
+            # production generator (tools/beak pywire) subclasses bird._types.StrEnum
+            # instead, so enums print as their value; model_diff only compares members.
             "--use-subclass-enum",
             "--use-annotated",
             # typing.List/Dict rather than PEP 585 builtins. A wire property named

@@ -22,7 +22,7 @@ from bird.resources.compliance_attachments_gen import (
 
 _PATH = "/v1/compliance/attachments"
 # The largest file the server takes, an MP4; it checks each type's own limit.
-_MAX_FILE_BYTES = 25_000_000
+_MAX_FILE_BYTES = 50_000_000
 
 
 @dataclass(frozen=True)
@@ -58,7 +58,7 @@ def _upload(
             chunks.extend(chunk)
         content = bytes(chunks)
     if len(content) > _MAX_FILE_BYTES:
-        raise ValueError("Compliance attachment exceeds 25,000,000 bytes")
+        raise ValueError("Compliance attachment exceeds 50,000,000 bytes")
     fields: dict[str, object] | None = None if description is None else {"description": description}
     return {"file": (filename, content)}, fields
 
@@ -76,7 +76,7 @@ class ComplianceAttachments(ComplianceAttachmentsBase):
     ) -> ComplianceAttachment:
         """Upload a supporting document for a registration and get back the
         attachment to cite by id in a submission's answers. PNG, JPEG, and PDF
-        files up to 10 MiB are accepted, and MP4 recordings up to 25,000,000
+        files up to 10 MiB are accepted, and MP4 recordings up to 50,000,000
         bytes for Apple Messages for Business review evidence; the contents
         determine the type.
 

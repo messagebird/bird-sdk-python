@@ -17,11 +17,12 @@ import datetime
 import email.utils
 import json
 from dataclasses import dataclass
-from enum import Enum
 from typing import Any, Mapping
 
+from bird._types import StrEnum
 
-class ErrorType(str, Enum):
+
+class ErrorType(StrEnum):
     """The coarse error category clients branch on."""
 
     bad_request = "bad_request_error"

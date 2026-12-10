@@ -30,10 +30,11 @@ class _AmbBusinessAccountsSubmissionsCreateRequired(TypedDict):
     readiness_attachment_id: str
     use_cases_attachment_id: str
     video_attachment_id: str
+    business_website: str
 
 
 class AmbBusinessAccountsSubmissionsCreateParams(_AmbBusinessAccountsSubmissionsCreateRequired, total=False):
-    """Params for ``client.amb.business_accounts.submissions.create``. ``readiness_attachment_id``, ``use_cases_attachment_id``, and ``video_attachment_id`` are required."""
+    """Params for ``client.amb.business_accounts.submissions.create``. ``readiness_attachment_id``, ``use_cases_attachment_id``, ``video_attachment_id``, and ``business_website`` are required."""
 
 
 class AmbBusinessAccountsSubmissions(Resource):
@@ -73,6 +74,7 @@ class AmbBusinessAccountsSubmissions(Resource):
         readiness_attachment_id: str,
         use_cases_attachment_id: str,
         video_attachment_id: str,
+        business_website: str,
         options: RequestOptions | None = None,
     ) -> AMBBusinessAccountSubmission:
         """Submits an account for review and queues an automated review of its three evidence attachments. The review can reject the attempt with the changes needed. Otherwise Bird staff review it and relay it to Apple when it is ready. Read the outcome with `amb.business_accounts.submissions.list`. This does not approve the account.
@@ -83,6 +85,7 @@ class AmbBusinessAccountsSubmissions(Resource):
             readiness_attachment_id='tca_01krdgeqcxet5s7t44vh8rt9mg',
             use_cases_attachment_id='tca_01krdgeqcxet5s7t44vh8rt9mh',
             video_attachment_id='tca_01krdgeqcxet5s7t44vh8rt9mj',
+            business_website='https://www.example.com',
         )
         print(result)
         ```
@@ -93,6 +96,7 @@ class AmbBusinessAccountsSubmissions(Resource):
                 "readiness_attachment_id": readiness_attachment_id,
                 "use_cases_attachment_id": use_cases_attachment_id,
                 "video_attachment_id": video_attachment_id,
+                "business_website": business_website,
             },
         )
         return self._write(
@@ -141,6 +145,7 @@ class AsyncAmbBusinessAccountsSubmissions(AsyncResource):
         readiness_attachment_id: str,
         use_cases_attachment_id: str,
         video_attachment_id: str,
+        business_website: str,
         options: RequestOptions | None = None,
     ) -> AMBBusinessAccountSubmission:
         """Submits an account for review and queues an automated review of its three evidence attachments. The review can reject the attempt with the changes needed. Otherwise Bird staff review it and relay it to Apple when it is ready. Read the outcome with `amb.business_accounts.submissions.list`. This does not approve the account.
@@ -151,6 +156,7 @@ class AsyncAmbBusinessAccountsSubmissions(AsyncResource):
             readiness_attachment_id='tca_01krdgeqcxet5s7t44vh8rt9mg',
             use_cases_attachment_id='tca_01krdgeqcxet5s7t44vh8rt9mh',
             video_attachment_id='tca_01krdgeqcxet5s7t44vh8rt9mj',
+            business_website='https://www.example.com',
         )
         print(result)
         ```
@@ -161,6 +167,7 @@ class AsyncAmbBusinessAccountsSubmissions(AsyncResource):
                 "readiness_attachment_id": readiness_attachment_id,
                 "use_cases_attachment_id": use_cases_attachment_id,
                 "video_attachment_id": video_attachment_id,
+                "business_website": business_website,
             },
         )
         return await self._write(

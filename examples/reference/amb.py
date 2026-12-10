@@ -31,6 +31,7 @@ def amb_business_accounts_submissions_create() -> None:
         readiness_attachment_id='tca_01krdgeqcxet5s7t44vh8rt9mg',
         use_cases_attachment_id='tca_01krdgeqcxet5s7t44vh8rt9mh',
         video_attachment_id='tca_01krdgeqcxet5s7t44vh8rt9mj',
+        business_website='https://www.example.com',
     )
     print(result)
 
@@ -70,6 +71,21 @@ def amb_conversations_typing() -> None:
 def amb_conversations_request_authentication() -> None:
     auth = client.amb.conversations.request_authentication('acv_01krdgeqcxet5s7t44vh8rt9mg')
     print(auth.id, auth.status)
+
+def amb_conversations_request_payment() -> None:
+    payment = client.amb.conversations.request_payment(
+        'acv_01krdgeqcxet5s7t44vh8rt9mg',
+        environment='test',
+        order_reference='FL-4821',
+        amount='120.00',
+        currency_code='USD',
+        description='Spring bouquet',
+    )
+    print(payment.id, payment.status)
+
+def amb_conversations_list_payments() -> None:
+    for payment in client.amb.conversations.list_payments('acv_01krdgeqcxet5s7t44vh8rt9mg', limit=2):
+        print(payment.id, payment.status)
 
 def amb_conversations_list() -> None:
     result = client.amb.conversations.list(business_account_id='abz_01krdgeqcxet5s7t44vh8rt9mg', limit=2)

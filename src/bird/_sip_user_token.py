@@ -27,12 +27,12 @@ class SipUserCredential(TypedDict):
 
 _EXTERNAL_ID = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
 _TRUNK_DOMAIN = re.compile(r"[a-z0-9-]+\.trunk\.([a-z0-9-]+(?:\.[a-z0-9-]+)+)")
+_SIGNING_KEY = re.compile(r"bsk_([0-9]{1,5})_([A-Za-z0-9_-]{43})")
 
 
 def sign_sip_user_token(
     *,
     secret: str,
-    key_number: int,
     trunk_domain: str,
     external_id: str,
     lifetime_seconds: int = 3600,
@@ -45,22 +45,19 @@ def sign_sip_user_token(
     external ID::
 
         credential = bird.sign_sip_user_token(
-            secret=os.environ["BIRD_SIP_SIGNING_KEY_SECRET"],
-            key_number=1,
+            secret=os.environ["BIRD_SIP_SIGNING_KEY"],
             trunk_domain="01kxp5bb9qf878642atrf0xy5r.trunk.eu1.sip.bird.com",
             external_id="agent-1042",
             lifetime_seconds=3600,
         )
         return JSONResponse(credential)
 
-    ``secret`` is the trunk signing key's 43-character base64url secret,
-    ``key_number`` its ``key_number``, and ``lifetime_seconds`` from 300 to 604800.
+    ``secret`` is the signing key's secret as shown when the key was created,
+    ``bsk_<key number>_<key>``, and ``lifetime_seconds`` is from 300 to 604800.
     Bird creates the SIP user on its first registration. ``external_id`` is signed
     in lowercase, so IDs that differ only by case are one SIP user: name it in
     lowercase everywhere else, such as in routing data.
     """
-    if not isinstance(key_number, int) or not 0 <= key_number <= 65535:
-        raise BirdError("key_number must be an integer from 0 to 65535.")
     if not isinstance(lifetime_seconds, int) or not 300 <= lifetime_seconds <= 604800:
         raise BirdError("lifetime_seconds must be an integer from 300 to 604800.")
     # Bird lowercases the SIP username before checking the password, so sign the lowercase form.
@@ -77,12 +74,17 @@ def sign_sip_user_token(
             "trunk_domain must be a trunk's SIP domain, like <id>.trunk.eu1.sip.bird.com."
         )
     datacenter = match[1]
+    parsed = _SIGNING_KEY.fullmatch(secret) if isinstance(secret, str) else None
+    key_number = int(parsed[1]) if parsed else -1
     try:
-        key = base64.urlsafe_b64decode(secret + "=") if len(secret) == 43 else b""
+        key = base64.urlsafe_b64decode(parsed[2] + "=") if parsed else b""
     except (binascii.Error, ValueError):
         key = b""
-    if len(key) != 32:
-        raise BirdError("secret must be the signing key's 43-character base64url secret.")
+    if len(key) != 32 or not 0 <= key_number <= 65535:
+        raise BirdError(
+            "secret must be the signing key's secret as shown when it was created: "
+            "bsk_<key number>_<key>."
+        )
 
     issued_at = int(time.time())
     expires_at = issued_at + lifetime_seconds

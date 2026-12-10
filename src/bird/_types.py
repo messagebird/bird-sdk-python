@@ -3,9 +3,25 @@
 from __future__ import annotations
 
 from datetime import datetime
+from enum import Enum
 from typing import Any, Mapping, Sequence, TypedDict, Union
 
 import httpx
+
+
+class StrEnum(str, Enum):
+    """A string enum that prints as its wire value.
+
+    ``print(message.status)`` shows ``accepted`` rather than
+    ``EmailMessageStatus.accepted``. Overriding ``__str__`` also covers f-strings:
+    from 3.11 ``Enum.__format__`` delegates to it, and on 3.10 the ``str`` mixin
+    already formats the value.
+    ``enum.StrEnum`` would do this but needs Python 3.11; switch to it once 3.10
+    support is dropped.
+    """
+
+    def __str__(self) -> str:
+        return str.__str__(self)
 
 
 # An address accepted by send() — a plain email string, an RFC 5322 mailbox string

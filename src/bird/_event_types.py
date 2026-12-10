@@ -19,6 +19,7 @@ class WebhookEventType:
     AMB_CONVERSATION_CLOSED: Final = "amb.conversation_closed"
     AMB_CONVERSATION_REOPENED: Final = "amb.conversation_reopened"
     AMB_CONVERSATION_STARTED: Final = "amb.conversation_started"
+    AMB_PAYMENT_UPDATED: Final = "amb.payment.updated"
     AMB_RECEIVED: Final = "amb.received"
     AMB_REJECTED: Final = "amb.rejected"
     AMB_SEND_FAILED: Final = "amb.send_failed"

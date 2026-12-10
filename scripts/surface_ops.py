@@ -324,6 +324,7 @@ KEEP: dict[str, set[str]] = {
     "/v1/amb/conversations/{conversation_id}/typing": {"post"},
     "/v1/amb/conversations/{conversation_id}/authentications": {"post"},
     "/v1/amb/conversations/{conversation_id}/authentications/{authentication_id}": {"get"},
+    "/v1/amb/conversations/{conversation_id}/payments": {"get", "post"},
     "/v1/amb/conversations": {"get"},
     "/v1/amb/messages/{message_id}/events": {"get"},
     "/v1/amb/messages/{message_id}": {"get"},

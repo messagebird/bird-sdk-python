@@ -21,6 +21,8 @@ class AmbTemplatesListParams(TypedDict, total=False):
     category: str
     status: str
     content_kind: str
+    live_content_kind: str
+    has_required_variables: bool
     language: str
     q: str
     sort: str
@@ -38,6 +40,8 @@ class AmbTemplatesBase(Resource):
         category: str | None = None,
         status: str | None = None,
         content_kind: str | None = None,
+        live_content_kind: str | None = None,
+        has_required_variables: bool | None = None,
         language: str | None = None,
         q: str | None = None,
         sort: str | None = None,
@@ -47,12 +51,14 @@ class AmbTemplatesBase(Resource):
         ending_before: str | None = None,
         options: RequestOptions | None = None,
     ) -> SyncPage[AMBTemplateSummary]:
-        """List workspace and built-in Apple Messages templates as a cursor page. Filter by scope, category, status, content kind, language, or a search across slug, name, and description. Read a version to retrieve content and variables."""
+        """List workspace and built-in Apple Messages templates as a cursor page. Filter by scope, category, status, content kind, the live version's kind, whether the live version has required variables, language, or a search across slug, name, and description. Read a version to retrieve content and variables."""
         query = {
             "scope": scope,
             "category": category,
             "status": status,
             "content_kind": content_kind,
+            "live_content_kind": live_content_kind,
+            "has_required_variables": has_required_variables,
             "language": language,
             "q": q,
             "sort": sort,
@@ -86,6 +92,8 @@ class AsyncAmbTemplatesBase(AsyncResource):
         category: str | None = None,
         status: str | None = None,
         content_kind: str | None = None,
+        live_content_kind: str | None = None,
+        has_required_variables: bool | None = None,
         language: str | None = None,
         q: str | None = None,
         sort: str | None = None,
@@ -95,12 +103,14 @@ class AsyncAmbTemplatesBase(AsyncResource):
         ending_before: str | None = None,
         options: RequestOptions | None = None,
     ) -> AsyncPage[AMBTemplateSummary]:
-        """List workspace and built-in Apple Messages templates as a cursor page. Filter by scope, category, status, content kind, language, or a search across slug, name, and description. Read a version to retrieve content and variables."""
+        """List workspace and built-in Apple Messages templates as a cursor page. Filter by scope, category, status, content kind, the live version's kind, whether the live version has required variables, language, or a search across slug, name, and description. Read a version to retrieve content and variables."""
         query = {
             "scope": scope,
             "category": category,
             "status": status,
             "content_kind": content_kind,
+            "live_content_kind": live_content_kind,
+            "has_required_variables": has_required_variables,
             "language": language,
             "q": q,
             "sort": sort,

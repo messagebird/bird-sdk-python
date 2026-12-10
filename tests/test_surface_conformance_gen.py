@@ -434,6 +434,8 @@ def test_surface_conformance() -> None:
     assert callable(client.amb.conversations.typing)
     assert callable(client.amb.conversations.request_authentication)
     assert callable(client.amb.conversations.get_authentication)
+    assert callable(client.amb.conversations.request_payment)
+    assert callable(client.amb.conversations.list_payments)
     assert callable(client.amb.conversations.list)
     assert callable(client.amb.list_events)
     assert callable(client.amb.get)

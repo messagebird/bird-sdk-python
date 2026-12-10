@@ -7,9 +7,9 @@ import pytest
 from bird import BirdError, sign_sip_user_token
 
 # The test vector the SIP users guide published, which backend/internal/app/voice/sipusers/digest.go verifies.
+KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
 VECTOR: dict[str, Any] = {
-    "secret": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
-    "key_number": 1,
+    "secret": "bsk_1_" + KEY,
     "trunk_domain": "01kxp5bb9qf878642atrf0xy5r.trunk.eu1.sip.bird.com",
     "external_id": "agent-1042",
 }
@@ -37,8 +37,10 @@ def test_matches_the_published_vector(monkeypatch: pytest.MonkeyPatch) -> None:
     "override",
     [
         {"secret": "too-short"},
-        {"secret": "!" * 43},
-        {"key_number": 65536},
+        {"secret": "bsk_1_" + "!" * 43},
+        {"secret": KEY},
+        {"secret": "bsk_65536_" + KEY},
+        {"secret": "bsk__" + KEY},
         {"lifetime_seconds": 299},
         {"lifetime_seconds": 604801},
         {"trunk_domain": "sip.example.com"},
@@ -46,7 +48,6 @@ def test_matches_the_published_vector(monkeypatch: pytest.MonkeyPatch) -> None:
         {"external_id": "agent 1042"},
         {"trunk_domain": VECTOR["trunk_domain"] + ":5061"},
         {"trunk_domain": "abc.trunk."},
-        {"key_number": 1.0},
         {"lifetime_seconds": 3600.0},
     ],
 )

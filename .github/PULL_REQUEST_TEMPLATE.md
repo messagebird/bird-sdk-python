@@ -1,8 +1,8 @@
 <!--
-This repository is a read-only release mirror generated from Bird's internal
-monorepo. Reviewed changes are ported into the monorepo (with Co-authored-by
-credit) and ship in the next release. Changes to the generated layer
-(src/bird/_generated.py) cannot be accepted — see CONTRIBUTING.md.
+This repository is a read-only release mirror. Reviewed changes are ported
+upstream (with Co-authored-by credit) and ship in the next release. Changes to
+generated files (src/bird/_generated.py and src/bird/resources/*_gen.py) cannot
+be accepted; see CONTRIBUTING.md.
 -->
 
 ## What does this change?
@@ -11,5 +11,5 @@ credit) and ship in the next release. Changes to the generated layer
 
 ## Checklist
 
-- [ ] I did not edit the generated layer
+- [ ] I did not edit generated files (`src/bird/_generated.py`, `src/bird/resources/*_gen.py`)
 - [ ] I read CONTRIBUTING.md

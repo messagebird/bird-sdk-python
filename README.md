@@ -1,12 +1,29 @@
+<!-- The hero is served from bird.com so PyPI, pkg.go.dev, Packagist, and GitHub load the same file. -->
+<a href="https://bird.com/docs/sdks/python">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://bird.com/images/sdks/readme-hero/python-dark.png">
+    <img alt="Send email, SMS, and WhatsApp from Python: a Bird SDK code sample that sends an email and prints its ID with the status accepted" src="https://bird.com/images/sdks/readme-hero/python-light.png" width="100%">
+  </picture>
+</a>
+
+<p align="center">
+  <a href="https://bird.com/docs/get-started/quickstarts/python/email"><b>Quickstart</b></a> ·
+  <a href="https://bird.com/docs/sdks/python"><b>SDK docs</b></a> ·
+  <a href="https://bird.com/docs/api"><b>API reference</b></a>
+</p>
+
+<p align="center">
+  Framework guides:
+  <a href="https://bird.com/docs/get-started/quickstarts/python/django/email">Django</a> ·
+  <a href="https://bird.com/docs/get-started/quickstarts/python/fastapi/email">FastAPI</a> ·
+  <a href="https://bird.com/docs/get-started/quickstarts/python/flask/email">Flask</a>
+</p>
+
 # Bird Python SDK
 
-The official Python SDK for the [Bird](https://bird.com) API: email, SMS, WhatsApp, verification, and Realtime, over one typed client.
+The official Python SDK for the [Bird](https://bird.com) API. Send email, SMS, and WhatsApp, reply to customers in Apple Messages for Business, place voice calls, verify customers, look up phone numbers and email addresses, and publish Realtime events from one typed client, with a sync and an async version. Responses are typed models, and failures raise exceptions you catch by type, such as `RateLimitError`. Automatic retries reuse one [idempotency key](https://bird.com/docs/guides/idempotency), so a retried send is accepted only once. `Bird()` reads `BIRD_API_KEY` and picks the region from the key's prefix.
 
-📚 **Documentation:** https://bird.com/docs/sdks/python
-
-> **Status:** in development. The PyPI distribution name is `messagebird-sdk`; the import package is `bird`.
-
-Requires Python 3.10+.
+Requires Python 3.10+. The PyPI package is `messagebird-sdk`; the import package is `bird`.
 
 ## Install
 
@@ -14,7 +31,7 @@ Requires Python 3.10+.
 pip install messagebird-sdk      # or: uv add messagebird-sdk
 ```
 
-> This SDK is generated from Bird's public OpenAPI bundle inside Bird's internal monorepo, which is the single source of truth; this repository tracks tagged releases. Generation runs in the monorepo, so `make generate` won't work from a clone here — see [CONTRIBUTING.md](./CONTRIBUTING.md).
+> This repository is a read-only release mirror tracking tagged releases. Code generation runs upstream, so `make generate` does not run from a clone here. See [CONTRIBUTING.md](https://github.com/messagebird/bird-sdk-python/blob/main/CONTRIBUTING.md).
 
 ## Quickstart
 
@@ -42,36 +59,38 @@ with Bird() as client:
 
 ```python
 # Send
-message = client.email.send(from_="hi@acme.com", to=["c@x.com"], subject="Hi", text="hello")
+message = client.email.send(from_="hi@example.com", to=["customer@example.com"], subject="Hi", text="hello")
 
 # Fetch
 message = client.email.get("em_01krd…")
 
-# List — iterating the page auto-paginates across cursors
+# List (iterating the page auto-paginates across cursors)
 for message in client.email.list(status="delivered"):
     print(message.id, message.status)
 ```
 
 ### Client-wide email defaults
 
-Defaults fill any unset `send` field; a per-send value always wins.
+Defaults fill any unset `send` field; a per-send value takes precedence.
 
 ```python
+from bird import Bird
+
 client = Bird(
     api_key="bk_eu1_...",
-    email_defaults={"from_": "noreply@acme.com", "reply_to": ["support@acme.com"]},
+    email_defaults={"from_": "noreply@example.com", "reply_to": ["support@example.com"]},
 )
-client.email.send(to=["c@x.com"], subject="Receipt", text="…")  # uses noreply@acme.com
+client.email.send(to=["customer@example.com"], subject="Receipt", text="…")  # uses noreply@example.com
 ```
 
 ## WhatsApp
 
-A send carries exactly one kind of content: a template, or free-form `text`, `image`, `video`, `audio`, `sticker`, `document` or `location`. Free-form content is deliverable only inside an open 24-hour customer service window, and every send but a Bird-managed template needs `from_`.
+A send carries one kind of content: a template, or free-form `text`, `image`, `video`, `audio`, `sticker`, `document`, `location`, `interactive`, or `contact_cards`. Free-form content is deliverable only inside an open 24-hour customer service window, and sends require `from_` except for a Bird-managed template or a send to a group (`wag_…`). A group accepts only workspace-authored, non-authentication templates and does not accept `interactive` content.
 
 ```python
 # Send a template
 message = client.whatsapp.send(
-    to="+15551234567",
+    to="+12025550143",
     template="bird_otp",
     language="en",
     parameters={"code": "123456"},
@@ -79,15 +98,15 @@ message = client.whatsapp.send(
 
 # Send free-form text
 message = client.whatsapp.send(
-    to="+31612345678",
-    from_="+31687654321",
-    text={"body": "Your order has shipped!"},
+    to="+12025550143",
+    from_="+12025550199",
+    text={"body": "Your order has shipped."},
 )
 
 # Fetch
 message = client.whatsapp.get("wam_01krd…")
 
-# List — iterating the page auto-paginates across cursors
+# List (iterating the page auto-paginates across cursors)
 for message in client.whatsapp.list(status=["delivered"]):
     print(message.id, message.status)
 ```
@@ -98,7 +117,7 @@ Every answer is billed. A phone number lookup bills once for the base answer plu
 
 ```python
 # What is this number? The base answer is always present and always billed.
-number = client.lookup.phone_number(phone_number="+31612345678", type=["porting", "score"])
+number = client.lookup.phone_number(phone_number="+12025550143", type=["porting", "score"])
 print(number.country_code, number.line_type)
 
 # Only a block whose status is "ok" carries a value, and only that one is billed.
@@ -111,13 +130,15 @@ address = client.lookup.email(email="aisha.khan@example.com")
 print(address.result, address.delivery_confidence)
 ```
 
-Pass an idempotency key so a retry replays the stored answer instead of buying a second one.
+Lookups are POSTs, so the SDK's own retries already reuse one idempotency key. To make your own retry replay the stored answer instead of buying a second one, pass the same key yourself: `client.lookup.email(email="aisha.khan@example.com", options={"idempotency_key": "lookup-42"})`.
 
 ## Realtime
 
-Every Realtime call is scoped to one Realtime app and authenticated with that app's own key and secret — separate from your Bird API key — configured once on the client. Calling a Realtime method without them raises `BirdError` before any request is sent.
+Every Realtime call is scoped to one Realtime app and authenticated with that app's own key and secret (separate from your Bird API key), configured once on the client. Calling a Realtime method without them raises `BirdError` before any request is sent.
 
 ```python
+from bird import Bird
+
 client = Bird(api_key="bk_eu1_...", realtime_key="rk_...", realtime_secret="rs_...")
 
 # Publish one event to up to 100 channels
@@ -129,7 +150,7 @@ client.realtime.publish(
     exclude_connection_id="81721.1907241",  # don't echo back to the client that acted
 )
 
-# Publish up to 10 events at once — each targets a single channel
+# Publish up to 10 events at once (each targets a single channel)
 client.realtime.publish_batch(
     "rap_01krd…",
     events=[
@@ -138,7 +159,7 @@ client.realtime.publish_batch(
     ],
 )
 
-# Live channel state — a snapshot, not a paginated collection
+# Live channel state (a snapshot, not a paginated collection)
 for channel in client.realtime.channels.list("rap_01krd…", prefix="presence-").data:
     print(channel.name)
 
@@ -152,31 +173,39 @@ client.realtime.members.disconnect("rap_01krd…", "member:42")
 ## Webhooks
 
 ```python
+# A Django view: request.body is the raw body Bird signed
+import os
+
 from bird import Bird, WebhookVerificationError
+from django.http import HttpResponse
+from django.views.decorators.csrf import csrf_exempt
 
-client = Bird(api_key="bk_eu1_...", webhook_secret="whsec_...")
+client = Bird(webhook_secret=os.environ["BIRD_WEBHOOK_SECRET"])
 
-# In your web handler — pass the RAW request body (bytes) and the request headers
-try:
-    event = client.webhooks.unwrap(request.body, request.headers)
-except WebhookVerificationError:
-    return Response(status=400)
+@csrf_exempt
+def bird_webhook(request):
+    # Pass the RAW request body (bytes) and the request headers
+    try:
+        event = client.webhooks.unwrap(request.body, request.headers)
+    except WebhookVerificationError:
+        return HttpResponse(status=400)
 
-if event.root.type == "email.delivered":
-    print("delivered:", event.root.data.message_id)
+    if event.root.type == "email.delivered":
+        print("delivered:", event.root.data.email_id)
+    return HttpResponse(status=200)
 ```
 
-> Endpoint management (registering/listing webhook endpoints) is not in this release; it returns once the delivery substrate stabilises.
+Manage endpoints with `client.webhooks.create(url=..., events=[...])`, `list`, `get`, `update`, `delete`, `test`, `replay`, `attempts`, and `rotate_secret`.
 
 ## Request fields
 
-`client.broadcasts.update` now takes a typed nested `template` instead of the replaced flat `language`, `parameters`, and `parameter_overrides` keywords. Import `EmailBroadcastTemplateUpdate` from `bird`. For example, replace `template="emt_…", language="en"` with `template=EmailBroadcastTemplateUpdate(id="emt_…", language="en")`. An empty `EmailBroadcastTemplateUpdate()` sends `{"template":{}}`; `None` clears the template and an omitted keyword retains it. The HTTP body is unchanged.
+`client.broadcasts.update` accepts a typed `EmailBroadcastTemplateUpdate` object (imported from `bird`) in `template`, such as `template=EmailBroadcastTemplateUpdate(id="emt_…", language="en")`. Pass an empty `EmailBroadcastTemplateUpdate()` to send `{"template":{}}`, pass `None` to clear the template on a draft broadcast (scheduled broadcasts must keep a template), or omit the argument to keep the existing template.
 
-For nullable fields, `None` sends explicit null, including inside objects and lists. Optional non-nullable keyword parameters keep `None` as omission. Import `omit` with `from bird import omit` to omit a nullable keyword argument; inside a dictionary, leave the key absent. A null supplied for a non-nullable nested field raises `BirdError` before sending.
+For nullable fields, `None` sends explicit JSON `null`, including inside objects and lists. Optional non-nullable keyword parameters treat `None` as omission. Import `omit` with `from bird import omit` to omit a nullable keyword argument; inside a dictionary, leave the key absent. Passing `None` for a non-nullable nested field raises `BirdError` before sending.
 
 ## Errors
 
-Every failure raises a typed exception rooted at `BirdError`. `APIError` covers anything that goes wrong issuing a request — including transport failures — so a single `except APIError` is enough; `APIStatusError` carries the HTTP `status_code`. When the Bird API sent the error, it also carries a readable `message`, a stable `code` such as `E01001`, and a `doc_url` to that code's page, which says what went wrong and what to do. Every code is listed at [bird.com/docs/api/errors](https://bird.com/docs/api/errors). When a response has no code or docs link, such as one from a proxy, `code` and `doc_url` are `None`.
+Failures raise a typed exception rooted at `BirdError`. `APIError` covers request and transport failures, so a single `except APIError` handles both; `APIStatusError` carries the HTTP `status_code`. When the Bird API sends the error, it also carries a readable `message`, a stable `code` such as `E01001`, and a `doc_url` to that code's page, which explains what went wrong and what to do. Every code is listed at [bird.com/docs/api/errors](https://bird.com/docs/api/errors). When a response has no code or docs link, such as one from a proxy, `code` and `doc_url` are `None`.
 
 <!-- bird:snippet email.errors -->
 
@@ -198,21 +227,21 @@ except APIStatusError as err:
     print(err.status_code, err.code, err.request_id)
 ```
 
-Transient failures (timeouts, 429, 5xx) retry automatically with jittered backoff that honors `Retry-After`; a mutation reuses one idempotency key across attempts, so a retried write never double-applies.
+Transient failures (timeouts, connection errors, 408, 429, and 5xx other than 501) retry automatically with jittered backoff that honors `Retry-After`; a mutation reuses one idempotency key across attempts. See [Idempotency](https://bird.com/docs/guides/idempotency) for what a retry replays and when it runs again.
 
 ## Raw response
 
 Reach the status, headers, and `request_id` alongside the parsed model:
 
 ```python
-raw = client.email.with_raw_response.send(from_="hi@acme.com", to=["c@x.com"], subject="Hi", text="…")
+raw = client.email.with_raw_response.send(from_="hi@example.com", to=["customer@example.com"], subject="Hi", text="…")
 print(raw.status_code, raw.request_id)
 message = raw.parse()
 ```
 
 ## Async
 
-`AsyncBird` mirrors `Bird` method-for-method — `await` each call and `async for` over a list:
+`AsyncBird` mirrors `Bird` method-for-method: `await` each call and use `async for` over a list:
 
 ```python
 import asyncio
@@ -220,7 +249,7 @@ from bird import AsyncBird
 
 async def main() -> None:
     async with AsyncBird(api_key="bk_eu1_...") as client:
-        await client.email.send(from_="hi@acme.com", to=["c@x.com"], subject="Hi", text="hello")
+        await client.email.send(from_="hi@example.com", to=["customer@example.com"], subject="Hi", text="hello")
         async for message in client.email.list(status="delivered"):
             print(message.id)
 
@@ -232,7 +261,7 @@ asyncio.run(main())
 | Option                             | Description                                                                                                                                                                                                             |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `api_key`                          | API key; falls back to `BIRD_API_KEY`.                                                                                                                                                                                  |
-| `region` / `base_url`              | Region (or explicit base URL); falls back to the key prefix / `BIRD_BASE_URL`.                                                                                                                                          |
+| `region` / `base_url`              | Region or explicit base URL. Precedence: `base_url`, then `BIRD_BASE_URL`, then `region`, then the region in the key prefix (`bk_eu1_…`).                                                                               |
 | `timeout`, `max_retries`           | Request timeout and retry budget; overridable per call via `options`.                                                                                                                                                   |
 | `webhook_secret`                   | Signing secret for `webhooks.unwrap`.                                                                                                                                                                                   |
 | `realtime_key` / `realtime_secret` | Realtime app credentials, sent as `X-Realtime-Key` / `X-Realtime-Secret` on every `client.realtime` call.                                                                                                               |
@@ -257,13 +286,13 @@ client.post("/v1/some/new/endpoint", body={"key": "value"})
 
 ## Design
 
-The wire models are generated from the OpenAPI spec into `bird._generated`; this package is the hand-written idiomatic layer on top.
+The API request and response models are generated from the OpenAPI spec into `bird._generated`; this package is the hand-written idiomatic layer on top.
 
 ## Apple Messages quickstart
 
-Use `client.amb.send` to reply to an open, customer-initiated conversation as a configured, connected business account. Set `BIRD_API_KEY` and `AMB_CONVERSATION_ID`, then run the [Apple Messages example](examples/quickstart-amb.py). The key needs `amb:read`, `amb:write` and `amb_management:read`.
+Use `client.amb.send` to reply to an open, customer-initiated conversation as a configured, connected business account. Set `BIRD_API_KEY` and `AMB_CONVERSATION_ID`, then run the [Apple Messages example](https://github.com/messagebird/bird-sdk-python/blob/main/examples/quickstart-amb.py). The key needs `amb:read`, `amb:write`, and `amb_management:read`.
 
-The example sends a real reply. Verify the recipient and content before running it. `accepted` means queued; `sent` means Apple gateway acceptance, not device delivery or a read receipt. Native payment, authentication and invitation requests are not part of this public channel release.
+The example sends a real reply. Verify the recipient and content before running it. `accepted` means queued; `sent` means Apple gateway acceptance, not device delivery or a read receipt. Request authentication with `client.amb.conversations.request_authentication` and read the result with `get_authentication`, or request Apple Pay with `request_payment` and inspect outcomes with `list_payments`. Invitation requests are not part of this public channel release.
 
 ## Client enrichment
 
@@ -273,4 +302,4 @@ Requests can include caller provenance and **configured model (self-reported)** 
 
 Browse assets, organize folders, and inspect permitted references with the media-library resources. Upload files through the [HTTP API or CLI](https://bird.com/docs/guides/media-library), then use their IDs with the SDK. Deleting a library entry leaves its public URL serving.
 
-See the [media-library example](examples/quickstart-media-library.py).
+See the [media-library example](https://github.com/messagebird/bird-sdk-python/blob/main/examples/quickstart-media-library.py).

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from bird._models import BaseModel
-from enum import Enum
+from bird._types import StrEnum
 from pydantic import ConfigDict, Field, RootModel
 from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
@@ -20,7 +20,7 @@ class ErrorDetail(BaseModel):
     )]
 
 
-class NextActionKind(str, Enum):
+class NextActionKind(StrEnum):
     operation = "operation"
     external = "external"
     wait = "wait"
@@ -52,7 +52,7 @@ class NextAction(BaseModel):
     )] = None
 
 
-class RateLimitScope(str, Enum):
+class RateLimitScope(StrEnum):
     organization = "organization"
     workspace = "workspace"
 
@@ -78,7 +78,7 @@ class RateLimitErrorContext(BaseModel):
     )]
 
 
-class QuotaScope(str, Enum):
+class QuotaScope(StrEnum):
     organization = "organization"
     workspace = "workspace"
 
@@ -113,7 +113,7 @@ class QuotaErrorContext(BaseModel):
     )] = None
 
 
-class ErrorBodyType(str, Enum):
+class ErrorBodyType(StrEnum):
     auth_error = "auth_error"
     bad_request_error = "bad_request_error"
     billing_error = "billing_error"
@@ -198,7 +198,7 @@ class Error(BaseModel):
     error: ErrorBody
 
 
-class SortOrder(str, Enum):
+class SortOrder(StrEnum):
     asc = "asc"
     desc = "desc"
 
@@ -219,7 +219,7 @@ class AssetID(RootModel[str]):
     root: str
 
 
-class ErrorType(str, Enum):
+class ErrorType(StrEnum):
     auth_error = "auth_error"
     bad_request_error = "bad_request_error"
     billing_error = "billing_error"
@@ -283,19 +283,19 @@ class Timezone(RootModel[str]):
     root: str
 
 
-class QuotaUnit(str, Enum):
+class QuotaUnit(StrEnum):
     count = "count"
     bytes = "bytes"
     days = "days"
     microunits = "microunits"
 
 
-class QuotaType(str, Enum):
+class QuotaType(StrEnum):
     integer = "integer"
     boolean = "boolean"
 
 
-class DestinationRegion(str, Enum):
+class DestinationRegion(StrEnum):
     western_europe = "western_europe"
     nordics_baltics = "nordics_baltics"
     southern_europe = "southern_europe"
@@ -311,19 +311,19 @@ class DestinationRegion(str, Enum):
     oceania = "oceania"
 
 
-class SMSRegistrationMode(str, Enum):
+class SMSRegistrationMode(StrEnum):
     none = "none"
     optional = "optional"
     required = "required"
 
 
-class SMSSenderIDBehavior(str, Enum):
+class SMSSenderIDBehavior(StrEnum):
     unknown = "unknown"
     preserved = "preserved"
     overwritten = "overwritten"
 
 
-class SMSRegistrationProgram(str, Enum):
+class SMSRegistrationProgram(StrEnum):
     _10dlc = "10dlc"
     tfn = "tfn"
     alpha = "alpha"
@@ -367,7 +367,7 @@ class Workspace(BaseModel):
     updated_at: Annotated[str, Field(examples=["2026-05-25T16:42:01Z"], min_length=1)]
 
 
-class WorkspaceRateLimitCapStatus(str, Enum):
+class WorkspaceRateLimitCapStatus(StrEnum):
     active = "active"
     expired = "expired"
 
@@ -391,13 +391,13 @@ class WorkspaceRateLimitCap(BaseModel):
     )]
 
 
-class WorkspaceRateLimitLimitSource(str, Enum):
+class WorkspaceRateLimitLimitSource(StrEnum):
     manual = "manual"
     automatic = "automatic"
     organization = "organization"
 
 
-class WorkspaceRateLimitAttributionStatus(str, Enum):
+class WorkspaceRateLimitAttributionStatus(StrEnum):
     unavailable = "unavailable"
     warming = "warming"
     ready = "ready"
@@ -414,7 +414,7 @@ class WorkspaceRateLimitAttribution(BaseModel):
     )]
 
 
-class WorkspaceRateLimitUsageStatus(str, Enum):
+class WorkspaceRateLimitUsageStatus(StrEnum):
     available = "available"
     unavailable = "unavailable"
 
@@ -500,24 +500,24 @@ class WorkspaceRateLimitList(BaseModel):
     data: List[WorkspaceRateLimit]
 
 
-class WorkspaceQuotaKind(str, Enum):
+class WorkspaceQuotaKind(StrEnum):
     counted = "counted"
     value = "value"
 
 
-class WorkspaceQuotaEnforcement(str, Enum):
+class WorkspaceQuotaEnforcement(StrEnum):
     create = "create"
     outbound_send = "outbound_send"
     value = "value"
 
 
-class QuotaSource(str, Enum):
+class QuotaSource(StrEnum):
     default = "default"
     plan = "plan"
     override = "override"
 
 
-class WorkspaceQuotaCeilingStatus(str, Enum):
+class WorkspaceQuotaCeilingStatus(StrEnum):
     active = "active"
     expired = "expired"
 
@@ -541,13 +541,13 @@ class WorkspaceQuotaCeiling(BaseModel):
     )]
 
 
-class WorkspaceQuotaLimitSource(str, Enum):
+class WorkspaceQuotaLimitSource(StrEnum):
     manual = "manual"
     automatic = "automatic"
     organization = "organization"
 
 
-class WorkspaceQuotaUsageStatus(str, Enum):
+class WorkspaceQuotaUsageStatus(StrEnum):
     available = "available"
     unavailable = "unavailable"
 
@@ -645,7 +645,7 @@ class WorkspaceQuota(BaseModel):
     )]
 
 
-class WorkspaceQuotaConfigurationStatus(str, Enum):
+class WorkspaceQuotaConfigurationStatus(StrEnum):
     available = "available"
     unavailable = "unavailable"
 
@@ -1022,7 +1022,7 @@ class EmailStatsPoint(BaseModel):
     latency: EmailLatencyStats
 
 
-class EmailStatsSortMetric(str, Enum):
+class EmailStatsSortMetric(StrEnum):
     processed = "processed"
     delivered = "delivered"
     bounced = "bounced"
@@ -1246,7 +1246,7 @@ class EmailTemplateID(RootModel[str]):
     root: str
 
 
-class EmailMailboxProviderSortMetric(str, Enum):
+class EmailMailboxProviderSortMetric(StrEnum):
     delivered = "delivered"
     bounced = "bounced"
     complained = "complained"
@@ -1523,7 +1523,7 @@ class EmailStatsByComplaintTypeResponse(BaseModel):
     )]
 
 
-class SMSContentType(str, Enum):
+class SMSContentType(StrEnum):
     sms = "sms"
     mms = "mms"
 
@@ -1756,7 +1756,7 @@ class SMSStatsPoint(BaseModel):
     delivery: SMSDeliveryCounts
 
 
-class SMSStatsSortMetric(str, Enum):
+class SMSStatsSortMetric(StrEnum):
     accepted = "accepted"
     sent = "sent"
     delivered = "delivered"
@@ -1926,7 +1926,7 @@ class SMSStatsByTagResponse(BaseModel):
     )]
 
 
-class SMSStatsLifecycleSortMetric(str, Enum):
+class SMSStatsLifecycleSortMetric(StrEnum):
     accepted = "accepted"
     sent = "sent"
     delivered = "delivered"
@@ -1936,7 +1936,7 @@ class SMSStatsLifecycleSortMetric(str, Enum):
     expired = "expired"
 
 
-class SMSErrorCode(str, Enum):
+class SMSErrorCode(StrEnum):
     invalid_destination = "invalid_destination"
     unreachable = "unreachable"
     blocked_by_carrier = "blocked_by_carrier"
@@ -2128,7 +2128,7 @@ class SMSInboundStatsByOperatorResponse(BaseModel):
     )]
 
 
-class WhatsAppStatsMessageCategory(str, Enum):
+class WhatsAppStatsMessageCategory(StrEnum):
     authentication = "authentication"
     utility = "utility"
     marketing = "marketing"
@@ -2466,7 +2466,7 @@ class WhatsAppStatsByCountryResponse(BaseModel):
     )]
 
 
-class WhatsAppErrorCode(str, Enum):
+class WhatsAppErrorCode(StrEnum):
     insufficient_balance = "insufficient_balance"
     price_not_found = "price_not_found"
     internal_error = "internal_error"
@@ -2567,7 +2567,7 @@ class AMBBusinessID(RootModel[str]):
     root: str
 
 
-class AMBContentKind(str, Enum):
+class AMBContentKind(StrEnum):
     text = "text"
     attachment = "attachment"
     rich_link = "rich_link"
@@ -2603,7 +2603,7 @@ class AMBStatsSummaryPeriod(BaseModel):
     )] = None
 
 
-class AMBStatsAttribution(str, Enum):
+class AMBStatsAttribution(StrEnum):
     accepted_time = "accepted_time"
     event_time = "event_time"
 
@@ -2770,7 +2770,7 @@ class AMBMessageKindStatsPoint(BaseModel):
     "Outbound counts and latency percentiles for a single message content kind over the requested period."
     model_config = ConfigDict(extra="allow")
     message_kind: Annotated[AMBContentKind, Field(
-        description="Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them. A sign-in message template has the kind `authenticate`, and an Apple Pay message template has the kind `apple_pay`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template. Apple Pay requests are in preview.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
+        description="Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them. A sign-in message template has the kind `authenticate`, and an Apple Pay message template has the kind `apple_pay`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
     )]
     counts: Annotated[AMBOutboundStatsCounts, Field(
         description="Outbound Apple Messages for Business counts for the requested scope, attributed to when each message was accepted. Apple Messages for Business has no delivery receipt, so there is no `delivered` count anywhere in this API: `sent` is the last outbound state Bird observes for a message. Very large counts are close estimates rather than exact tallies. Rates are computed once here, clamped to 1, and null when nothing was accepted.",
@@ -3080,7 +3080,7 @@ class SIPTrunkID(RootModel[str]):
     root: str
 
 
-class VoiceCallStatus(str, Enum):
+class VoiceCallStatus(StrEnum):
     answered = "answered"
     no_answer = "no_answer"
     busy = "busy"
@@ -3092,7 +3092,7 @@ class VoiceCallStatus(str, Enum):
     in_progress = "in_progress"
 
 
-class VoiceCallDirection(str, Enum):
+class VoiceCallDirection(StrEnum):
     inbound = "inbound"
     outbound = "outbound"
 
@@ -3113,7 +3113,7 @@ class Money(BaseModel):
     )]
 
 
-class VerificationChannel(str, Enum):
+class VerificationChannel(StrEnum):
     email = "email"
     sms = "sms"
     whatsapp = "whatsapp"
@@ -3121,13 +3121,13 @@ class VerificationChannel(str, Enum):
     voice = "voice"
 
 
-class VerificationTerminalReason(str, Enum):
+class VerificationTerminalReason(StrEnum):
     attempts_exhausted = "attempts_exhausted"
     ttl_elapsed = "ttl_elapsed"
     undeliverable = "undeliverable"
 
 
-class VerificationAttemptFailureReason(str, Enum):
+class VerificationAttemptFailureReason(StrEnum):
     carrier_rejected = "carrier_rejected"
     hard_bounce = "hard_bounce"
     soft_bounce = "soft_bounce"
@@ -3140,7 +3140,7 @@ class VerificationAttemptFailureReason(str, Enum):
     workspace_suspended = "workspace_suspended"
 
 
-class WorkspaceSortField(str, Enum):
+class WorkspaceSortField(StrEnum):
     created_at = "created_at"
     name = "name"
 
@@ -3186,7 +3186,7 @@ class OrganizationWorkspaceUpdate(BaseModel):
     )] = None
 
 
-class WhatsAppDataLocalizationRegion(str, Enum):
+class WhatsAppDataLocalizationRegion(StrEnum):
     AU = "AU"
     ID = "ID"
     IN = "IN"
@@ -3239,12 +3239,12 @@ class AllocatedNumberID(RootModel[str]):
     root: str
 
 
-class WhatsAppNumberScope(str, Enum):
+class WhatsAppNumberScope(StrEnum):
     system = "system"
     workspace = "workspace"
 
 
-class WhatsAppNumberStatus(str, Enum):
+class WhatsAppNumberStatus(StrEnum):
     awaiting_signup = "awaiting_signup"
     banned = "banned"
     connected = "connected"
@@ -3259,7 +3259,7 @@ class WhatsAppNumberStatus(str, Enum):
     restricted = "restricted"
 
 
-class WhatsAppNumberErrorCode(str, Enum):
+class WhatsAppNumberErrorCode(StrEnum):
     registration_pin_rejected = "registration_pin_rejected"
     registration_pin_rate_limited = "registration_pin_rate_limited"
     registration_attempts_exhausted = "registration_attempts_exhausted"
@@ -3297,14 +3297,14 @@ class WhatsAppNumberError(BaseModel):
     )] = None
 
 
-class WhatsAppNumberQualityRating(str, Enum):
+class WhatsAppNumberQualityRating(StrEnum):
     green = "green"
     yellow = "yellow"
     red = "red"
     unknown = "unknown"
 
 
-class WhatsAppNumberMessagingLimit(str, Enum):
+class WhatsAppNumberMessagingLimit(StrEnum):
     tier_50 = "tier_50"
     tier_250 = "tier_250"
     tier_1k = "tier_1k"
@@ -3313,7 +3313,7 @@ class WhatsAppNumberMessagingLimit(str, Enum):
     tier_unlimited = "tier_unlimited"
 
 
-class WhatsAppNumberThroughputLevel(str, Enum):
+class WhatsAppNumberThroughputLevel(StrEnum):
     standard = "standard"
 
 
@@ -3449,7 +3449,7 @@ class RealtimeExcludeConnectionId(RootModel[str]):
     root: str
 
 
-class RealtimeChannelInclude(str, Enum):
+class RealtimeChannelInclude(StrEnum):
     member_count = "member_count"
     connection_count = "connection_count"
 
@@ -3641,7 +3641,7 @@ class RealtimeMemberPublish(BaseModel):
     )] = None
 
 
-class EmailMessageStatus(str, Enum):
+class EmailMessageStatus(StrEnum):
     scheduled = "scheduled"
     accepted = "accepted"
     processed = "processed"
@@ -3654,7 +3654,7 @@ class EmailMessageStatus(str, Enum):
     canceled = "canceled"
 
 
-class EmailMessageEngagement(str, Enum):
+class EmailMessageEngagement(StrEnum):
     opened = "opened"
     clicked = "clicked"
     unsubscribed = "unsubscribed"
@@ -3664,7 +3664,7 @@ class MessageReference(RootModel[str]):
     root: str
 
 
-class EmailMessageCategory(str, Enum):
+class EmailMessageCategory(StrEnum):
     marketing = "marketing"
     transactional = "transactional"
 
@@ -4132,7 +4132,7 @@ class EmailMessageBatchRequest(BaseModel):
     )]
 
 
-class EmailMessageBatchItemCategory(str, Enum):
+class EmailMessageBatchItemCategory(StrEnum):
     marketing = "marketing"
     transactional = "transactional"
 
@@ -4195,13 +4195,13 @@ class EmailMessageBatchResponse(BaseModel):
     )]
 
 
-class RecipientRole(str, Enum):
+class RecipientRole(StrEnum):
     to = "to"
     cc = "cc"
     bcc = "bcc"
 
 
-class EmailRecipientStatus(str, Enum):
+class EmailRecipientStatus(StrEnum):
     accepted = "accepted"
     processed = "processed"
     deferred = "deferred"
@@ -4211,7 +4211,7 @@ class EmailRecipientStatus(str, Enum):
     rejected = "rejected"
 
 
-class EmailRecipientRejectionReason(str, Enum):
+class EmailRecipientRejectionReason(StrEnum):
     recipient_suppressed = "recipient_suppressed"
     transmission_failed = "transmission_failed"
     generation_failure = "generation_failure"
@@ -4222,7 +4222,7 @@ class EmailRecipientRejectionReason(str, Enum):
     workspace_suspended = "workspace_suspended"
 
 
-class EmailRecipientBounceType(str, Enum):
+class EmailRecipientBounceType(StrEnum):
     hard = "hard"
     soft = "soft"
     undetermined = "undetermined"
@@ -4332,7 +4332,7 @@ class EmailRecipientList(BaseModel):
     )]
 
 
-class EmailEventType(str, Enum):
+class EmailEventType(StrEnum):
     email_accepted = "email.accepted"
     email_bounced = "email.bounced"
     email_canceled = "email.canceled"
@@ -4349,7 +4349,7 @@ class EmailEventType(str, Enum):
     email_unsubscribed = "email.unsubscribed"
 
 
-class EmailEventBounceType(str, Enum):
+class EmailEventBounceType(StrEnum):
     hard = "hard"
     soft = "soft"
     undetermined = "undetermined"
@@ -4357,7 +4357,7 @@ class EmailEventBounceType(str, Enum):
     block = "block"
 
 
-class EmailEventRejectionReason(str, Enum):
+class EmailEventRejectionReason(StrEnum):
     recipient_suppressed = "recipient_suppressed"
     transmission_failed = "transmission_failed"
     generation_failure = "generation_failure"
@@ -4485,7 +4485,7 @@ class EmailMessageContent(BaseModel):
     )] = None
 
 
-class EmailBroadcastStatus(str, Enum):
+class EmailBroadcastStatus(StrEnum):
     draft = "draft"
     scheduled = "scheduled"
     accepted = "accepted"
@@ -4562,14 +4562,14 @@ class EmailBroadcastTemplate(BaseModel):
     )] = None
 
 
-class EmailBroadcastFundingHoldReason(str, Enum):
+class EmailBroadcastFundingHoldReason(StrEnum):
     automatic_top_up = "automatic_top_up"
     funds_required = "funds_required"
     wait_expired = "wait_expired"
     send_limit_reached = "send_limit_reached"
 
 
-class EmailBroadcastFundingHoldLimitKey(str, Enum):
+class EmailBroadcastFundingHoldLimitKey(StrEnum):
     daily_limit = "daily_limit"
     plan = "plan"
     custom_limit = "custom_limit"
@@ -4599,7 +4599,7 @@ class EmailBroadcastFundingHoldLimit(BaseModel):
     )] = None
 
 
-class EmailBroadcastFundingHoldResolutionAction(str, Enum):
+class EmailBroadcastFundingHoldResolutionAction(StrEnum):
     upgrade_plan = "upgrade_plan"
     enable_overage = "enable_overage"
     pay_invoice = "pay_invoice"
@@ -4663,7 +4663,7 @@ class EmailBroadcastFundingHold(BaseModel):
     )] = None
 
 
-class EmailBroadcastParameterProblemCode(str, Enum):
+class EmailBroadcastParameterProblemCode(StrEnum):
     parameter_json_invalid = "parameter_json_invalid"
     parameter_map_invalid = "parameter_map_invalid"
     parameter_name_invalid = "parameter_name_invalid"
@@ -4693,18 +4693,18 @@ class EmailBroadcastParameterProblemCode(str, Enum):
     seed_tests_exhausted = "seed_tests_exhausted"
 
 
-class EmailBroadcastParameterProblemPhase(str, Enum):
+class EmailBroadcastParameterProblemPhase(StrEnum):
     request = "request"
     validation = "validation"
     execution = "execution"
 
 
-class EmailBroadcastParameterProblemSeverity(str, Enum):
+class EmailBroadcastParameterProblemSeverity(StrEnum):
     error = "error"
     warning = "warning"
 
 
-class EmailBroadcastParameterProblemSite(str, Enum):
+class EmailBroadcastParameterProblemSite(StrEnum):
     subject = "subject"
     html = "html"
     text = "text"
@@ -4782,12 +4782,12 @@ class EmailBroadcastFailureParameters(BaseModel):
     )]
 
 
-class EmailBroadcastCategory(str, Enum):
+class EmailBroadcastCategory(StrEnum):
     marketing = "marketing"
     transactional = "transactional"
 
 
-class EmailBroadcastFailureReason(str, Enum):
+class EmailBroadcastFailureReason(StrEnum):
     empty_audience = "empty_audience"
     audience_unavailable = "audience_unavailable"
     content_invalid = "content_invalid"
@@ -5058,7 +5058,7 @@ class EmailBroadcastHeaders(RootModel[Dict[str, str]]):
     root: Dict[str, str]
 
 
-class EmailBroadcastCreateRequestCategory(str, Enum):
+class EmailBroadcastCreateRequestCategory(StrEnum):
     marketing = "marketing"
     transactional = "transactional"
 
@@ -5163,7 +5163,7 @@ class EmailBroadcastTemplateUpdate(BaseModel):
     )] = None
 
 
-class EmailBroadcastUpdateRequestCategory(str, Enum):
+class EmailBroadcastUpdateRequestCategory(StrEnum):
     marketing = "marketing"
     transactional = "transactional"
 
@@ -5264,13 +5264,13 @@ class EmailBroadcastCounts(BaseModel):
     )]
 
 
-class EmailSendAllowanceWindow(str, Enum):
+class EmailSendAllowanceWindow(StrEnum):
     none = "none"
     monthly = "monthly"
     daily = "daily"
 
 
-class EmailSendAllowanceLimitReason(str, Enum):
+class EmailSendAllowanceLimitReason(StrEnum):
     plan = "plan"
     overage_off = "overage_off"
     overdue_payment = "overdue_payment"
@@ -5476,7 +5476,7 @@ class EmailBroadcastValidationResult(BaseModel):
     )] = None
 
 
-class EmailBroadcastPreviewValidation(str, Enum):
+class EmailBroadcastPreviewValidation(StrEnum):
     strict = "strict"
     relaxed = "relaxed"
 
@@ -5899,7 +5899,7 @@ class LabelUpdate(BaseModel):
     )] = None
 
 
-class ContactIdentifierFilter(str, Enum):
+class ContactIdentifierFilter(StrEnum):
     email = "email"
     phone_number = "phone_number"
 
@@ -6045,13 +6045,13 @@ class ContactBatchEntry(BaseModel):
     )] = None
 
 
-class ContactMatchKey(str, Enum):
+class ContactMatchKey(StrEnum):
     email = "email"
     phone_number = "phone_number"
     external_id = "external_id"
 
 
-class ContactUpsertRequestDataMode(str, Enum):
+class ContactUpsertRequestDataMode(StrEnum):
     merge = "merge"
     replace = "replace"
 
@@ -6094,7 +6094,7 @@ class ContactUpsertEntry(BaseModel):
     )]
 
 
-class ContactMatchedOn(str, Enum):
+class ContactMatchedOn(StrEnum):
     email = "email"
     phone_number = "phone_number"
     external_id = "external_id"
@@ -6126,7 +6126,7 @@ class ContactUpsertError(BaseModel):
     )] = None
 
 
-class ContactUpsertResultItemStatus(str, Enum):
+class ContactUpsertResultItemStatus(StrEnum):
     created = "created"
     updated = "updated"
     failed = "failed"
@@ -6235,24 +6235,24 @@ class PreferenceID(RootModel[str]):
     root: str
 
 
-class PreferenceChannel(str, Enum):
+class PreferenceChannel(StrEnum):
     email = "email"
     sms = "sms"
     whatsapp = "whatsapp"
     amb = "amb"
 
 
-class PreferenceStatus(str, Enum):
+class PreferenceStatus(StrEnum):
     granted = "granted"
     revoked = "revoked"
 
 
-class PreferenceCoverage(str, Enum):
+class PreferenceCoverage(StrEnum):
     all = "all"
     non_transactional = "non_transactional"
 
 
-class PreferenceOrigin(str, Enum):
+class PreferenceOrigin(StrEnum):
     unsubscribe_link = "unsubscribe_link"
     unsubscribe_event = "unsubscribe_event"
     keyword = "keyword"
@@ -6410,7 +6410,7 @@ class ContactPropertyID(RootModel[str]):
     root: str
 
 
-class ContactPropertyType(str, Enum):
+class ContactPropertyType(StrEnum):
     string = "string"
     number = "number"
     boolean = "boolean"
@@ -6636,12 +6636,12 @@ class AudienceContactsRemoveRequest(BaseModel):
     )]
 
 
-class MessageDirection(str, Enum):
+class MessageDirection(StrEnum):
     outbound = "outbound"
     inbound = "inbound"
 
 
-class SMSMessageCategory(str, Enum):
+class SMSMessageCategory(StrEnum):
     transactional = "transactional"
     marketing = "marketing"
     authentication = "authentication"
@@ -6652,7 +6652,7 @@ class SMSMessageID(RootModel[str]):
     root: str
 
 
-class SMSMessageStatus(str, Enum):
+class SMSMessageStatus(StrEnum):
     scheduled = "scheduled"
     accepted = "accepted"
     sent = "sent"
@@ -6694,7 +6694,7 @@ class SMSTemplateContentHash(RootModel[str]):
     root: str
 
 
-class SMSSegmentsEncoding(str, Enum):
+class SMSSegmentsEncoding(StrEnum):
     GSM_7BIT = "GSM_7BIT"
     UCS2 = "UCS2"
     BINARY = "BINARY"
@@ -6832,7 +6832,7 @@ class SMSMedia(BaseModel):
     )] = None
 
 
-class SMSMessageDirection(str, Enum):
+class SMSMessageDirection(StrEnum):
     outbound = "outbound"
     inbound = "inbound"
 
@@ -7185,7 +7185,7 @@ class SMSMessageSendRequest(BaseModel):
     )] = None
 
 
-class SMSSenderType(str, Enum):
+class SMSSenderType(StrEnum):
     long_code = "long_code"
     short_code = "short_code"
     alphanumeric = "alphanumeric"
@@ -7222,7 +7222,7 @@ class SMSMessageBatchResponse(BaseModel):
     )]
 
 
-class SMSEventType(str, Enum):
+class SMSEventType(StrEnum):
     sms_accepted = "sms.accepted"
     sms_sent = "sms.sent"
     sms_delivered = "sms.delivered"
@@ -7272,18 +7272,18 @@ class SMSEventList(BaseModel):
     )]
 
 
-class TemplateScope(str, Enum):
+class TemplateScope(StrEnum):
     system = "system"
     workspace = "workspace"
 
 
-class SMSTemplateCategory(str, Enum):
+class SMSTemplateCategory(StrEnum):
     transactional = "transactional"
     marketing = "marketing"
     authentication = "authentication"
 
 
-class TemplateStatus(str, Enum):
+class TemplateStatus(StrEnum):
     draft = "draft"
     pending = "pending"
     active = "active"
@@ -7291,7 +7291,7 @@ class TemplateStatus(str, Enum):
     inactive = "inactive"
 
 
-class TemplateLanguageStatus(str, Enum):
+class TemplateLanguageStatus(StrEnum):
     draft = "draft"
     live = "live"
     superseded = "superseded"
@@ -7410,7 +7410,7 @@ class SMSTemplateText(RootModel[str]):
     root: str
 
 
-class TemplateOnMissingLanguage(str, Enum):
+class TemplateOnMissingLanguage(StrEnum):
     fallback = "fallback"
     fail = "fail"
 
@@ -7505,7 +7505,7 @@ class SMSTemplate(BaseModel):
     )]
 
 
-class TemplateVariableType(str, Enum):
+class TemplateVariableType(StrEnum):
     code = "code"
     ttl = "ttl"
     count = "count"
@@ -7552,7 +7552,7 @@ class TemplateVariable(BaseModel):
     )] = None
 
 
-class SMSTemplateVersionStatus(str, Enum):
+class SMSTemplateVersionStatus(StrEnum):
     draft = "draft"
     published = "published"
 
@@ -7738,7 +7738,7 @@ class SMSTemplateLanguage(BaseModel):
     )]
 
 
-class SMSSuppressionReasonFilter(str, Enum):
+class SMSSuppressionReasonFilter(StrEnum):
     keyword_stop = "keyword_stop"
     carrier_opted_out = "carrier_opted_out"
     manual = "manual"
@@ -7748,25 +7748,25 @@ class SMSSuppressionID(RootModel[str]):
     root: str
 
 
-class SMSSuppressionReason(str, Enum):
+class SMSSuppressionReason(StrEnum):
     keyword_stop = "keyword_stop"
     carrier_opted_out = "carrier_opted_out"
     manual = "manual"
 
 
-class SMSSuppressionOrigin(str, Enum):
+class SMSSuppressionOrigin(StrEnum):
     keyword = "keyword"
     dlr_event = "dlr_event"
     api_key = "api_key"
     user = "user"
 
 
-class SMSSuppressionCoverage(str, Enum):
+class SMSSuppressionCoverage(StrEnum):
     all = "all"
     non_transactional = "non_transactional"
 
 
-class SMSSuppressionEndReason(str, Enum):
+class SMSSuppressionEndReason(StrEnum):
     keyword_start = "keyword_start"
     api_key = "api_key"
     user = "user"
@@ -7866,7 +7866,7 @@ class SMSSuppressionCreate(BaseModel):
     )]
 
 
-class SMSKeywordOperation(str, Enum):
+class SMSKeywordOperation(StrEnum):
     stop = "stop"
     start = "start"
     help = "help"
@@ -7875,7 +7875,7 @@ class SMSKeywordOperation(str, Enum):
     custom = "custom"
 
 
-class SMSKeywordRuleScope(str, Enum):
+class SMSKeywordRuleScope(StrEnum):
     system = "system"
     workspace = "workspace"
 
@@ -8017,7 +8017,7 @@ class SMSSenderID(RootModel[str]):
     root: str
 
 
-class TCREntityType(str, Enum):
+class TCREntityType(StrEnum):
     sole_proprietor = "sole_proprietor"
     private_profit = "private_profit"
     public_profit = "public_profit"
@@ -8025,7 +8025,7 @@ class TCREntityType(str, Enum):
     government = "government"
 
 
-class ComplianceDataType(str, Enum):
+class ComplianceDataType(StrEnum):
     string = "string"
     text = "text"
     enum = "enum"
@@ -8084,7 +8084,7 @@ class AttachmentID(RootModel[str]):
     root: str
 
 
-class ComplianceItemState(str, Enum):
+class ComplianceItemState(StrEnum):
     not_supplied = "not_supplied"
     supplied = "supplied"
     in_review = "in_review"
@@ -8179,7 +8179,7 @@ class ComplianceRequirementField(BaseModel):
     )]
 
 
-class TCRCampaignUseCase(str, Enum):
+class TCRCampaignUseCase(StrEnum):
     two_factor_authentication = "two_factor_authentication"
     account_notification = "account_notification"
     agents_franchises = "agents_franchises"
@@ -8201,7 +8201,7 @@ class TCRCampaignUseCase(str, Enum):
     sweepstake = "sweepstake"
 
 
-class AttachmentStatus(str, Enum):
+class AttachmentStatus(StrEnum):
     draft = "draft"
     attached = "attached"
 
@@ -8250,7 +8250,7 @@ class Attachment(BaseModel):
     )]
 
 
-class ComplianceIdentitySortField(str, Enum):
+class ComplianceIdentitySortField(StrEnum):
     created_at = "created_at"
     name = "name"
 
@@ -8368,7 +8368,7 @@ class AttachmentUpload(BaseModel):
     "The file to upload, sent as a `multipart/form-data` body."
     model_config = ConfigDict(extra="allow")
     file: Annotated[str, Field(
-        description="The file to attach. PNG, JPEG, or PDF, up to 10 MiB (10,485,760 bytes), or an MP4 recording up to 25,000,000 bytes. The file's contents determine its type; a declared content type is ignored.",
+        description="The file to attach. PNG, JPEG, or PDF, up to 10 MiB (10,485,760 bytes), or an MP4 recording up to 50,000,000 bytes. The file's contents determine its type; a declared content type is ignored.",
         min_length=1,
     )]
     description: Annotated[Optional[str], Field(
@@ -8445,7 +8445,7 @@ class AssetUploadSessionID(RootModel[str]):
     root: str
 
 
-class AssetUploadSessionState(str, Enum):
+class AssetUploadSessionState(StrEnum):
     pending = "pending"
     finalizing = "finalizing"
     completed = "completed"
@@ -8550,7 +8550,7 @@ class AssetUploadSessionInstruction(BaseModel):
     )] = None
 
 
-class AssetKind(str, Enum):
+class AssetKind(StrEnum):
     image = "image"
     video = "video"
     audio = "audio"
@@ -8713,14 +8713,14 @@ class AssetUploadBrowserHandoff(BaseModel):
     )]
 
 
-class AssetKindFilter(str, Enum):
+class AssetKindFilter(StrEnum):
     image = "image"
     video = "video"
     audio = "audio"
     document = "document"
 
 
-class AssetContentTypeFilter(str, Enum):
+class AssetContentTypeFilter(StrEnum):
     image_png = "image/png"
     image_jpeg = "image/jpeg"
     image_gif = "image/gif"
@@ -8734,7 +8734,7 @@ class AssetContentTypeFilter(str, Enum):
     application_pdf = "application/pdf"
 
 
-class AssetDeletedFilter(str, Enum):
+class AssetDeletedFilter(StrEnum):
     exclude = "exclude"
     include = "include"
     only = "only"
@@ -8781,13 +8781,13 @@ class AssetUpdate(BaseModel):
     )] = None
 
 
-class AssetReferenceUsage(str, Enum):
+class AssetReferenceUsage(StrEnum):
     draft = "draft"
     published = "published"
     both = "both"
 
 
-class AssetReferenceResourceType(str, Enum):
+class AssetReferenceResourceType(StrEnum):
     email_template = "email_template"
     email_block = "email_block"
 
@@ -8901,7 +8901,7 @@ class AssetFolderUpdate(BaseModel):
     )] = None
 
 
-class ComplianceSubjectKind(str, Enum):
+class ComplianceSubjectKind(StrEnum):
     sms_sender = "sms_sender"
     number = "number"
     number_emergency = "number_emergency"
@@ -8912,7 +8912,7 @@ class ComplianceSubjectID(RootModel[str]):
     root: str
 
 
-class ComplianceProgram(str, Enum):
+class ComplianceProgram(StrEnum):
     alpha = "alpha"
     numeric = "numeric"
     mobile = "mobile"
@@ -8929,14 +8929,14 @@ class ComplianceSubmissionID(RootModel[str]):
     root: str
 
 
-class ComplianceObligationReason(str, Enum):
+class ComplianceObligationReason(StrEnum):
     policy_change = "policy_change"
     evidence_expiry = "evidence_expiry"
     verdict_withdrawn = "verdict_withdrawn"
     verifier_rejected = "verifier_rejected"
 
 
-class ComplianceObligationState(str, Enum):
+class ComplianceObligationState(StrEnum):
     open = "open"
     satisfied = "satisfied"
     lapsed = "lapsed"
@@ -9109,7 +9109,7 @@ class ComplianceSubmissionCreate(BaseModel):
     )]
 
 
-class ComplianceDomainProofMethod(str, Enum):
+class ComplianceDomainProofMethod(StrEnum):
     member_login = "member_login"
     sso_domain = "sso_domain"
     contact_confirmation = "contact_confirmation"
@@ -9239,7 +9239,7 @@ class ComplianceSubmissionResupply(BaseModel):
     answers: Annotated[List[ComplianceAnswer], Field(min_length=1)]
 
 
-class StatsGrain(str, Enum):
+class StatsGrain(StrEnum):
     day = "day"
     hour = "hour"
 
@@ -9280,7 +9280,7 @@ class SMSStatsResponse(BaseModel):
     )]
 
 
-class StatsTrendGrain(str, Enum):
+class StatsTrendGrain(StrEnum):
     daily = "daily"
     hourly = "hourly"
 
@@ -9350,7 +9350,7 @@ class SMSStatsByCostCenterResponse(BaseModel):
     )]
 
 
-class SMSStatusStatsPointStatus(str, Enum):
+class SMSStatusStatsPointStatus(StrEnum):
     accepted = "accepted"
     sent = "sent"
     delivered = "delivered"
@@ -9433,25 +9433,25 @@ class SMSInboundStatsByNumberResponse(BaseModel):
     )]
 
 
-class DestinationSuperRegion(str, Enum):
+class DestinationSuperRegion(StrEnum):
     europe = "europe"
     americas = "americas"
     middle_east_africa = "middle_east_africa"
     asia_pacific = "asia_pacific"
 
 
-class SMSSenderSourceKind(str, Enum):
+class SMSSenderSourceKind(StrEnum):
     number = "number"
     shared_number = "shared_number"
     alpha = "alpha"
 
 
-class SMSSenderSortField(str, Enum):
+class SMSSenderSortField(StrEnum):
     created_at = "created_at"
     sender = "sender"
 
 
-class SMSSenderStatus(str, Enum):
+class SMSSenderStatus(StrEnum):
     active = "active"
     pending_number_ownership = "pending_number_ownership"
     pending_registrations = "pending_registrations"
@@ -9547,7 +9547,7 @@ class SMSSenderCreate(BaseModel):
     )]
 
 
-class SMSRegistrationStatus(str, Enum):
+class SMSRegistrationStatus(StrEnum):
     pending = "pending"
     under_review = "under_review"
     bird_approved = "bird_approved"
@@ -9563,7 +9563,7 @@ class SMSCountryRegistrationID(RootModel[str]):
     root: str
 
 
-class SMSSenderProgramEntry(str, Enum):
+class SMSSenderProgramEntry(StrEnum):
     none = "none"
     _10dlc_brand = "10dlc_brand"
     _10dlc_campaign = "10dlc_campaign"
@@ -9572,7 +9572,7 @@ class SMSSenderProgramEntry(str, Enum):
     compliance_submission = "compliance_submission"
 
 
-class SMSSenderRequirementCategory(str, Enum):
+class SMSSenderRequirementCategory(StrEnum):
     transactional = "transactional"
     marketing = "marketing"
     authentication = "authentication"
@@ -9694,7 +9694,7 @@ class SMSCountryRegistrationCreate(BaseModel):
     )] = None
 
 
-class SMSCountryRegistrationCategory(str, Enum):
+class SMSCountryRegistrationCategory(StrEnum):
     transactional = "transactional"
     marketing = "marketing"
     authentication = "authentication"
@@ -9742,7 +9742,7 @@ class SMSCountryRegistration(BaseModel):
     updated_at: Annotated[str, Field(min_length=1)]
 
 
-class LookupProperty(str, Enum):
+class LookupProperty(StrEnum):
     classification = "classification"
     porting = "porting"
     presence = "presence"
@@ -9777,11 +9777,11 @@ class LookupNetworkInfo(BaseModel):
     )] = None
 
 
-class LookupFlag(str, Enum):
+class LookupFlag(StrEnum):
     ported = "ported"
 
 
-class LookupLineType(str, Enum):
+class LookupLineType(StrEnum):
     mobile = "mobile"
     fixed_line = "fixed_line"
     voip = "voip"
@@ -9796,13 +9796,13 @@ class LookupLineType(str, Enum):
     unknown = "unknown"
 
 
-class LookupPropertyStatus(str, Enum):
+class LookupPropertyStatus(StrEnum):
     ok = "ok"
     unavailable = "unavailable"
     inconclusive = "inconclusive"
 
 
-class LookupClassificationValue(str, Enum):
+class LookupClassificationValue(StrEnum):
     mobile = "mobile"
     fixed_line = "fixed_line"
     fixed_line_or_mobile = "fixed_line_or_mobile"
@@ -9981,7 +9981,7 @@ class EmailLookupRequest(BaseModel):
     )]
 
 
-class EmailLookupResult(str, Enum):
+class EmailLookupResult(StrEnum):
     valid = "valid"
     neutral = "neutral"
     risky = "risky"
@@ -9989,13 +9989,13 @@ class EmailLookupResult(str, Enum):
     typo = "typo"
 
 
-class EmailLookupFlag(str, Enum):
+class EmailLookupFlag(StrEnum):
     role = "role"
     disposable = "disposable"
     free_provider = "free_provider"
 
 
-class EmailLookupReason(str, Enum):
+class EmailLookupReason(StrEnum):
     invalid_syntax = "invalid_syntax"
     invalid_domain = "invalid_domain"
     invalid_recipient = "invalid_recipient"
@@ -10112,13 +10112,13 @@ class VerificationChannelEntry(BaseModel):
     )]
 
 
-class WhatsAppTemplateCategory(str, Enum):
+class WhatsAppTemplateCategory(StrEnum):
     authentication = "authentication"
     utility = "utility"
     marketing = "marketing"
 
 
-class VerificationStatus(str, Enum):
+class VerificationStatus(StrEnum):
     pending = "pending"
     verified = "verified"
     failed = "failed"
@@ -10127,7 +10127,7 @@ class VerificationStatus(str, Enum):
     blocked = "blocked"
 
 
-class VerificationLastChannel(str, Enum):
+class VerificationLastChannel(StrEnum):
     email = "email"
     sms = "sms"
     whatsapp = "whatsapp"
@@ -10174,7 +10174,7 @@ class Verification(BaseModel):
     updated_at: Annotated[str, Field(examples=["2026-05-25T16:42:01Z"], min_length=1)]
 
 
-class VerificationCheckResultReason(str, Enum):
+class VerificationCheckResultReason(StrEnum):
     incorrect_code = "incorrect_code"
     expired = "expired"
     attempts_exhausted = "attempts_exhausted"
@@ -10274,7 +10274,7 @@ class WhatsAppMessageID(RootModel[str]):
     root: str
 
 
-class WhatsAppTemplateParameterType(str, Enum):
+class WhatsAppTemplateParameterType(StrEnum):
     text = "text"
     image = "image"
     video = "video"
@@ -10322,7 +10322,7 @@ class WhatsAppTemplateSupportedApp(BaseModel):
     )] = None
 
 
-class WhatsAppTemplateButtonType(str, Enum):
+class WhatsAppTemplateButtonType(StrEnum):
     url = "url"
     quick_reply = "quick_reply"
     phone_number = "phone_number"
@@ -10331,7 +10331,7 @@ class WhatsAppTemplateButtonType(str, Enum):
     request_contact_info = "request_contact_info"
 
 
-class WhatsAppTemplateButtonOtpType(str, Enum):
+class WhatsAppTemplateButtonOtpType(StrEnum):
     copy_code = "copy_code"
     one_tap = "one_tap"
     zero_tap = "zero_tap"
@@ -10389,13 +10389,13 @@ class WhatsAppTemplateButton(BaseModel):
     )] = None
 
 
-class WhatsAppTemplateCardComponentType(str, Enum):
+class WhatsAppTemplateCardComponentType(StrEnum):
     header = "header"
     body = "body"
     buttons = "buttons"
 
 
-class WhatsAppTemplateCardComponentFormat(str, Enum):
+class WhatsAppTemplateCardComponentFormat(StrEnum):
     image = "image"
     video = "video"
 
@@ -10438,7 +10438,7 @@ class WhatsAppTemplateCard(BaseModel):
     )]
 
 
-class WhatsAppTemplateComponentType(str, Enum):
+class WhatsAppTemplateComponentType(StrEnum):
     header = "header"
     body = "body"
     footer = "footer"
@@ -10446,7 +10446,7 @@ class WhatsAppTemplateComponentType(str, Enum):
     carousel = "carousel"
 
 
-class WhatsAppTemplateComponentFormat(str, Enum):
+class WhatsAppTemplateComponentFormat(StrEnum):
     text = "text"
     image = "image"
     video = "video"
@@ -10497,7 +10497,7 @@ class WhatsAppTemplateComponent(BaseModel):
     )] = None
 
 
-class WhatsAppMessageStatus(str, Enum):
+class WhatsAppMessageStatus(StrEnum):
     scheduled = "scheduled"
     accepted = "accepted"
     sent = "sent"
@@ -10620,7 +10620,7 @@ class WhatsAppMessageTemplateComponentParameter(BaseModel):
     )] = None
 
 
-class WhatsAppMessageTemplateCardComponentType(str, Enum):
+class WhatsAppMessageTemplateCardComponentType(StrEnum):
     header = "header"
     body = "body"
     button = "button"
@@ -10648,7 +10648,7 @@ class WhatsAppMessageTemplateCard(BaseModel):
     )]
 
 
-class WhatsAppMessageTemplateComponentType(str, Enum):
+class WhatsAppMessageTemplateComponentType(StrEnum):
     header = "header"
     body = "body"
     button = "button"
@@ -11012,7 +11012,7 @@ class WhatsAppContactAddress(BaseModel):
     )] = None
 
 
-class WhatsAppContactCardOrigin(str, Enum):
+class WhatsAppContactCardOrigin(StrEnum):
     contact_request = "contact_request"
     other = "other"
 
@@ -11059,7 +11059,7 @@ class WhatsAppContactCard(BaseModel):
     )] = None
 
 
-class WhatsAppInteractiveType(str, Enum):
+class WhatsAppInteractiveType(StrEnum):
     button = "button"
     list = "list"
     cta_url = "cta_url"
@@ -11068,7 +11068,7 @@ class WhatsAppInteractiveType(str, Enum):
     request_contact_info = "request_contact_info"
 
 
-class WhatsAppInteractiveHeaderType(str, Enum):
+class WhatsAppInteractiveHeaderType(StrEnum):
     text = "text"
     image = "image"
     video = "video"
@@ -11093,7 +11093,7 @@ class WhatsAppInteractiveHeader(BaseModel):
     )] = None
 
 
-class WhatsAppInteractiveButtonType(str, Enum):
+class WhatsAppInteractiveButtonType(StrEnum):
     quick_reply = "quick_reply"
     cta_url = "cta_url"
 
@@ -11244,12 +11244,12 @@ class WhatsAppInteractive(BaseModel):
     )] = None
 
 
-class WhatsAppReferralSourceType(str, Enum):
+class WhatsAppReferralSourceType(StrEnum):
     ad = "ad"
     post = "post"
 
 
-class WhatsAppReferralMediaType(str, Enum):
+class WhatsAppReferralMediaType(StrEnum):
     image = "image"
     video = "video"
 
@@ -11329,7 +11329,7 @@ class WhatsAppReferral(BaseModel):
     )] = None
 
 
-class WhatsAppInteractiveReplyType(str, Enum):
+class WhatsAppInteractiveReplyType(StrEnum):
     button = "button"
     list = "list"
 
@@ -11350,7 +11350,7 @@ class WhatsAppInteractiveReply(BaseModel):
     )] = None
 
 
-class WhatsAppUnsupportedType(str, Enum):
+class WhatsAppUnsupportedType(StrEnum):
     reaction = "reaction"
     interactive = "interactive"
     order = "order"
@@ -11382,7 +11382,7 @@ class WhatsAppReaction(BaseModel):
     )]
 
 
-class ActorType(str, Enum):
+class ActorType(StrEnum):
     user = "user"
     api_key = "api_key"
     oauth_token = "oauth_token"
@@ -11409,7 +11409,7 @@ class Actor(BaseModel):
     )] = None
 
 
-class WhatsAppMessageOrigin(str, Enum):
+class WhatsAppMessageOrigin(StrEnum):
     business_agent_echo = "business_agent_echo"
     business_app_echo = "business_app_echo"
     history_sync = "history_sync"
@@ -11436,7 +11436,7 @@ class WhatsAppError(BaseModel):
     )]
 
 
-class WhatsAppMessageDirection(str, Enum):
+class WhatsAppMessageDirection(StrEnum):
     outbound = "outbound"
     inbound = "inbound"
 
@@ -11771,7 +11771,7 @@ class WhatsAppDocumentSend(BaseModel):
     )] = None
 
 
-class WhatsAppInteractiveTypeWrite(str, Enum):
+class WhatsAppInteractiveTypeWrite(StrEnum):
     button = "button"
     list = "list"
     cta_url = "cta_url"
@@ -11780,7 +11780,7 @@ class WhatsAppInteractiveTypeWrite(str, Enum):
     request_contact_info = "request_contact_info"
 
 
-class WhatsAppInteractiveHeaderTypeWrite(str, Enum):
+class WhatsAppInteractiveHeaderTypeWrite(StrEnum):
     text = "text"
     image = "image"
     video = "video"
@@ -11799,7 +11799,7 @@ class WhatsAppInteractiveHeaderSend1(BaseModel):
     url: Annotated[Optional[Any], Field(json_schema_extra={"x-bird-nullable": False})] = None
 
 
-class WhatsAppInteractiveHeaderSend2Type(str, Enum):
+class WhatsAppInteractiveHeaderSend2Type(StrEnum):
     image = "image"
     video = "video"
     document = "document"
@@ -11820,7 +11820,7 @@ class WhatsAppInteractiveHeaderSend(RootModel[WhatsAppInteractiveHeaderSend1 | W
     root: WhatsAppInteractiveHeaderSend1 | WhatsAppInteractiveHeaderSend2
 
 
-class WhatsAppInteractiveButtonTypeWrite(str, Enum):
+class WhatsAppInteractiveButtonTypeWrite(StrEnum):
     quick_reply = "quick_reply"
     cta_url = "cta_url"
 
@@ -12437,7 +12437,7 @@ class WhatsAppReadReceipt(BaseModel):
     )]
 
 
-class WhatsAppEventType(str, Enum):
+class WhatsAppEventType(StrEnum):
     whatsapp_accepted = "whatsapp.accepted"
     whatsapp_delivered = "whatsapp.delivered"
     whatsapp_failed = "whatsapp.failed"
@@ -12583,7 +12583,7 @@ class WhatsAppReactionAccepted(BaseModel):
     )]
 
 
-class WhatsAppReactionEventStatus(str, Enum):
+class WhatsAppReactionEventStatus(StrEnum):
     received = "received"
     sent = "sent"
     failed = "failed"
@@ -12635,17 +12635,17 @@ class WhatsAppReactionEventList(BaseModel):
     )]
 
 
-class ConversationInboxStatus(str, Enum):
+class ConversationInboxStatus(StrEnum):
     open = "open"
     resolved = "resolved"
 
 
-class WhatsAppConversationControl(str, Enum):
+class WhatsAppConversationControl(StrEnum):
     bird = "bird"
     meta_business_agent = "meta_business_agent"
 
 
-class WhatsAppConversationServiceWindowStatus(str, Enum):
+class WhatsAppConversationServiceWindowStatus(StrEnum):
     open = "open"
     closed = "closed"
 
@@ -12876,7 +12876,7 @@ class WhatsAppConversationUpdateRequest(BaseModel):
     )] = None
 
 
-class WhatsAppConversationEventType(str, Enum):
+class WhatsAppConversationEventType(StrEnum):
     whatsapp_conversation_control_changed = "whatsapp_conversation.control_changed"
     whatsapp_conversation_assigned = "whatsapp_conversation.assigned"
     whatsapp_conversation_agent_notified = "whatsapp_conversation.agent_notified"
@@ -12928,7 +12928,7 @@ class WhatsAppConversationEventList(BaseModel):
     )]
 
 
-class WhatsAppGroupStatus(str, Enum):
+class WhatsAppGroupStatus(StrEnum):
     pending = "pending"
     active = "active"
     suspended = "suspended"
@@ -12936,25 +12936,25 @@ class WhatsAppGroupStatus(str, Enum):
     failed = "failed"
 
 
-class WhatsAppGroupJoinApprovalMode(str, Enum):
+class WhatsAppGroupJoinApprovalMode(StrEnum):
     auto_approve = "auto_approve"
     approval_required = "approval_required"
 
 
-class WhatsAppGroupOperationType(str, Enum):
+class WhatsAppGroupOperationType(StrEnum):
     create = "create"
     settings_update = "settings_update"
     delete = "delete"
     remove = "remove"
 
 
-class WhatsAppGroupOperationStatus(str, Enum):
+class WhatsAppGroupOperationStatus(StrEnum):
     pending = "pending"
     success = "success"
     failed = "failed"
 
 
-class WhatsAppGroupOperationField(str, Enum):
+class WhatsAppGroupOperationField(StrEnum):
     subject = "subject"
     description = "description"
     profile_picture_url = "profile_picture_url"
@@ -13317,7 +13317,7 @@ class WhatsAppGroupJoinRequestDecisionResult(BaseModel):
     )]
 
 
-class WhatsAppTemplateLanguageStatus(str, Enum):
+class WhatsAppTemplateLanguageStatus(StrEnum):
     approved = "approved"
     pending = "pending"
     rejected = "rejected"
@@ -13331,7 +13331,7 @@ class WhatsAppTemplateLanguageStatus(str, Enum):
     submit_failed = "submit_failed"
 
 
-class WhatsAppTemplateQualityScore(str, Enum):
+class WhatsAppTemplateQualityScore(StrEnum):
     green = "green"
     yellow = "yellow"
     red = "red"
@@ -13355,7 +13355,7 @@ class WhatsAppTemplateQuality(BaseModel):
     )]
 
 
-class WhatsAppTemplateRejectionCategory(str, Enum):
+class WhatsAppTemplateRejectionCategory(StrEnum):
     abusive_content = "abusive_content"
     incorrect_category = "incorrect_category"
     invalid_format = "invalid_format"
@@ -13541,7 +13541,7 @@ class WhatsAppTemplateList(BaseModel):
     )]
 
 
-class WhatsAppTemplateCategoryWrite(str, Enum):
+class WhatsAppTemplateCategoryWrite(StrEnum):
     authentication = "authentication"
     utility = "utility"
     marketing = "marketing"
@@ -13598,7 +13598,7 @@ class WhatsAppTemplateOptimizationSpecWrite(BaseModel):
     )] = None
 
 
-class WhatsAppTemplateComponentTypeWrite(str, Enum):
+class WhatsAppTemplateComponentTypeWrite(StrEnum):
     header = "header"
     body = "body"
     footer = "footer"
@@ -13606,7 +13606,7 @@ class WhatsAppTemplateComponentTypeWrite(str, Enum):
     carousel = "carousel"
 
 
-class WhatsAppTemplateHeaderFormatWrite(str, Enum):
+class WhatsAppTemplateHeaderFormatWrite(StrEnum):
     text = "text"
     image = "image"
     video = "video"
@@ -13615,7 +13615,7 @@ class WhatsAppTemplateHeaderFormatWrite(str, Enum):
     location = "location"
 
 
-class WhatsAppTemplateParameterTypeWrite(str, Enum):
+class WhatsAppTemplateParameterTypeWrite(StrEnum):
     text = "text"
     image = "image"
     video = "video"
@@ -13647,7 +13647,7 @@ class WhatsAppTemplateExampleParameterWrite(BaseModel):
     )] = None
 
 
-class WhatsAppTemplateButtonTypeWrite(str, Enum):
+class WhatsAppTemplateButtonTypeWrite(StrEnum):
     url = "url"
     quick_reply = "quick_reply"
     phone_number = "phone_number"
@@ -13656,7 +13656,7 @@ class WhatsAppTemplateButtonTypeWrite(str, Enum):
     request_contact_info = "request_contact_info"
 
 
-class WhatsAppTemplateButtonOtpTypeWrite(str, Enum):
+class WhatsAppTemplateButtonOtpTypeWrite(StrEnum):
     copy_code = "copy_code"
     one_tap = "one_tap"
     zero_tap = "zero_tap"
@@ -13723,13 +13723,13 @@ class WhatsAppTemplateButtonWrite(BaseModel):
     )] = None
 
 
-class WhatsAppTemplateCardComponentTypeWrite(str, Enum):
+class WhatsAppTemplateCardComponentTypeWrite(StrEnum):
     header = "header"
     body = "body"
     buttons = "buttons"
 
 
-class WhatsAppTemplateCardHeaderFormatWrite(str, Enum):
+class WhatsAppTemplateCardHeaderFormatWrite(StrEnum):
     image = "image"
     video = "video"
 
@@ -14079,7 +14079,7 @@ class WhatsAppTemplateEventID(RootModel[str]):
     root: str
 
 
-class WhatsAppTemplateEventType(str, Enum):
+class WhatsAppTemplateEventType(StrEnum):
     whatsapp_template_status_changed = "whatsapp_template.status_changed"
     whatsapp_template_quality_updated = "whatsapp_template.quality_updated"
 
@@ -14238,7 +14238,7 @@ class WhatsAppTemplateLanguageList(BaseModel):
     )]
 
 
-class WhatsAppTemplateBidStrategy(str, Enum):
+class WhatsAppTemplateBidStrategy(StrEnum):
     lowest_cost_with_bid_cap = "lowest_cost_with_bid_cap"
 
 
@@ -14261,7 +14261,7 @@ class WhatsAppTemplateContentHash(RootModel[str]):
     root: str
 
 
-class WhatsAppTemplatePauseReason(str, Enum):
+class WhatsAppTemplatePauseReason(StrEnum):
     first_pause = "first_pause"
     second_pause = "second_pause"
     rate_limiting_pause = "rate_limiting_pause"
@@ -14623,7 +14623,7 @@ class WhatsAppInboundStatsByPostResponse(BaseModel):
     )]
 
 
-class WhatsAppAgentNotificationStatus(str, Enum):
+class WhatsAppAgentNotificationStatus(StrEnum):
     accepted = "accepted"
     success = "success"
     skipped = "skipped"
@@ -14758,7 +14758,7 @@ class WhatsAppAgentNotificationCreate(BaseModel):
     )]
 
 
-class WhatsAppNumberSortField(str, Enum):
+class WhatsAppNumberSortField(StrEnum):
     created_at = "created_at"
     name = "name"
     phone_number = "phone_number"
@@ -14832,7 +14832,7 @@ class WhatsAppNumberEventID(RootModel[str]):
     root: str
 
 
-class WhatsAppNumberEventType(str, Enum):
+class WhatsAppNumberEventType(StrEnum):
     whatsapp_number_created = "whatsapp_number.created"
     whatsapp_number_messaging_limit_updated = "whatsapp_number.messaging_limit_updated"
     whatsapp_number_profile_name_update = "whatsapp_number.profile_name_update"
@@ -14889,7 +14889,7 @@ class VoiceNumberID(RootModel[str]):
     root: str
 
 
-class WhatsAppDisplayNameStatus(str, Enum):
+class WhatsAppDisplayNameStatus(StrEnum):
     approved = "approved"
     available_without_review = "available_without_review"
     declined = "declined"
@@ -14899,13 +14899,13 @@ class WhatsAppDisplayNameStatus(str, Enum):
     none = "none"
 
 
-class WhatsAppUsernameStatus(str, Enum):
+class WhatsAppUsernameStatus(StrEnum):
     approved = "approved"
     reserved = "reserved"
     deleted = "deleted"
 
 
-class WhatsAppBusinessVertical(str, Enum):
+class WhatsAppBusinessVertical(StrEnum):
     other = "other"
     auto = "auto"
     beauty = "beauty"
@@ -14999,14 +14999,14 @@ class WhatsAppNumberProfile(BaseModel):
     )] = None
 
 
-class AMBBusinessAccountStatus(str, Enum):
+class AMBBusinessAccountStatus(StrEnum):
     pending = "pending"
     active = "active"
     suspended = "suspended"
     disconnected = "disconnected"
 
 
-class AMBBusinessAccountReviewStatus(str, Enum):
+class AMBBusinessAccountReviewStatus(StrEnum):
     pending = "pending"
     approved = "approved"
     rejected = "rejected"
@@ -15068,7 +15068,7 @@ class AMBBusinessAccountEventID(RootModel[str]):
     root: str
 
 
-class AMBBusinessAccountEventType(str, Enum):
+class AMBBusinessAccountEventType(StrEnum):
     amb_business_account_created = "amb_business_account.created"
     amb_business_account_status_changed = "amb_business_account.status_changed"
     amb_business_account_submission_created = "amb_business_account.submission_created"
@@ -15118,24 +15118,24 @@ class AMBSuppressionID(RootModel[str]):
     root: str
 
 
-class AMBSuppressionAddressType(str, Enum):
+class AMBSuppressionAddressType(StrEnum):
     phone_number = "phone_number"
     opaque_user_id = "opaque_user_id"
 
 
-class AMBSuppressionReason(str, Enum):
+class AMBSuppressionReason(StrEnum):
     manual = "manual"
     opted_out = "opted_out"
 
 
-class AMBSuppressionOrigin(str, Enum):
+class AMBSuppressionOrigin(StrEnum):
     user = "user"
     api_key = "api_key"
     close_session = "close_session"
     gone = "gone"
 
 
-class AMBSuppressionCoverage(str, Enum):
+class AMBSuppressionCoverage(StrEnum):
     all = "all"
     invitations = "invitations"
 
@@ -15148,7 +15148,7 @@ class AMBEventID(RootModel[str]):
     root: str
 
 
-class AMBSuppressionEndReason(str, Enum):
+class AMBSuppressionEndReason(StrEnum):
     user = "user"
     api_key = "api_key"
     reinitiated = "reinitiated"
@@ -15284,14 +15284,14 @@ class AMBBusinessSubmissionID(RootModel[str]):
     root: str
 
 
-class AMBBusinessAccountSubmissionStatus(str, Enum):
+class AMBBusinessAccountSubmissionStatus(StrEnum):
     submitted = "submitted"
     in_review = "in_review"
     approved = "approved"
     rejected = "rejected"
 
 
-class AMBBusinessAccountSubmissionDecider(str, Enum):
+class AMBBusinessAccountSubmissionDecider(StrEnum):
     staff = "staff"
     automated_review = "automated_review"
 
@@ -15328,6 +15328,11 @@ class AMBBusinessAccountSubmission(BaseModel):
     )]
     decided_by: Annotated[Optional[Annotated[Union[AMBBusinessAccountSubmissionDecider, str], Field(union_mode="left_to_right")]], Field(
         description="Who recorded this attempt's outcome, `automated_review` when Bird's automated review rejected it or `staff`. Null while the attempt waits, and for outcomes recorded before automated reviews.",
+    )]
+    business_website: Annotated[Optional[str], Field(
+        description="The brand's public website sent with this attempt, as stored. Null for attempts submitted before the website was required.",
+        examples=["https://www.example.com"],
+        min_length=1,
     )]
     created_at: Annotated[str, Field(min_length=1)]
     next: Annotated[Optional[List[NextAction]], Field(
@@ -15374,6 +15379,12 @@ class AMBBusinessAccountSubmissionCreate(BaseModel):
         examples=["tca_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^tca_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    business_website: Annotated[str, Field(
+        description="The brand's public website, as an `http` or `https` URL. Bird staff enter it on Apple's review form. Unlike `business_website` on RCS and 10DLC registrations, a host alone is accepted, because that is how people write a website, and `example.com` is stored as `https://example.com`. The 2,048-character limit counts the added `https://`.",
+        examples=["https://www.example.com"],
+        max_length=2048,
+        min_length=1,
     )]
 
 
@@ -15462,15 +15473,29 @@ class AMBChannelSettingsUpdate(BaseModel):
     )] = None
 
 
+class AMBPaymentEnvironment(StrEnum):
+    test = "test"
+    live = "live"
+
+
 class AMBPaymentID(RootModel[str]):
     root: str
+
+
+class AMBPaymentConnectionID(RootModel[str]):
+    root: str
+
+
+class AMBPaymentProvider(StrEnum):
+    stripe = "stripe"
+    airwallex = "airwallex"
 
 
 class AMBRoutingRuleID(RootModel[str]):
     root: str
 
 
-class AMBRoutingRuleMatchKind(str, Enum):
+class AMBRoutingRuleMatchKind(StrEnum):
     intent = "intent"
     group = "group"
     both = "both"
@@ -15774,12 +15799,12 @@ class AMBConversationID(RootModel[str]):
     root: str
 
 
-class AMBMessageDirection(str, Enum):
+class AMBMessageDirection(StrEnum):
     outbound = "outbound"
     inbound = "inbound"
 
 
-class AMBMessageStatus(str, Enum):
+class AMBMessageStatus(StrEnum):
     accepted = "accepted"
     sent = "sent"
     send_failed = "send_failed"
@@ -15787,7 +15812,7 @@ class AMBMessageStatus(str, Enum):
     received = "received"
 
 
-class AMBMessageSource(str, Enum):
+class AMBMessageSource(StrEnum):
     operator = "operator"
     automation = "automation"
     api = "api"
@@ -15823,7 +15848,7 @@ class AMBNativeAttachment(BaseModel):
     )] = None
 
 
-class AMBRichLinkLayout(str, Enum):
+class AMBRichLinkLayout(StrEnum):
     icon = "icon"
     square = "square"
     large = "large"
@@ -15935,7 +15960,7 @@ class AMBRichLink(BaseModel):
     )] = None
 
 
-class AMBMessageBubbleStyle(str, Enum):
+class AMBMessageBubbleStyle(StrEnum):
     icon = "icon"
     small = "small"
     large = "large"
@@ -16319,12 +16344,12 @@ class AMBFormDatePickerPage(BaseModel):
     )] = None
 
 
-class AMBFormInputType(str, Enum):
+class AMBFormInputType(StrEnum):
     singleline = "singleline"
     multiline = "multiline"
 
 
-class AMBFormKeyboardType(str, Enum):
+class AMBFormKeyboardType(StrEnum):
     default = "default"
     asciiCapable = "asciiCapable"
     numbersAndPunctuation = "numbersAndPunctuation"
@@ -16337,7 +16362,7 @@ class AMBFormKeyboardType(str, Enum):
     webSearch = "webSearch"
 
 
-class AMBFormTextContentType(str, Enum):
+class AMBFormTextContentType(StrEnum):
     name = "name"
     namePrefix = "namePrefix"
     givenName = "givenName"
@@ -16503,7 +16528,7 @@ class AMBIMessageApp(BaseModel):
 
 
 class AMBNativePayment(BaseModel):
-    "An Apple Pay request. Read-only. It appears on existing messages, and sends and templates do not accept it. Apple Pay requests are in preview. Contains no payment token or provider credentials."
+    "An Apple Pay request. Read-only. It appears on existing messages, and sends and templates do not accept it. Create one with `POST /v1/amb/conversations/{conversation_id}/payments`. Contains no payment token or provider credentials."
     model_config = ConfigDict(extra="allow")
     payment_id: Annotated[str, Field(
         examples=["apay_01krdgeqcxet5s7t44vh8rt9mg"],
@@ -16568,7 +16593,7 @@ class AMBInteractive(BaseModel):
     )] = None
     payment: Annotated[Optional[AMBNativePayment], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="An Apple Pay request. Read-only. It appears on existing messages, and sends and templates do not accept it. Apple Pay requests are in preview. Contains no payment token or provider credentials.",
+        description="An Apple Pay request. Read-only. It appears on existing messages, and sends and templates do not accept it. Create one with `POST /v1/amb/conversations/{conversation_id}/payments`. Contains no payment token or provider credentials.",
     )] = None
     authenticate: Annotated[Optional[AMBNativeAuthentication], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -16666,7 +16691,7 @@ class AMBNativeInboundEvent(BaseModel):
     )] = None
 
 
-class AMBFormPageType(str, Enum):
+class AMBFormPageType(StrEnum):
     select = "select"
     picker = "picker"
     date_picker = "date_picker"
@@ -16804,7 +16829,7 @@ class AMBInteractiveReply(BaseModel):
     )] = None
 
 
-class AMBMessagePartKind(str, Enum):
+class AMBMessagePartKind(StrEnum):
     text = "text"
     link_preview = "link_preview"
     rich_link = "rich_link"
@@ -16924,7 +16949,7 @@ class AMBMessage(BaseModel):
         description="Send status:\n\n- `accepted`: Accepted and queued for delivery to Apple.\n- `sent`: Handed to Apple. There is no delivery or read receipt on this\n  channel, so `sent` is the furthest an outbound message's status\n  advances.\n- `send_failed`: Sending stopped because of a business or conversation\n  restriction, a recipient opt-out, an Apple refusal, a workspace\n  suspension, or exhausted attempts. A message stopped after it was charged\n  keeps its charge. An earlier attempt may have reached Apple if its\n  response or the local record of success was lost. See `last_error` for\n  why sending stopped.\n- `rejected`: Refused by Bird before any send attempt and never charged:\n  the destination has no price, the wallet could not fund the send, the\n  workspace is suspended, or the content cannot be sent yet. See\n  `last_error`.\n- `received`: Received as an inbound message.",
     )]
     kind: Annotated[AMBContentKind, Field(
-        description="Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them. A sign-in message template has the kind `authenticate`, and an Apple Pay message template has the kind `apple_pay`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template. Apple Pay requests are in preview.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
+        description="Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them. A sign-in message template has the kind `authenticate`, and an Apple Pay message template has the kind `apple_pay`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
     )]
     source: Annotated[Optional[AMBMessageSource], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -17168,7 +17193,7 @@ class AMBMessageSendRequest(BaseModel):
     )] = None
 
 
-class AMBMessageEventType(str, Enum):
+class AMBMessageEventType(StrEnum):
     amb_accepted = "amb.accepted"
     amb_sent = "amb.sent"
     amb_send_failed = "amb.send_failed"
@@ -17202,7 +17227,7 @@ class AMBMessageEventList(BaseModel):
     )]
 
 
-class AMBConversationStatus(str, Enum):
+class AMBConversationStatus(StrEnum):
     open = "open"
     closed = "closed"
 
@@ -17296,17 +17321,17 @@ class AMBConversationLastMessage(BaseModel):
     )]
 
 
-class AMBConversationOrigin(str, Enum):
+class AMBConversationOrigin(StrEnum):
     entry_point = "entry_point"
     invitation = "invitation"
 
 
-class AMBConversationClosedReason(str, Enum):
+class AMBConversationClosedReason(StrEnum):
     user_close = "user_close"
     gone = "gone"
 
 
-class AMBAuthenticationStatus(str, Enum):
+class AMBAuthenticationStatus(StrEnum):
     pending = "pending"
     processing = "processing"
     succeeded = "succeeded"
@@ -17545,7 +17570,7 @@ class AMBConversationList(BaseModel):
     )]
 
 
-class AMBConversationRoutingChangeAction(str, Enum):
+class AMBConversationRoutingChangeAction(StrEnum):
     apply = "apply"
     dismiss = "dismiss"
 
@@ -17635,7 +17660,7 @@ class AMBAuthenticationCreate(BaseModel):
     )] = None
 
 
-class AMBPaymentContactField(str, Enum):
+class AMBPaymentContactField(StrEnum):
     postal_address = "postal_address"
     name = "name"
     phone = "phone"
@@ -17643,7 +17668,378 @@ class AMBPaymentContactField(str, Enum):
     phonetic_name = "phonetic_name"
 
 
-class AMBConversationTypingEvent(str, Enum):
+class AMBPaymentLineItemType(StrEnum):
+    final = "final"
+    pending = "pending"
+
+
+class AMBPaymentLineItem(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    label: Annotated[str, Field(max_length=128, min_length=1)]
+    amount: Annotated[str, Field(
+        description="Exact decimal amount in the payment currency. Negative items are allowed, but each amount must be a whole number of minor units and within 99,999,999 minor units in magnitude. Extra trailing zeroes are allowed.",
+        min_length=1,
+        pattern="^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+    )]
+    type: Annotated[Optional[AMBPaymentLineItemType], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="How Apple Pay shows the line. Defaults to `final`. The line counts toward the `amount` sum either way.\n\n- `final`: A settled amount.\n- `pending`: An estimate, such as tax before the address is known.",
+    )] = None
+
+
+class AMBPaymentShippingMethod(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    identifier: Annotated[str, Field(
+        description="Your identifier for the shipping option, unique within the request.",
+        max_length=64,
+        min_length=1,
+        pattern="^[A-Za-z0-9_-]+$",
+    )]
+    label: Annotated[str, Field(
+        description="Name of the option on the Apple Pay sheet, such as `Express delivery`. At most 256 UTF-8 bytes.",
+        max_length=100,
+        min_length=1,
+    )]
+    detail: Annotated[str, Field(
+        description="Detail under the label, such as `Arrives tomorrow`. At most 256 UTF-8 bytes.",
+        max_length=100,
+        min_length=1,
+    )]
+    amount: Annotated[str, Field(
+        description="Shipping price in exact decimal units of the payment currency, in whole minor units. Zero is allowed.",
+        min_length=1,
+        pattern="^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+    )]
+
+
+class AMBPaymentCheckout(BaseModel):
+    "The checkout the Apple Pay sheet shows. Version 0 is the request's line items and shipping options. Each sheet change Bird saves adds one, whether an answer from the checkout update URL or the customer's pick of a shipping option."
+    model_config = ConfigDict(extra="allow")
+    version: Annotated[int, Field(ge=0)]
+    line_items: Annotated[List[AMBPaymentLineItem], Field(
+        description="The order before shipping. Empty when the request named only an `amount`.",
+        max_length=20,
+    )]
+    shipping_methods: Annotated[Optional[List[AMBPaymentShippingMethod]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The shipping options the customer chooses from. The first is the default. Omitted when none.",
+        max_length=10,
+    )] = None
+
+
+class AMBPaymentAddress(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    lines: Annotated[Optional[List[str]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Street address lines, first line first.",
+        max_length=4,
+    )] = None
+    locality: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="City or town.",
+        min_length=1,
+    )] = None
+    sub_locality: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="District or neighbourhood, where the country uses one.",
+        min_length=1,
+    )] = None
+    administrative_area: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="State, province or region.",
+        min_length=1,
+    )] = None
+    sub_administrative_area: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="County or other subdivision, where the country uses one.",
+        min_length=1,
+    )] = None
+    postal_code: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        min_length=1,
+    )] = None
+    country_code: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="ISO 3166-1 alpha-2 country code.",
+        max_length=2,
+        min_length=2,
+        pattern="^[A-Z]{2}$",
+    )] = None
+
+
+class AMBPaymentContact(BaseModel):
+    "Contact details the customer confirmed on the Apple Pay sheet. Holds only the fields the payment asked for that Apple returned."
+    model_config = ConfigDict(extra="allow")
+    given_name: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        min_length=1,
+    )] = None
+    family_name: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        min_length=1,
+    )] = None
+    phonetic_given_name: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        min_length=1,
+    )] = None
+    phonetic_family_name: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        min_length=1,
+    )] = None
+    email: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        min_length=1,
+    )] = None
+    phone_number: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        min_length=1,
+    )] = None
+    address: Annotated[Optional[AMBPaymentAddress], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
+
+
+class AMBPaymentStatus(StrEnum):
+    pending = "pending"
+    processing = "processing"
+    succeeded = "succeeded"
+    failed = "failed"
+    expired = "expired"
+    cancelled = "cancelled"
+
+
+class AMBPaymentError(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    code: Annotated[str, Field(min_length=1)]
+    description: Annotated[str, Field(min_length=1)]
+
+
+class AMBPayment(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    id: Annotated[str, Field(
+        examples=["apay_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^apay_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    conversation_id: Annotated[str, Field(
+        examples=["acv_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^acv_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    business_account_id: Annotated[str, Field(
+        examples=["abz_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^abz_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    connection_id: Annotated[str, Field(
+        examples=["apcon_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^apcon_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    provider: AMBPaymentProvider
+    environment: Annotated[AMBPaymentEnvironment, Field(
+        description="Isolates provider test data from live merchant payments.",
+    )]
+    simulated: Annotated[bool, Field(
+        description="True when the local test simulator produced this lifecycle. A simulated success is not provider or device verification.",
+    )]
+    method: Literal["apple_pay"]
+    description: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Human-readable payment description shown in the Messages bubble, limited to 256 UTF-8 bytes. Optional for compatibility with existing requests.",
+        max_length=100,
+        min_length=1,
+    )] = None
+    order_reference: Annotated[str, Field(max_length=128, min_length=1)]
+    amount: Annotated[str, Field(
+        description="Requested amount in exact decimal units of the payment currency, before any shipping option. It is a whole number of minor units, at most 99,999,999 minor units. Extra trailing zeroes are allowed. The customer pays `total_amount`.",
+        min_length=1,
+        pattern="^(?:0\\.[0-9]*[1-9][0-9]*|[1-9][0-9]*(?:\\.[0-9]+)?)$",
+    )]
+    total_amount: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="What the customer pays: the checkout's line items plus the chosen shipping option. Until a payment succeeds, including one that fails, expires or is cancelled, it is the line items plus the option the customer last picked, or the first. Equals `amount` when the request offered no shipping options and no checkout update changed it. Can be absent from a replayed response or event, and then the customer pays `amount`.",
+        min_length=1,
+        pattern="^(?:0\\.[0-9]*[1-9][0-9]*|[1-9][0-9]*(?:\\.[0-9]+)?)$",
+    )] = None
+    currency_code: Annotated[str, Field(
+        max_length=3,
+        min_length=3,
+        pattern="^[A-Z]{3}$",
+    )]
+    shipping_contact_fields: Annotated[Optional[List[AMBPaymentContactField]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The shipping contact details the payment asked for, from the request or its template. Omitted when none.",
+    )] = None
+    billing_contact_fields: Annotated[Optional[List[AMBPaymentContactField]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The billing contact details the payment asked for, from the request or its template. Omitted when none.",
+    )] = None
+    checkout: Annotated[Optional[AMBPaymentCheckout], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The checkout the Apple Pay sheet shows. Version 0 is the request's line items and shipping options. Each sheet change Bird saves adds one, whether an answer from the checkout update URL or the customer's pick of a shipping option.",
+    )] = None
+    fallback_url: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The page Apple opens for devices without Apple Pay, the request's or its template's rendered link. Omitted when none.",
+        max_length=2048,
+        min_length=1,
+    )] = None
+    shipping_method: Annotated[Optional[AMBPaymentShippingMethod], Field(
+        description="The shipping option the customer paid with. Null until the payment succeeds or when the request offered none, and left out of the `amb.payment.updated` event then.",
+    )] = None
+    shipping_contact: Annotated[Optional[AMBPaymentContact], Field(
+        description="The shipping contact the customer confirmed. Returned only by List conversation payments once the payment succeeds. Null in create responses, when the payment asked for none, or when Apple returned none of the requested details. Never in the `amb.payment.updated` event.",
+    )] = None
+    billing_contact: Annotated[Optional[AMBPaymentContact], Field(
+        description="The billing contact the customer confirmed. Returned only by List conversation payments once the payment succeeds. Null in create responses, when the payment asked for none, or when Apple returned none of the requested details. Never in the `amb.payment.updated` event.",
+    )] = None
+    status: Annotated[AMBPaymentStatus, Field(
+        description="Payment request status:\n\n- `pending`: Awaiting a payment attempt. A retryable decline returns the\n  request to this status so the customer can try again before it expires.\n- `processing`: A payment attempt is in progress or its provider outcome is\n  unresolved. Wait for reconciliation before requesting another payment.\n- `succeeded`: The provider confirmed payment of `total_amount` in the\n  payment currency. Terminal.\n- `failed`: The request stopped because of a non-retryable payment or\n  dispatch failure. See `last_error` for the reason. Terminal.\n- `expired`: The request expired while awaiting a payment attempt. Terminal.\n- `cancelled`: The provider cancelled the payment, or the payment connection\n  was disconnected before payment could proceed. Terminal.",
+    )]
+    message_id: Annotated[Optional[str], Field(
+        examples=["amb_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^amb_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    expires_at: Annotated[str, Field(min_length=1)]
+    last_error: Optional[AMBPaymentError]
+    verified_at: Annotated[Optional[str], Field(min_length=1)]
+    provider_account_reference: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Provider merchant account reference recorded for this payment. Omitted when unavailable.",
+        min_length=1,
+    )] = None
+    provider_reference: Annotated[Optional[str], Field(
+        description="Read-only diagnostic reference for the connected provider transaction.",
+        min_length=1,
+    )]
+    created_at: Annotated[str, Field(min_length=1)]
+    updated_at: Annotated[str, Field(min_length=1)]
+    version: Annotated[int, Field(ge=1)]
+
+
+class AMBPaymentList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[AMBPayment]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class AMBPaymentBillingContactField(StrEnum):
+    postal_address = "postal_address"
+    name = "name"
+
+
+class AMBPaymentTemplate(BaseModel):
+    "An Apple Pay message template reference. Identify the template by `id` or `slug`. Supply exactly one reference, optionally select a language, and pass variable values in `parameters`."
+    model_config = ConfigDict(extra="allow")
+    id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        examples=["amt_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^amt_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+    slug: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The workspace Apple Pay message template to send, by its immutable slug. Read the template's live version to see its variables.",
+        examples=["fernlight_order"],
+        max_length=63,
+        min_length=1,
+        pattern="^[a-z0-9]([a-z0-9_-]*[a-z0-9])?$",
+    )] = None
+    language: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Which of the template's languages to send. When the template does not have the language you ask for, its `on_missing_language` setting decides whether the closest available language is sent instead or the request is rejected. Omit it to send the first of these the template has: the conversation's locale, the business's default locale, then the template's default language. A request that omits it is never rejected for its language, and `language_source_required` does not apply.",
+        examples=["fr"],
+        max_length=35,
+        min_length=2,
+    )] = None
+    parameters: Annotated[Optional[Dict[str, Any]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Values for the template's variables, keyed by variable name. Read the live version to see the accepted keys and formats. Bird fills `amount`, `currency_code` and `order_reference` from the payment request, so passing any of them returns `422`. A missing required key, an undeclared key, an invalid value, or a serialized object over 16 KiB also returns `422`.",
+    )] = None
+
+
+class AMBPaymentCreate(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    environment: Annotated[AMBPaymentEnvironment, Field(
+        description="Isolates provider test data from live merchant payments.",
+    )]
+    description: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Human-readable payment description shown in the Messages bubble, limited to 256 UTF-8 bytes. Optional for compatibility with existing requests. Sending it with `template`, which sets the bubble, returns `422`.",
+        max_length=100,
+        min_length=1,
+    )] = None
+    order_reference: Annotated[str, Field(
+        description="Your reference for the order, such as your order number. Bird refuses the request while the business already has an unresolved or successful payment for the same reference in the same environment.",
+        examples=["FL-4821"],
+        max_length=128,
+        min_length=1,
+    )]
+    amount: Annotated[str, Field(
+        description="Positive order amount in exact decimal units of the payment currency, before any shipping option. It must be a whole number of minor units, at most 99,999,999 minor units, and equal the sum of `line_items` when supplied. Extra trailing zeroes are allowed.",
+        examples=["120.00"],
+        min_length=1,
+        pattern="^(?:0\\.[0-9]*[1-9][0-9]*|[1-9][0-9]*(?:\\.[0-9]+)?)$",
+    )]
+    currency_code: Annotated[str, Field(
+        description="The payment currency as an upper-case ISO 4217 code, such as `USD` or `EUR`.",
+        examples=["USD"],
+        max_length=3,
+        min_length=3,
+        pattern="^[A-Z]{3}$",
+    )]
+    total_label: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Label shown beside the total on the Apple Pay sheet, limited to 100 characters and 256 UTF-8 bytes. Defaults to the configured merchant display name; separate from the message description. With `template`, the sheet shows the template's `total_label`, or the merchant display name when the template has none, and sending `total_label` as well returns `422`.",
+        max_length=100,
+        min_length=1,
+    )] = None
+    line_items: Annotated[Optional[List[AMBPaymentLineItem]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        max_length=20,
+        min_length=1,
+    )] = None
+    shipping_contact_fields: Annotated[Optional[List[AMBPaymentContactField]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Shipping contact details Apple Pay asks the customer to confirm, filled from their Wallet. With `template`, leaving it out uses the template's `shipping_contact_fields`, and an empty list asks for none. Once the payment succeeds, List conversation payments returns them as `shipping_contact`. The payment provider records the name, phone number and address as the payment's shipping details, and the email as its billing email. Stripe records shipping details only when both `name` and `postal_address` are asked for.",
+        max_length=5,
+    )] = None
+    billing_contact_fields: Annotated[Optional[List[AMBPaymentBillingContactField]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Billing contact details Apple Pay asks the customer to confirm. With `template`, leaving it out uses the template's `billing_contact_fields`, and an empty list asks for none. Accepts only `postal_address` and `name`, the details Apple Pay returns on the billing contact. Once the payment succeeds, List conversation payments returns them as `billing_contact`, and the payment provider records them as the payment's billing details.",
+        max_length=2,
+    )] = None
+    shipping_methods: Annotated[Optional[List[AMBPaymentShippingMethod]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Shipping options the customer chooses from on the Apple Pay sheet. The first is the default. With options, `amount` and `line_items` cover the order before shipping, the customer pays the line items plus the chosen option, and `line_items` holds at most 19 lines. The configuration's checkout update URL can replace the options and line items while the customer is on the sheet. Each option's total must stay within 99,999,999 minor units and be chargeable by the connection's provider. Controlled test payments can't offer options.",
+        max_length=10,
+        min_length=1,
+    )] = None
+    fallback_url: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="HTTPS page Apple opens when the customer's device can't pay with Apple Pay, such as your web checkout. With `template`, leaving it out uses the template's `fallback_url`. If that link doesn't render as an HTTPS URL of at most 2,048 bytes without user information, for example because of the `order_reference`, the request returns `422` naming `apple_pay.fallback_url`; send your own `fallback_url` instead.",
+        max_length=2048,
+        min_length=1,
+    )] = None
+    template: Annotated[Optional[AMBPaymentTemplate], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The Apple Pay message template whose bubbles, image and total label the request sends, and whose contact fields and fallback link it takes for the ones it leaves out. The template must be a published Apple Pay message. Bird renders it when it accepts the request, so a template change after Bird queues the message does not alter it. Omit it to send Bird's bubble, titled with `description` or, without one, the total label.",
+    )] = None
+
+
+class AMBConversationTypingEvent(StrEnum):
     typing_start = "typing_start"
     typing_end = "typing_end"
 
@@ -17656,7 +18052,7 @@ class AMBConversationTypingRequest(BaseModel):
     )]
 
 
-class AMBSuppressionReasonFilter(str, Enum):
+class AMBSuppressionReasonFilter(StrEnum):
     manual = "manual"
     opted_out = "opted_out"
 
@@ -17951,7 +18347,7 @@ class AMBConversationStatsResponse(BaseModel):
     )]
 
 
-class AMBTemplateCategory(str, Enum):
+class AMBTemplateCategory(StrEnum):
     transactional = "transactional"
     marketing = "marketing"
 
@@ -18007,7 +18403,7 @@ class AMBTemplateSummary(BaseModel):
         description="Why messages use this template, fixed at creation. On Apple Messages the category describes intent and becomes the message's reporting `category`; it grants and restricts nothing. Use `marketing` for promotions and `transactional` for service messages.",
     )]
     content_kind: Annotated[AMBContentKind, Field(
-        description="Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them. A sign-in message template has the kind `authenticate`, and an Apple Pay message template has the kind `apple_pay`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template. Apple Pay requests are in preview.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
+        description="Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them. A sign-in message template has the kind `authenticate`, and an Apple Pay message template has the kind `apple_pay`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
     )]
     customize_before_use: Annotated[bool, Field(
         description="Whether this built-in template holds sample business details, such as a store location or product images, that must be replaced before it can be sent. Sending it returns `422`; duplicate it into your workspace and customize the copy. Always false on workspace templates.",
@@ -18194,7 +18590,7 @@ class AMBTemplate(BaseModel):
         description="Why messages use this template, fixed at creation. On Apple Messages the category describes intent and becomes the message's reporting `category`; it grants and restricts nothing. Use `marketing` for promotions and `transactional` for service messages.",
     )]
     content_kind: Annotated[AMBContentKind, Field(
-        description="Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them. A sign-in message template has the kind `authenticate`, and an Apple Pay message template has the kind `apple_pay`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template. Apple Pay requests are in preview.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
+        description="Derived message classification for filtering and statistics. Send requests use the `text`, `rich_link` and `interactive` keys. `apple_pay` and `authenticate` appear on existing messages. Sends do not accept them. A sign-in message template has the kind `authenticate`, and an Apple Pay message template has the kind `apple_pay`.\n\n- text: Text, optionally with a subject.\n- attachment: One or more files, images, audio clips, or videos.\n- rich_link: A link with a preview card.\n- quick_reply: Two to five reply choices.\n- list_picker: A grouped menu of choices.\n- time_picker: Appointment time slots; a reply may contain only a selected label.\n- form: A multi-page form.\n- imessage_app: A custom iMessage app interaction on a compatible device.\n- interactive: An opaque interactive reference whose subtype is unknown.\n- apple_pay: An Apple Pay request, the customer's response to one, or an Apple Pay message template.\n- authenticate: A sign-in request, the customer's response to one, or a sign-in message template.",
     )]
     customize_before_use: Annotated[bool, Field(
         description="Whether this built-in template holds sample business details, such as a store location or product images, that must be replaced before it can be sent. Sending it returns `422`; duplicate it into your workspace and customize the copy. Always false on workspace templates.",
@@ -18250,7 +18646,7 @@ class AMBTemplate(BaseModel):
     )]
 
 
-class AMBTemplateVersionStatus(str, Enum):
+class AMBTemplateVersionStatus(StrEnum):
     draft = "draft"
     published = "published"
 
@@ -18472,18 +18868,18 @@ class WhatsAppBusinessAccountID(RootModel[str]):
     root: str
 
 
-class WhatsAppBusinessAccountStatus(str, Enum):
+class WhatsAppBusinessAccountStatus(StrEnum):
     active = "active"
 
 
-class WhatsAppBusinessAccountReviewStatus(str, Enum):
+class WhatsAppBusinessAccountReviewStatus(StrEnum):
     approved = "approved"
     deferred = "deferred"
     pending = "pending"
     rejected = "rejected"
 
 
-class WhatsAppBusinessVerificationStatus(str, Enum):
+class WhatsAppBusinessVerificationStatus(StrEnum):
     expired = "expired"
     failed = "failed"
     ineligible = "ineligible"
@@ -18496,12 +18892,12 @@ class WhatsAppBusinessVerificationStatus(str, Enum):
     verified = "verified"
 
 
-class WhatsAppBusinessAccountMarketingMessagesStatus(str, Enum):
+class WhatsAppBusinessAccountMarketingMessagesStatus(StrEnum):
     eligible = "eligible"
     onboarded = "onboarded"
 
 
-class WhatsAppBusinessPortfolioMarketingMessagesStatus(str, Enum):
+class WhatsAppBusinessPortfolioMarketingMessagesStatus(StrEnum):
     not_started = "not_started"
     request_sent = "request_sent"
     term_of_service_signed = "term_of_service_signed"
@@ -18527,7 +18923,7 @@ class WhatsAppBusinessPortfolio(BaseModel):
     )] = None
 
 
-class WhatsAppBusinessAccountBanState(str, Enum):
+class WhatsAppBusinessAccountBanState(StrEnum):
     disabled = "disabled"
     scheduled_for_disable = "scheduled_for_disable"
 
@@ -18548,13 +18944,13 @@ class WhatsAppBusinessAccountBan(BaseModel):
     )] = None
 
 
-class WhatsAppMetaHealthVerdict(str, Enum):
+class WhatsAppMetaHealthVerdict(StrEnum):
     available = "available"
     limited = "limited"
     blocked = "blocked"
 
 
-class WhatsAppMetaHealthEntityType(str, Enum):
+class WhatsAppMetaHealthEntityType(StrEnum):
     waba = "waba"
     business = "business"
     app = "app"
@@ -18703,20 +19099,20 @@ class WhatsAppSuppressionID(RootModel[str]):
     root: str
 
 
-class WhatsAppSuppressionReason(str, Enum):
+class WhatsAppSuppressionReason(StrEnum):
     manual = "manual"
 
 
-class WhatsAppSuppressionOrigin(str, Enum):
+class WhatsAppSuppressionOrigin(StrEnum):
     api_key = "api_key"
     user = "user"
 
 
-class WhatsAppSuppressionCoverage(str, Enum):
+class WhatsAppSuppressionCoverage(StrEnum):
     all = "all"
 
 
-class WhatsAppSuppressionEndReason(str, Enum):
+class WhatsAppSuppressionEndReason(StrEnum):
     api_key = "api_key"
     user = "user"
 
@@ -18808,12 +19204,12 @@ class WhatsAppSuppressionCreate(BaseModel):
     )] = None
 
 
-class WhatsAppKeywordOperation(str, Enum):
+class WhatsAppKeywordOperation(StrEnum):
     opt_in = "opt_in"
     opt_out = "opt_out"
 
 
-class WhatsAppKeywordRuleScope(str, Enum):
+class WhatsAppKeywordRuleScope(StrEnum):
     system = "system"
     workspace = "workspace"
 
@@ -18878,7 +19274,7 @@ class WhatsAppKeywordRuleList(BaseModel):
     )]
 
 
-class WhatsAppKeywordOperationWrite(str, Enum):
+class WhatsAppKeywordOperationWrite(StrEnum):
     opt_in = "opt_in"
     opt_out = "opt_out"
 
@@ -18935,13 +19331,13 @@ class WhatsAppKeywordRuleUpdate(BaseModel):
     )] = None
 
 
-class EmailInboxInsightsGroupBy(str, Enum):
+class EmailInboxInsightsGroupBy(StrEnum):
     day = "day"
     week = "week"
     month = "month"
 
 
-class EmailInboxInsightsWeightingSource(str, Enum):
+class EmailInboxInsightsWeightingSource(StrEnum):
     account = "account"
     global_ = "global"
 
@@ -18964,7 +19360,7 @@ class EmailInboxInsightsWeighting(BaseModel):
     )]
 
 
-class EmailInboxInsightsMeasurementSources(str, Enum):
+class EmailInboxInsightsMeasurementSources(StrEnum):
     panel = "panel"
     intelliseed_public = "intelliseed_public"
     intelliseed_private = "intelliseed_private"
@@ -18983,7 +19379,7 @@ class EmailInboxInsightsMeasurement(BaseModel):
     )] = None
 
 
-class EmailInboxInsightsFreshnessLagHint(str, Enum):
+class EmailInboxInsightsFreshnessLagHint(StrEnum):
     daily = "daily"
     nightly = "nightly"
     near_real_time = "near_real_time"
@@ -19074,7 +19470,7 @@ class EmailInboxInsightsPlacementDeltaPts(BaseModel):
     )]
 
 
-class EmailInboxInsightsSectionStatus(str, Enum):
+class EmailInboxInsightsSectionStatus(StrEnum):
     ok = "ok"
     no_data = "no_data"
     not_configured = "not_configured"
@@ -19202,7 +19598,7 @@ class EmailInboxInsightsPlacementSeries(BaseModel):
     )]
 
 
-class EmailInboxInsightsGmailTab(str, Enum):
+class EmailInboxInsightsGmailTab(StrEnum):
     primary = "primary"
     promotions = "promotions"
     updates = "updates"
@@ -19332,7 +19728,7 @@ class EmailInboxInsightsPlacement(BaseModel):
     )] = None
 
 
-class EmailInboxInsightsAuthPassRateSource(str, Enum):
+class EmailInboxInsightsAuthPassRateSource(StrEnum):
     dmarc_rua = "dmarc_rua"
     google_postmaster = "google_postmaster"
 
@@ -19359,20 +19755,20 @@ class EmailInboxInsightsAuthPassRate(BaseModel):
     )]
 
 
-class EmailInboxInsightsDmarcPolicy(str, Enum):
+class EmailInboxInsightsDmarcPolicy(StrEnum):
     none = "none"
     quarantine = "quarantine"
     reject = "reject"
 
 
-class EmailInboxInsightsDmarcReadinessReason(str, Enum):
+class EmailInboxInsightsDmarcReadinessReason(StrEnum):
     source_below_threshold = "source_below_threshold"
     data_too_stale = "data_too_stale"
     no_rua_data = "no_rua_data"
     no_policy = "no_policy"
 
 
-class EmailInboxInsightsDmarcSource(str, Enum):
+class EmailInboxInsightsDmarcSource(StrEnum):
     dmarc_rua = "dmarc_rua"
     google_postmaster = "google_postmaster"
 
@@ -19409,14 +19805,14 @@ class EmailInboxInsightsDmarc(BaseModel):
     )]
 
 
-class EmailInboxInsightsDmarcVerdict(str, Enum):
+class EmailInboxInsightsDmarcVerdict(StrEnum):
     aligned = "aligned"
     dkim_only = "dkim_only"
     spf_only = "spf_only"
     fails_policy = "fails_policy"
 
 
-class EmailInboxInsightsAuthSourceCategory(str, Enum):
+class EmailInboxInsightsAuthSourceCategory(StrEnum):
     esp = "esp"
     unknown = "unknown"
 
@@ -19631,7 +20027,7 @@ class EmailInboxInsightsComplaints(BaseModel):
     )]
 
 
-class EmailInboxInsightsTrapType(str, Enum):
+class EmailInboxInsightsTrapType(StrEnum):
     pristine = "pristine"
     recycled = "recycled"
     typo = "typo"
@@ -19652,7 +20048,7 @@ class EmailInboxInsightsSpamTrapTypeCount(BaseModel):
     )]
 
 
-class EmailInboxInsightsTrapSource(str, Enum):
+class EmailInboxInsightsTrapSource(StrEnum):
     cloudmark = "cloudmark"
     abusix = "abusix"
 
@@ -19809,7 +20205,7 @@ class EmailInboxInsightsBlocklistListing(BaseModel):
     )]
 
 
-class EmailInboxInsightsBlocklistTargetTargetType(str, Enum):
+class EmailInboxInsightsBlocklistTargetTargetType(StrEnum):
     ip = "ip"
     domain = "domain"
 
@@ -19951,13 +20347,13 @@ class EmailInboxInsightsIndustryBenchmark(BaseModel):
     )]
 
 
-class EmailInboxInsightsSeedListType(str, Enum):
+class EmailInboxInsightsSeedListType(StrEnum):
     private = "private"
     public = "public"
     exclusive = "exclusive"
 
 
-class EmailInboxInsightsSeedEngagementProfile(str, Enum):
+class EmailInboxInsightsSeedEngagementProfile(StrEnum):
     all = "all"
     engaging = "engaging"
     non_engaging = "non_engaging"
@@ -20028,14 +20424,14 @@ class AutomaticSeedingRotate(BaseModel):
     )]
 
 
-class AutomaticSeedingSourceKind(str, Enum):
+class AutomaticSeedingSourceKind(StrEnum):
     api = "api"
     smtp = "smtp"
     scheduled = "scheduled"
     broadcast = "broadcast"
 
 
-class AutomaticSeedingRunState(str, Enum):
+class AutomaticSeedingRunState(StrEnum):
     pending = "pending"
     registering = "registering"
     registration_uncertain = "registration_uncertain"
@@ -20050,7 +20446,7 @@ class AutomaticSeedingRunID(RootModel[str]):
     root: str
 
 
-class AutomaticSeedingEmailSourceKind(str, Enum):
+class AutomaticSeedingEmailSourceKind(StrEnum):
     api = "api"
     smtp = "smtp"
     scheduled = "scheduled"
@@ -20125,7 +20521,7 @@ class AutomaticSeedingProgress(BaseModel):
     )]
 
 
-class AutomaticSeedingReason(str, Enum):
+class AutomaticSeedingReason(StrEnum):
     registration_rejected = "registration_rejected"
     allowance_exhausted = "allowance_exhausted"
     selection_unavailable = "selection_unavailable"
@@ -20269,7 +20665,7 @@ class AutomaticSeedingRunList(BaseModel):
     )] = None
 
 
-class AutomaticSeedingSourceState(str, Enum):
+class AutomaticSeedingSourceState(StrEnum):
     scheduled = "scheduled"
     capturing = "capturing"
     captured = "captured"
@@ -20808,7 +21204,7 @@ class EmailInboxInsightsDomainUpdate(BaseModel):
     )]
 
 
-class EmailInboxInsightsDomainMonitoringOutcome(str, Enum):
+class EmailInboxInsightsDomainMonitoringOutcome(StrEnum):
     enabled = "enabled"
     already_on = "already_on"
     choice_required = "choice_required"
@@ -20864,7 +21260,7 @@ class EmailStatsResponse(BaseModel):
     )]
 
 
-class EmailStatsQueryMetric(str, Enum):
+class EmailStatsQueryMetric(StrEnum):
     sends_accepted = "sends_accepted"
     accepted = "accepted"
     processed = "processed"
@@ -20906,7 +21302,7 @@ class EmailStatsQueryMetric(str, Enum):
     total_p99_ms = "total_p99_ms"
 
 
-class EmailStatsQueryDimension(str, Enum):
+class EmailStatsQueryDimension(StrEnum):
     brand_id = "brand_id"
     sending_domain = "sending_domain"
     category = "category"
@@ -20928,7 +21324,7 @@ class EmailStatsQueryDimension(str, Enum):
     feedback_type = "feedback_type"
 
 
-class EmailStatsQueryGrain(str, Enum):
+class EmailStatsQueryGrain(StrEnum):
     quarter_hour = "quarter_hour"
     hour = "hour"
     half_day = "half_day"
@@ -21724,7 +22120,7 @@ class EmailStatsByTemplateResponse(BaseModel):
     )]
 
 
-class EmailEngagementSortMetric(str, Enum):
+class EmailEngagementSortMetric(StrEnum):
     opens = "opens"
     opens_non_prefetched = "opens_non_prefetched"
     unique_opens = "unique_opens"
@@ -21964,7 +22360,7 @@ class EmailStatsByBrandResponse(BaseModel):
     )]
 
 
-class EmailHealthSignalThresholdsDirection(str, Enum):
+class EmailHealthSignalThresholdsDirection(StrEnum):
     above = "above"
     below = "below"
 
@@ -21991,14 +22387,14 @@ class EmailHealthSignalThresholds(BaseModel):
     )]
 
 
-class EmailHealthSignalMetric(str, Enum):
+class EmailHealthSignalMetric(StrEnum):
     delivery_rate = "delivery_rate"
     open_rate = "open_rate"
     bounce_rate = "bounce_rate"
     complaint_rate = "complaint_rate"
 
 
-class EmailHealthSignalStatus(str, Enum):
+class EmailHealthSignalStatus(StrEnum):
     strong = "strong"
     healthy = "healthy"
     watching = "watching"
@@ -22035,7 +22431,7 @@ class EmailHealthSignal(BaseModel):
     )] = None
 
 
-class EmailHealthStatus(str, Enum):
+class EmailHealthStatus(StrEnum):
     healthy = "healthy"
     watching = "watching"
     throttled = "throttled"
@@ -22071,7 +22467,7 @@ class DomainSettings(BaseModel):
     )] = None
 
 
-class DomainDKIMMode(str, Enum):
+class DomainDKIMMode(StrEnum):
     txt = "txt"
     delegated = "delegated"
 
@@ -22094,7 +22490,7 @@ class DomainDKIM(BaseModel):
     )]
 
 
-class DomainCapabilityPendingStatus(str, Enum):
+class DomainCapabilityPendingStatus(StrEnum):
     pending = "pending"
     failed = "failed"
     temporary_failure = "temporary_failure"
@@ -22115,7 +22511,7 @@ class DomainCapabilityPending(BaseModel):
     )]
 
 
-class DomainCapabilityStatus(str, Enum):
+class DomainCapabilityStatus(StrEnum):
     pending = "pending"
     verified = "verified"
     warning = "warning"
@@ -22154,7 +22550,7 @@ class DomainCapabilities(BaseModel):
     )] = None
 
 
-class DomainReceivingState(str, Enum):
+class DomainReceivingState(StrEnum):
     enabled = "enabled"
     disabling = "disabling"
     disable_failed = "disable_failed"
@@ -22172,13 +22568,13 @@ class DomainReceiving(BaseModel):
     )]
 
 
-class DNSRecordType(str, Enum):
+class DNSRecordType(StrEnum):
     TXT = "TXT"
     CNAME = "CNAME"
     MX = "MX"
 
 
-class DNSRecordPurpose(str, Enum):
+class DNSRecordPurpose(StrEnum):
     dkim = "dkim"
     return_path = "return_path"
     tracking = "tracking"
@@ -22186,13 +22582,13 @@ class DNSRecordPurpose(str, Enum):
     dmarc = "dmarc"
 
 
-class DNSRecordState(str, Enum):
+class DNSRecordState(StrEnum):
     active = "active"
     pending = "pending"
     deprecated = "deprecated"
 
 
-class DNSRecordStatus(str, Enum):
+class DNSRecordStatus(StrEnum):
     pending = "pending"
     verified = "verified"
     warning = "warning"
@@ -22240,7 +22636,7 @@ class DNSRecord(BaseModel):
     )] = None
 
 
-class DomainVendor(str, Enum):
+class DomainVendor(StrEnum):
     other = "other"
     cloudflare = "cloudflare"
     route53 = "route53"
@@ -22252,7 +22648,7 @@ class DomainVendor(str, Enum):
     squarespace = "squarespace"
 
 
-class DomainStatus(str, Enum):
+class DomainStatus(StrEnum):
     pending = "pending"
     verified = "verified"
     failed = "failed"
@@ -22370,7 +22766,7 @@ class DomainTrackingConfig(BaseModel):
     )]
 
 
-class DomainDKIMConfigMode(str, Enum):
+class DomainDKIMConfigMode(StrEnum):
     txt = "txt"
     delegated = "delegated"
 
@@ -22448,14 +22844,14 @@ class DomainUpdate(BaseModel):
     )] = None
 
 
-class SuppressionReasonFilter(str, Enum):
+class SuppressionReasonFilter(StrEnum):
     hard_bounce = "hard_bounce"
     complaint = "complaint"
     unsubscribe = "unsubscribe"
     manual = "manual"
 
 
-class SuppressionScopeTypeFilter(str, Enum):
+class SuppressionScopeTypeFilter(StrEnum):
     workspace = "workspace"
     category = "category"
     audience = "audience"
@@ -22468,7 +22864,7 @@ class SuppressionID(RootModel[str]):
     root: str
 
 
-class SuppressionScopeType(str, Enum):
+class SuppressionScopeType(StrEnum):
     workspace = "workspace"
     category = "category"
     audience = "audience"
@@ -22489,14 +22885,14 @@ class SuppressionScope(BaseModel):
     )]
 
 
-class SuppressionReason(str, Enum):
+class SuppressionReason(StrEnum):
     hard_bounce = "hard_bounce"
     complaint = "complaint"
     manual = "manual"
     unsubscribe = "unsubscribe"
 
 
-class SuppressionOrigin(str, Enum):
+class SuppressionOrigin(StrEnum):
     bounce_event = "bounce_event"
     complaint_event = "complaint_event"
     api_key = "api_key"
@@ -22505,7 +22901,7 @@ class SuppressionOrigin(str, Enum):
     unsubscribe_link = "unsubscribe_link"
 
 
-class SuppressionAppliesTo(str, Enum):
+class SuppressionAppliesTo(StrEnum):
     all = "all"
     non_transactional = "non_transactional"
     category = "category"
@@ -22634,7 +23030,7 @@ class CompetitiveWatchlistBrandID(RootModel[str]):
     root: str
 
 
-class EmailCompetitivePanelStatus(str, Enum):
+class EmailCompetitivePanelStatus(StrEnum):
     ok = "ok"
     not_in_panel = "not_in_panel"
     no_data = "no_data"
@@ -22665,7 +23061,7 @@ class EmailCompetitiveCampaignSummary(BaseModel):
     )]
 
 
-class EmailCompetitiveFieldSource(str, Enum):
+class EmailCompetitiveFieldSource(StrEnum):
     measured = "measured"
     panel = "panel"
     none = "none"
@@ -22777,7 +23173,7 @@ class EmailCompetitiveWatchlist(BaseModel):
     )]
 
 
-class EmailCompetitiveCampaignSignal(str, Enum):
+class EmailCompetitiveCampaignSignal(StrEnum):
     biggest_send = "biggest_send"
     read_rate_standout = "read_rate_standout"
     landing_in_spam = "landing_in_spam"
@@ -23037,7 +23433,7 @@ class EmailCompetitiveCampaignFeed(BaseModel):
     )]
 
 
-class EmailCompetitiveWeekday(str, Enum):
+class EmailCompetitiveWeekday(StrEnum):
     monday = "monday"
     tuesday = "tuesday"
     wednesday = "wednesday"
@@ -23204,7 +23600,7 @@ class EmailCompetitiveVolumeSeries(BaseModel):
     )]
 
 
-class EmailBlockSortField(str, Enum):
+class EmailBlockSortField(StrEnum):
     created_at = "created_at"
     name = "name"
 
@@ -23421,7 +23817,7 @@ class EmailBlockSubmissionID(RootModel[str]):
     root: str
 
 
-class EmailBlockSubmissionStatus(str, Enum):
+class EmailBlockSubmissionStatus(StrEnum):
     published = "published"
 
 
@@ -23497,7 +23893,7 @@ class EmailBlockSubmission(BaseModel):
     created_at: Annotated[str, Field(examples=["2026-05-25T16:42:01Z"], min_length=1)]
 
 
-class EmailAuthoringMode(str, Enum):
+class EmailAuthoringMode(StrEnum):
     visual = "visual"
     html = "html"
 
@@ -23691,16 +24087,16 @@ class EmailBlockRevision(BaseModel):
     )]
 
 
-class EmailTemplateCategory(str, Enum):
+class EmailTemplateCategory(StrEnum):
     transactional = "transactional"
     marketing = "marketing"
 
 
-class EmailTemplateSource(str, Enum):
+class EmailTemplateSource(StrEnum):
     html = "html"
 
 
-class EmailTemplateThemeFilter(str, Enum):
+class EmailTemplateThemeFilter(StrEnum):
     arcane = "arcane"
     barebone = "barebone"
     matte = "matte"
@@ -23708,7 +24104,7 @@ class EmailTemplateThemeFilter(str, Enum):
     studio = "studio"
 
 
-class EmailTemplateTheme(str, Enum):
+class EmailTemplateTheme(StrEnum):
     arcane = "arcane"
     barebone = "barebone"
     matte = "matte"
@@ -24134,7 +24530,7 @@ class EmailTemplateDuplicate(BaseModel):
     )] = None
 
 
-class EmailTemplateParameterType(str, Enum):
+class EmailTemplateParameterType(StrEnum):
     text = "text"
     code = "code"
     ttl = "ttl"
@@ -24146,16 +24542,16 @@ class EmailTemplateParameterType(str, Enum):
     currency = "currency"
 
 
-class EmailTemplateParameterValueDomain(str, Enum):
+class EmailTemplateParameterValueDomain(StrEnum):
     scalar = "scalar"
 
 
-class EmailTemplateUseKind(str, Enum):
+class EmailTemplateUseKind(StrEnum):
     value = "value"
     iterable = "iterable"
 
 
-class EmailTemplateUseSite(str, Enum):
+class EmailTemplateUseSite(StrEnum):
     subject = "subject"
     html = "html"
     text = "text"
@@ -24206,7 +24602,7 @@ class EmailTemplateParameter(BaseModel):
     )]
 
 
-class EmailTemplateVariableSource(str, Enum):
+class EmailTemplateVariableSource(StrEnum):
     contact = "contact"
     bird = "bird"
 
@@ -24304,13 +24700,13 @@ class EmailTemplatePreviewRequest(BaseModel):
     )] = None
 
 
-class EmailCompatibilityReportSeverity(str, Enum):
+class EmailCompatibilityReportSeverity(StrEnum):
     problem = "problem"
     warning = "warning"
     none = "none"
 
 
-class EmailCompatibilityRuleID(str, Enum):
+class EmailCompatibilityRuleID(StrEnum):
     html_script = "html_script"
     html_event_handlers = "html_event_handlers"
     html_embedded_content = "html_embedded_content"
@@ -24329,12 +24725,12 @@ class EmailCompatibilityRuleID(str, Enum):
     html_web_page_markup = "html_web_page_markup"
 
 
-class EmailCompatibilitySeverity(str, Enum):
+class EmailCompatibilitySeverity(StrEnum):
     problem = "problem"
     warning = "warning"
 
 
-class EmailClientFamily(str, Enum):
+class EmailClientFamily(StrEnum):
     gmail = "gmail"
     outlook = "outlook"
     yahoo = "yahoo"
@@ -24355,7 +24751,7 @@ class EmailClientFamily(str, Enum):
     wp_pl = "wp_pl"
 
 
-class EmailClientPlatform(str, Enum):
+class EmailClientPlatform(StrEnum):
     desktop_webmail = "desktop_webmail"
     mobile_webmail = "mobile_webmail"
     ios = "ios"
@@ -24471,7 +24867,7 @@ class EmailTemplatePreview(BaseModel):
     )]
 
 
-class EmailTemplateVersionStatus(str, Enum):
+class EmailTemplateVersionStatus(StrEnum):
     draft = "draft"
     published = "published"
     archived = "archived"
@@ -24936,19 +25332,19 @@ class MailboxOwner(BaseModel):
     )]
 
 
-class MailboxReceivePolicy(str, Enum):
+class MailboxReceivePolicy(StrEnum):
     open = "open"
     replies_only = "replies_only"
     allowlist = "allowlist"
     drop = "drop"
 
 
-class MailboxState(str, Enum):
+class MailboxState(StrEnum):
     active = "active"
     suspended = "suspended"
 
 
-class MailboxRetentionTier(str, Enum):
+class MailboxRetentionTier(StrEnum):
     _30d = "30d"
     _90d = "90d"
     _1y = "1y"
@@ -25060,14 +25456,14 @@ class MailboxList(BaseModel):
     )]
 
 
-class MailboxCreateReceivePolicy(str, Enum):
+class MailboxCreateReceivePolicy(StrEnum):
     open = "open"
     replies_only = "replies_only"
     allowlist = "allowlist"
     drop = "drop"
 
 
-class MailboxCreateRetentionTier(str, Enum):
+class MailboxCreateRetentionTier(StrEnum):
     _30d = "30d"
     _90d = "90d"
     _1y = "1y"
@@ -25127,14 +25523,14 @@ class MailboxIdentifier(RootModel[str]):
     root: str
 
 
-class MailboxUpdateReceivePolicy(str, Enum):
+class MailboxUpdateReceivePolicy(StrEnum):
     open = "open"
     replies_only = "replies_only"
     allowlist = "allowlist"
     drop = "drop"
 
 
-class MailboxUpdateRetentionTier(str, Enum):
+class MailboxUpdateRetentionTier(StrEnum):
     _30d = "30d"
     _90d = "90d"
     _1y = "1y"
@@ -25228,12 +25624,12 @@ class ReceiveRuleID(RootModel[str]):
     root: str
 
 
-class ReceiveRuleAction(str, Enum):
+class ReceiveRuleAction(StrEnum):
     allow = "allow"
     block = "block"
 
 
-class ReceiveRuleEntryType(str, Enum):
+class ReceiveRuleEntryType(StrEnum):
     address = "address"
     domain = "domain"
 
@@ -25291,7 +25687,7 @@ class ReceiveRuleList(BaseModel):
     )]
 
 
-class ReceiveRuleCreateAction(str, Enum):
+class ReceiveRuleCreateAction(StrEnum):
     allow = "allow"
     block = "block"
 
@@ -25317,7 +25713,7 @@ class ReceiveRuleCreate(BaseModel):
     )] = None
 
 
-class EmailThreadFolder(str, Enum):
+class EmailThreadFolder(StrEnum):
     inbox = "inbox"
     archive = "archive"
     spam = "spam"
@@ -25326,7 +25722,7 @@ class EmailThreadFolder(str, Enum):
     trash = "trash"
 
 
-class EmailThreadReadState(str, Enum):
+class EmailThreadReadState(StrEnum):
     read = "read"
     unread = "unread"
 
@@ -25364,7 +25760,7 @@ class EmailThreadHighlights(BaseModel):
     )] = None
 
 
-class EmailThreadLastDirection(str, Enum):
+class EmailThreadLastDirection(StrEnum):
     inbound = "inbound"
     outbound = "outbound"
 
@@ -25468,7 +25864,7 @@ class EmailThreadList(BaseModel):
     )]
 
 
-class EmailThreadWritableFolder(str, Enum):
+class EmailThreadWritableFolder(StrEnum):
     inbox = "inbox"
     archive = "archive"
     spam = "spam"
@@ -25521,7 +25917,7 @@ class MailboxScheduledMessageID(RootModel[str]):
     root: str
 
 
-class EmailThreadMessageRecipientStatus(str, Enum):
+class EmailThreadMessageRecipientStatus(StrEnum):
     delivered = "delivered"
     failed = "failed"
 
@@ -25569,12 +25965,12 @@ class EmailThreadMessageSource(BaseModel):
     )]
 
 
-class EmailThreadMessageDirection(str, Enum):
+class EmailThreadMessageDirection(StrEnum):
     inbound = "inbound"
     outbound = "outbound"
 
 
-class EmailThreadMessageAuthentication(str, Enum):
+class EmailThreadMessageAuthentication(StrEnum):
     pass_ = "pass"
     fail = "fail"
     unknown = "unknown"
@@ -25793,7 +26189,7 @@ class EmailThreadMessageReplyRequest(BaseModel):
     )] = None
 
 
-class EmailMailboxScheduledMessageStatus(str, Enum):
+class EmailMailboxScheduledMessageStatus(StrEnum):
     scheduled = "scheduled"
     sending = "sending"
     sent = "sent"
@@ -25936,7 +26332,7 @@ class EmailMailboxComposeRequest(BaseModel):
     )] = None
 
 
-class WebhookSortField(str, Enum):
+class WebhookSortField(StrEnum):
     created_at = "created_at"
     url = "url"
 
@@ -26012,18 +26408,19 @@ class WebhookDestination(RootModel[WebhookRawDestination | WebhookConnectorDesti
     root: WebhookRawDestination | WebhookConnectorDestination
 
 
-class WebhookEndpointStatus(str, Enum):
+class WebhookEndpointStatus(StrEnum):
     active = "active"
     degraded = "degraded"
     paused = "paused"
 
 
-class WebhookEventType(str, Enum):
+class WebhookEventType(StrEnum):
     amb_accepted = "amb.accepted"
     amb_authentication_updated = "amb.authentication.updated"
     amb_conversation_closed = "amb.conversation_closed"
     amb_conversation_reopened = "amb.conversation_reopened"
     amb_conversation_started = "amb.conversation_started"
+    amb_payment_updated = "amb.payment.updated"
     amb_received = "amb.received"
     amb_rejected = "amb.rejected"
     amb_send_failed = "amb.send_failed"
@@ -26268,7 +26665,7 @@ class WebhookEndpointCreated(BaseModel):
     )]
 
 
-class WebhookDestinationType(str, Enum):
+class WebhookDestinationType(StrEnum):
     webhook = "webhook"
     connector = "connector"
 
@@ -26318,7 +26715,7 @@ class WebhookDestinationUpdate(BaseModel):
     )] = None
 
 
-class WebhookEndpointUpdateStatus(str, Enum):
+class WebhookEndpointUpdateStatus(StrEnum):
     active = "active"
     paused = "paused"
 
@@ -26373,7 +26770,7 @@ class WebhookTestRequest(BaseModel):
     )] = None
 
 
-class WebhookTestKind(str, Enum):
+class WebhookTestKind(StrEnum):
     delivery = "delivery"
     probe = "probe"
 
@@ -26529,6 +26926,20 @@ class EventAMBConversationStarted(BaseModel):
     data: Annotated[EventAMBConversationData, Field(
         description="Conversation identity and routing context when a lifecycle event occurred.",
     )]
+
+
+class EventAMBPaymentUpdated(BaseModel):
+    "An Apple Messages for Business payment changed durable state. Consumers deduplicate by payment id and version and ignore older versions."
+    model_config = ConfigDict(extra="allow")
+    type: Annotated[Literal["amb.payment.updated"], Field(
+        description="Always `amb.payment.updated` for this event.",
+    )]
+    timestamp: Annotated[str, Field(
+        description="When Bird committed this payment version.",
+        examples=["2026-12-04T10:15:00Z"],
+        min_length=1,
+    )]
+    data: AMBPayment
 
 
 class EventAMBReceived(BaseModel):
@@ -26798,7 +27209,7 @@ class EventEmailAccepted(BaseModel):
     )]
 
 
-class EmailBounceType(str, Enum):
+class EmailBounceType(StrEnum):
     hard = "hard"
     soft = "soft"
     undetermined = "undetermined"
@@ -27581,7 +27992,7 @@ class EventEmailProcessed(BaseModel):
     )]
 
 
-class EventEmailReceivedDataAuthentication(str, Enum):
+class EventEmailReceivedDataAuthentication(StrEnum):
     pass_ = "pass"
     fail = "fail"
     unknown = "unknown"
@@ -27656,7 +28067,7 @@ class EventEmailReceived(BaseModel):
     )]
 
 
-class EmailRejectionReason(str, Enum):
+class EmailRejectionReason(StrEnum):
     recipient_suppressed = "recipient_suppressed"
     transmission_failed = "transmission_failed"
     generation_failure = "generation_failure"
@@ -27950,7 +28361,7 @@ class EventEmailMailboxMessageFailed(BaseModel):
     )]
 
 
-class EventEmailMailboxMessageReceivedDataAuthentication(str, Enum):
+class EventEmailMailboxMessageReceivedDataAuthentication(StrEnum):
     pass_ = "pass"
     fail = "fail"
     unknown = "unknown"
@@ -28106,7 +28517,7 @@ class EventEmailMailboxSuspended(BaseModel):
     )]
 
 
-class EventEmailMailboxThreadCreatedDataInitiatedBy(str, Enum):
+class EventEmailMailboxThreadCreatedDataInitiatedBy(StrEnum):
     inbound = "inbound"
     outbound = "outbound"
 
@@ -28153,7 +28564,7 @@ class EventEmailMailboxThreadCreated(BaseModel):
     )]
 
 
-class EventEmailSuppressionCreatedDataReason(str, Enum):
+class EventEmailSuppressionCreatedDataReason(StrEnum):
     hard_bounce = "hard_bounce"
     complaint = "complaint"
     unsubscribe = "unsubscribe"
@@ -28207,7 +28618,7 @@ class EsimID(RootModel[str]):
     root: str
 
 
-class EsimDeliveryChannel(str, Enum):
+class EsimDeliveryChannel(StrEnum):
     email = "email"
     sms = "sms"
 
@@ -28232,7 +28643,7 @@ class EsimRecurringSubscriptionID(RootModel[str]):
     root: str
 
 
-class EsimRecurringStopReason(str, Enum):
+class EsimRecurringStopReason(StrEnum):
     canceled = "canceled"
     funding_unavailable = "funding_unavailable"
     price_changed = "price_changed"
@@ -29605,7 +30016,7 @@ class EventVerifyAttemptUndelivered(BaseModel):
     )]
 
 
-class EventVerifyVerificationCreatedDataStatus(str, Enum):
+class EventVerifyVerificationCreatedDataStatus(StrEnum):
     pending = "pending"
 
 
@@ -29661,7 +30072,7 @@ class EventVerifyVerificationCreated(BaseModel):
     )]
 
 
-class EventVerifyVerificationFailedDataStatus(str, Enum):
+class EventVerifyVerificationFailedDataStatus(StrEnum):
     failed = "failed"
 
 
@@ -29722,7 +30133,7 @@ class EventVerifyVerificationFailed(BaseModel):
     )]
 
 
-class EventVerifyVerificationVerifiedDataStatus(str, Enum):
+class EventVerifyVerificationVerifiedDataStatus(StrEnum):
     verified = "verified"
 
 
@@ -30021,7 +30432,7 @@ class EventVoiceCallTranscriptCompleted(BaseModel):
     )]
 
 
-class EventWhatsAppBaseDirection(str, Enum):
+class EventWhatsAppBaseDirection(StrEnum):
     outbound = "outbound"
     inbound = "inbound"
 
@@ -30710,19 +31121,19 @@ class EventWhatsAppSuppressionCreated(BaseModel):
     )]
 
 
-class WebhookTestClientCertificate(str, Enum):
+class WebhookTestClientCertificate(StrEnum):
     presented = "presented"
     not_requested = "not_requested"
     rejected = "rejected"
 
 
-class WebhookTestResponseStatus(str, Enum):
+class WebhookTestResponseStatus(StrEnum):
     delivered = "delivered"
     failed = "failed"
 
 
-class WebhookEvent(RootModel[EventAMBAccepted | EventAMBAuthenticationUpdated | EventAMBConversationClosed | EventAMBConversationReopened | EventAMBConversationStarted | EventAMBReceived | EventAMBRejected | EventAMBSendFailed | EventAMBSent | EventAMBSuppressionCreated | EventDomainFailed | EventDomainVerified | EventEmailAccepted | EventEmailBounced | EventEmailCanceled | EventEmailClicked | EventEmailComplained | EventEmailDeferred | EventEmailDelivered | EventEmailListUnsubscribed | EventEmailOpened | EventEmailOutOfBandBounce | EventEmailProcessed | EventEmailReceived | EventEmailRejected | EventEmailScheduled | EventEmailUnsubscribed | EventEmailMailboxMessageDelivered | EventEmailMailboxMessageFailed | EventEmailMailboxMessageReceived | EventEmailMailboxMessageSent | EventEmailMailboxSuspended | EventEmailMailboxThreadCreated | EventEmailSuppressionCreated | EventPreferenceDeleted | EventPreferenceGranted | EventPreferenceRevoked | EventSMSAccepted | EventSMSDelivered | EventSMSExpired | EventSMSFailed | EventSMSReceived | EventSMSRejected | EventSMSSent | EventSMSUndelivered | EventSMSSuppressionCreated | EventVerifyAttemptDelivered | EventVerifyAttemptSent | EventVerifyAttemptUndelivered | EventVerifyVerificationCreated | EventVerifyVerificationFailed | EventVerifyVerificationVerified | EventVoiceCallAnswered | EventVoiceCallEnded | EventVoiceCallInitiated | EventVoiceCallTranscriptCompleted | EventWhatsAppAccepted | EventWhatsAppDelivered | EventWhatsAppFailed | EventWhatsAppGroupJoinRequestCreated | EventWhatsAppGroupJoinRequestRevoked | EventWhatsAppReacted | EventWhatsAppRead | EventWhatsAppReceived | EventWhatsAppRejected | EventWhatsAppSent | EventWhatsAppSuppressionCreated]):
-    root: EventAMBAccepted | EventAMBAuthenticationUpdated | EventAMBConversationClosed | EventAMBConversationReopened | EventAMBConversationStarted | EventAMBReceived | EventAMBRejected | EventAMBSendFailed | EventAMBSent | EventAMBSuppressionCreated | EventDomainFailed | EventDomainVerified | EventEmailAccepted | EventEmailBounced | EventEmailCanceled | EventEmailClicked | EventEmailComplained | EventEmailDeferred | EventEmailDelivered | EventEmailListUnsubscribed | EventEmailOpened | EventEmailOutOfBandBounce | EventEmailProcessed | EventEmailReceived | EventEmailRejected | EventEmailScheduled | EventEmailUnsubscribed | EventEmailMailboxMessageDelivered | EventEmailMailboxMessageFailed | EventEmailMailboxMessageReceived | EventEmailMailboxMessageSent | EventEmailMailboxSuspended | EventEmailMailboxThreadCreated | EventEmailSuppressionCreated | EventPreferenceDeleted | EventPreferenceGranted | EventPreferenceRevoked | EventSMSAccepted | EventSMSDelivered | EventSMSExpired | EventSMSFailed | EventSMSReceived | EventSMSRejected | EventSMSSent | EventSMSUndelivered | EventSMSSuppressionCreated | EventVerifyAttemptDelivered | EventVerifyAttemptSent | EventVerifyAttemptUndelivered | EventVerifyVerificationCreated | EventVerifyVerificationFailed | EventVerifyVerificationVerified | EventVoiceCallAnswered | EventVoiceCallEnded | EventVoiceCallInitiated | EventVoiceCallTranscriptCompleted | EventWhatsAppAccepted | EventWhatsAppDelivered | EventWhatsAppFailed | EventWhatsAppGroupJoinRequestCreated | EventWhatsAppGroupJoinRequestRevoked | EventWhatsAppReacted | EventWhatsAppRead | EventWhatsAppReceived | EventWhatsAppRejected | EventWhatsAppSent | EventWhatsAppSuppressionCreated
+class WebhookEvent(RootModel[EventAMBAccepted | EventAMBAuthenticationUpdated | EventAMBConversationClosed | EventAMBConversationReopened | EventAMBConversationStarted | EventAMBPaymentUpdated | EventAMBReceived | EventAMBRejected | EventAMBSendFailed | EventAMBSent | EventAMBSuppressionCreated | EventDomainFailed | EventDomainVerified | EventEmailAccepted | EventEmailBounced | EventEmailCanceled | EventEmailClicked | EventEmailComplained | EventEmailDeferred | EventEmailDelivered | EventEmailListUnsubscribed | EventEmailOpened | EventEmailOutOfBandBounce | EventEmailProcessed | EventEmailReceived | EventEmailRejected | EventEmailScheduled | EventEmailUnsubscribed | EventEmailMailboxMessageDelivered | EventEmailMailboxMessageFailed | EventEmailMailboxMessageReceived | EventEmailMailboxMessageSent | EventEmailMailboxSuspended | EventEmailMailboxThreadCreated | EventEmailSuppressionCreated | EventPreferenceDeleted | EventPreferenceGranted | EventPreferenceRevoked | EventSMSAccepted | EventSMSDelivered | EventSMSExpired | EventSMSFailed | EventSMSReceived | EventSMSRejected | EventSMSSent | EventSMSUndelivered | EventSMSSuppressionCreated | EventVerifyAttemptDelivered | EventVerifyAttemptSent | EventVerifyAttemptUndelivered | EventVerifyVerificationCreated | EventVerifyVerificationFailed | EventVerifyVerificationVerified | EventVoiceCallAnswered | EventVoiceCallEnded | EventVoiceCallInitiated | EventVoiceCallTranscriptCompleted | EventWhatsAppAccepted | EventWhatsAppDelivered | EventWhatsAppFailed | EventWhatsAppGroupJoinRequestCreated | EventWhatsAppGroupJoinRequestRevoked | EventWhatsAppReacted | EventWhatsAppRead | EventWhatsAppReceived | EventWhatsAppRejected | EventWhatsAppSent | EventWhatsAppSuppressionCreated]):
+    root: EventAMBAccepted | EventAMBAuthenticationUpdated | EventAMBConversationClosed | EventAMBConversationReopened | EventAMBConversationStarted | EventAMBPaymentUpdated | EventAMBReceived | EventAMBRejected | EventAMBSendFailed | EventAMBSent | EventAMBSuppressionCreated | EventDomainFailed | EventDomainVerified | EventEmailAccepted | EventEmailBounced | EventEmailCanceled | EventEmailClicked | EventEmailComplained | EventEmailDeferred | EventEmailDelivered | EventEmailListUnsubscribed | EventEmailOpened | EventEmailOutOfBandBounce | EventEmailProcessed | EventEmailReceived | EventEmailRejected | EventEmailScheduled | EventEmailUnsubscribed | EventEmailMailboxMessageDelivered | EventEmailMailboxMessageFailed | EventEmailMailboxMessageReceived | EventEmailMailboxMessageSent | EventEmailMailboxSuspended | EventEmailMailboxThreadCreated | EventEmailSuppressionCreated | EventPreferenceDeleted | EventPreferenceGranted | EventPreferenceRevoked | EventSMSAccepted | EventSMSDelivered | EventSMSExpired | EventSMSFailed | EventSMSReceived | EventSMSRejected | EventSMSSent | EventSMSUndelivered | EventSMSSuppressionCreated | EventVerifyAttemptDelivered | EventVerifyAttemptSent | EventVerifyAttemptUndelivered | EventVerifyVerificationCreated | EventVerifyVerificationFailed | EventVerifyVerificationVerified | EventVoiceCallAnswered | EventVoiceCallEnded | EventVoiceCallInitiated | EventVoiceCallTranscriptCompleted | EventWhatsAppAccepted | EventWhatsAppDelivered | EventWhatsAppFailed | EventWhatsAppGroupJoinRequestCreated | EventWhatsAppGroupJoinRequestRevoked | EventWhatsAppReacted | EventWhatsAppRead | EventWhatsAppReceived | EventWhatsAppRejected | EventWhatsAppSent | EventWhatsAppSuppressionCreated
 
 
 class WebhookTestResponse(BaseModel):
@@ -30791,7 +31202,7 @@ class WebhookEventID(RootModel[str]):
     root: str
 
 
-class WebhookAttemptStatus(str, Enum):
+class WebhookAttemptStatus(StrEnum):
     delivered = "delivered"
     pending = "pending"
     failed = "failed"
@@ -30867,7 +31278,7 @@ class WebhookAttemptList(BaseModel):
     )]
 
 
-class VoicePartyEndpointType(str, Enum):
+class VoicePartyEndpointType(StrEnum):
     pstn = "pstn"
     sip = "sip"
     voicemail = "voicemail"
@@ -30885,7 +31296,7 @@ class VoicePartySIPEndpoint(BaseModel):
     )]
 
 
-class VoiceInboundForwardAs(str, Enum):
+class VoiceInboundForwardAs(StrEnum):
     dialed_number = "dialed_number"
     calling_number = "calling_number"
 
@@ -30967,12 +31378,12 @@ class VoiceCallMediaID(RootModel[str]):
     root: str
 
 
-class VoiceLegTranscriptState(str, Enum):
+class VoiceLegTranscriptState(StrEnum):
     available = "available"
     failed = "failed"
 
 
-class VoiceLegChannel(str, Enum):
+class VoiceLegChannel(StrEnum):
     rx = "rx"
     tx = "tx"
 
@@ -31027,7 +31438,7 @@ class VoiceSessionCredential(BaseModel):
     )] = None
 
 
-class VoiceActorType(str, Enum):
+class VoiceActorType(StrEnum):
     user = "user"
     api_key = "api_key"
     oauth_token = "oauth_token"
@@ -31055,7 +31466,7 @@ class VoiceActor(BaseModel):
     )] = None
 
 
-class VoiceLegRejectionReason(str, Enum):
+class VoiceLegRejectionReason(StrEnum):
     source_not_allowed = "source_not_allowed"
     caller_id_not_verified = "caller_id_not_verified"
     routing_not_configured = "routing_not_configured"
@@ -31077,7 +31488,7 @@ class VoiceLegRejectionReason(str, Enum):
     emergency_carrier_unavailable = "emergency_carrier_unavailable"
 
 
-class VoiceLegNoRouteCause(str, Enum):
+class VoiceLegNoRouteCause(StrEnum):
     inbound_rule_condition_failed = "inbound_rule_condition_failed"
 
 
@@ -31213,7 +31624,7 @@ class VoiceMediaQuality(BaseModel):
     )]
 
 
-class VoiceLegMediaEncryption(str, Enum):
+class VoiceLegMediaEncryption(StrEnum):
     none = "none"
     sdes = "sdes"
     dtls = "dtls"
@@ -31388,7 +31799,7 @@ class BillingProductSlug(RootModel[str]):
     root: str
 
 
-class BillingInterval(str, Enum):
+class BillingInterval(StrEnum):
     day = "day"
     month = "month"
     year = "year"
@@ -31412,7 +31823,7 @@ class BillingPriceIncrement(RootModel[str]):
     root: str
 
 
-class NumberType(str, Enum):
+class NumberType(StrEnum):
     mobile = "mobile"
     local = "local"
     national = "national"
@@ -31422,13 +31833,13 @@ class NumberType(str, Enum):
     uifn = "uifn"
 
 
-class NumberCapability(str, Enum):
+class NumberCapability(StrEnum):
     sms = "sms"
     mms = "mms"
     voice = "voice"
 
 
-class NumberOwnershipStatus(str, Enum):
+class NumberOwnershipStatus(StrEnum):
     needs_input = "needs_input"
     under_review = "under_review"
     approval_pending = "approval_pending"
@@ -31489,12 +31900,12 @@ class NumberPricing(BaseModel):
     )]
 
 
-class NumberKind(str, Enum):
+class NumberKind(StrEnum):
     dedicated = "dedicated"
     shared = "shared"
 
 
-class NumberStatus(str, Enum):
+class NumberStatus(StrEnum):
     active = "active"
     pending_ownership_registration = "pending_ownership_registration"
     released = "released"
@@ -31596,7 +32007,7 @@ class AvailableNumberPricing(BaseModel):
     )]
 
 
-class AvailableNumberOwnershipAddressScope(str, Enum):
+class AvailableNumberOwnershipAddressScope(StrEnum):
     anywhere = "anywhere"
     country = "country"
     number_area = "number_area"
@@ -31659,7 +32070,7 @@ class AvailableNumberList(BaseModel):
     )]
 
 
-class NumbersOrderStatus(str, Enum):
+class NumbersOrderStatus(StrEnum):
     charging = "charging"
     ordering = "ordering"
     pending = "pending"
@@ -31773,7 +32184,7 @@ class NumberBulkCancel(BaseModel):
     )]
 
 
-class NumberCancellationOutcome(str, Enum):
+class NumberCancellationOutcome(StrEnum):
     scheduled = "scheduled"
     released = "released"
     failed = "failed"
@@ -31832,12 +32243,16 @@ class AutomationPortKey(RootModel[str]):
     root: str
 
 
-class BillingAMBRateItem(str, Enum):
+class VoiceTrunkGatewayID(RootModel[str]):
+    root: str
+
+
+class BillingAMBRateItem(StrEnum):
     monthly_active_contact = "monthly_active_contact"
     invitation = "invitation"
 
 
-class BillingAMBRateUnit(str, Enum):
+class BillingAMBRateUnit(StrEnum):
     contact = "contact"
     invitation = "invitation"
 
@@ -31899,12 +32314,12 @@ class BillingAMBRateList(BaseModel):
     )]
 
 
-class BillingEmailRateItem(str, Enum):
+class BillingEmailRateItem(StrEnum):
     email = "email"
     dedicated_ip = "dedicated_ip"
 
 
-class BillingEmailRateUnit(str, Enum):
+class BillingEmailRateUnit(StrEnum):
     email = "email"
     ip_address = "ip_address"
 
@@ -31971,12 +32386,12 @@ class BillingLookupEmailRateList(BaseModel):
     )]
 
 
-class BillingRateCountrySortField(str, Enum):
+class BillingRateCountrySortField(StrEnum):
     country_code = "country_code"
     country_name = "country_name"
 
 
-class BillingLookupPhoneNumberRateItem(str, Enum):
+class BillingLookupPhoneNumberRateItem(StrEnum):
     lookup = "lookup"
     classification = "classification"
     porting = "porting"
@@ -31986,7 +32401,7 @@ class BillingLookupPhoneNumberRateItem(str, Enum):
     score = "score"
 
 
-class BillingLookupPhoneNumberRateUnit(str, Enum):
+class BillingLookupPhoneNumberRateUnit(StrEnum):
     lookup = "lookup"
     property = "property"
 
@@ -32170,13 +32585,13 @@ class BillingNumberRateList(BaseModel):
     )]
 
 
-class BillingSMS10DLCRateItem(str, Enum):
+class BillingSMS10DLCRateItem(StrEnum):
     brand_registration = "brand_registration"
     campaign = "campaign"
     campaign_vetting = "campaign_vetting"
 
 
-class BillingSMS10DLCRateUnit(str, Enum):
+class BillingSMS10DLCRateUnit(StrEnum):
     registration = "registration"
     campaign = "campaign"
     submission = "submission"
@@ -32377,7 +32792,7 @@ class BillingSMSSenderRateList(BaseModel):
     )]
 
 
-class BillingVoiceFeature(str, Enum):
+class BillingVoiceFeature(StrEnum):
     call_handling = "call_handling"
     recording = "recording"
     transcription = "transcription"
@@ -32419,7 +32834,7 @@ class BillingVoiceFeatureRateList(BaseModel):
     )]
 
 
-class BillingVoiceCallerLineType(str, Enum):
+class BillingVoiceCallerLineType(StrEnum):
     fixed = "fixed"
     mobile = "mobile"
     payphone = "payphone"
@@ -32470,13 +32885,13 @@ class BillingVoiceInboundRateList(BaseModel):
     )]
 
 
-class BillingVoiceDestinationType(str, Enum):
+class BillingVoiceDestinationType(StrEnum):
     mobile = "mobile"
     fixed = "fixed"
     toll_free = "toll_free"
 
 
-class BillingVoiceCallZone(str, Enum):
+class BillingVoiceCallZone(StrEnum):
     domestic = "domestic"
     eea = "eea"
     international = "international"
@@ -32537,7 +32952,7 @@ class BillingVoiceOutboundRateList(BaseModel):
     )]
 
 
-class BillingWhatsAppRateCategory(str, Enum):
+class BillingWhatsAppRateCategory(StrEnum):
     service = "service"
     authentication = "authentication"
     authentication_international = "authentication_international"
@@ -32678,7 +33093,7 @@ class BillingOperatorNetworkList(BaseModel):
     data: List[BillingOperatorNetwork]
 
 
-class BillingWalletCollectionStatus(str, Enum):
+class BillingWalletCollectionStatus(StrEnum):
     none = "none"
     in_progress = "in_progress"
     exhausted = "exhausted"
@@ -32787,18 +33202,18 @@ class VoiceTrunkIPACL(BaseModel):
     created_at: Annotated[str, Field(min_length=1)]
 
 
-class VoiceSIPDigestAlgorithm(str, Enum):
+class VoiceSIPDigestAlgorithm(StrEnum):
     SHA_256 = "SHA-256"
     MD5 = "MD5"
 
 
-class VoiceTrunkMediaEncryption(str, Enum):
+class VoiceTrunkMediaEncryption(StrEnum):
     off = "off"
     preferred = "preferred"
     required = "required"
 
 
-class VoiceTrunkMediaSite(str, Enum):
+class VoiceTrunkMediaSite(StrEnum):
     ap1 = "ap1"
     eu1 = "eu1"
     us1 = "us1"
@@ -33048,10 +33463,6 @@ class VoiceTrunkUpdate(BaseModel):
     )] = None
 
 
-class VoiceTrunkGatewayID(RootModel[str]):
-    root: str
-
-
 class VoiceTrunkGateway(BaseModel):
     "One address an inbound call to this trunk is forwarded to, and how that peer wants the call's two numbers spelled. A trunk can have several, and its **All gateways (automatic)** hunt group tries them in priority order until one answers."
     model_config = ConfigDict(extra="allow")
@@ -33159,12 +33570,12 @@ class VoiceTrunkGatewayUpdate(BaseModel):
     )] = None
 
 
-class VoiceNumberProviderType(str, Enum):
+class VoiceNumberProviderType(StrEnum):
     allocation = "allocation"
     verified_number = "verified_number"
 
 
-class VoiceCallRouteType(str, Enum):
+class VoiceCallRouteType(StrEnum):
     reject = "reject"
     trunk = "trunk"
     forward = "forward"
@@ -33185,7 +33596,7 @@ class VoiceNumberProviderAllocation(BaseModel):
     )]
 
 
-class VoiceVerifiedNumberStatus(str, Enum):
+class VoiceVerifiedNumberStatus(StrEnum):
     pending = "pending"
     verified = "verified"
     failed = "failed"
@@ -33664,18 +34075,18 @@ class EsimIdentificationSchema(BaseModel):
     pass
 
 
-class EsimZoneType(str, Enum):
+class EsimZoneType(StrEnum):
     local = "local"
     regional = "regional"
     global_ = "global"
 
 
-class EsimSpeed(str, Enum):
+class EsimSpeed(StrEnum):
     full = "full"
     reduced = "reduced"
 
 
-class EsimOfferStatus(str, Enum):
+class EsimOfferStatus(StrEnum):
     draft = "draft"
     active = "active"
     retired = "retired"
@@ -33706,7 +34117,7 @@ class EsimZone(BaseModel):
     created_at: Annotated[str, Field(min_length=1)]
 
 
-class EsimStatus(str, Enum):
+class EsimStatus(StrEnum):
     provisioning = "provisioning"
     ready = "ready"
     activating = "activating"
@@ -33720,7 +34131,7 @@ class EsimStatus(str, Enum):
     failed = "failed"
 
 
-class EsimMode(str, Enum):
+class EsimMode(StrEnum):
     live = "live"
     test = "test"
 
@@ -33729,7 +34140,7 @@ class EsimSubscriberID(RootModel[str]):
     root: str
 
 
-class EsimServiceCapability(str, Enum):
+class EsimServiceCapability(StrEnum):
     yes = "yes"
     no = "no"
     unknown = "unknown"
@@ -33755,7 +34166,7 @@ class EsimServiceCapabilities(BaseModel):
     )]
 
 
-class EsimInstallationState(str, Enum):
+class EsimInstallationState(StrEnum):
     pending = "pending"
     downloaded = "downloaded"
     installed = "installed"
@@ -33778,7 +34189,7 @@ class EsimInstallation(BaseModel):
     )] = None
 
 
-class EsimPackageStatus(str, Enum):
+class EsimPackageStatus(StrEnum):
     provisioning = "provisioning"
     pending_first_use = "pending_first_use"
     active = "active"
@@ -33896,7 +34307,7 @@ class EsimZoneBalance(BaseModel):
     )]
 
 
-class EsimActionName(str, Enum):
+class EsimActionName(StrEnum):
     suspend = "suspend"
     resume = "resume"
     release = "release"
@@ -33905,7 +34316,7 @@ class EsimActionName(str, Enum):
     assign = "assign"
 
 
-class EsimActionUnavailableReason(str, Enum):
+class EsimActionUnavailableReason(StrEnum):
     permission_denied = "permission_denied"
     network_unsupported = "network_unsupported"
     network_unconfirmed = "network_unconfirmed"
@@ -33936,7 +34347,7 @@ class EsimAvailableAction(BaseModel):
     )] = None
 
 
-class EsimBalanceReporting(str, Enum):
+class EsimBalanceReporting(StrEnum):
     available = "available"
     unavailable = "unavailable"
 
@@ -34048,7 +34459,7 @@ class Esim(BaseModel):
     updated_at: Annotated[str, Field(examples=["2026-05-25T16:42:01Z"], min_length=1)]
 
 
-class EsimOrderStatus(str, Enum):
+class EsimOrderStatus(StrEnum):
     scheduled = "scheduled"
     charging = "charging"
     provisioning = "provisioning"
@@ -34091,7 +34502,7 @@ class EsimOrderFunding(BaseModel):
     )]
 
 
-class EsimOrderFailureCode(str, Enum):
+class EsimOrderFailureCode(StrEnum):
     insufficient_balance = "insufficient_balance"
     carrier_error = "carrier_error"
     capacity_exhausted = "capacity_exhausted"
@@ -34209,7 +34620,7 @@ class VoiceLegList(BaseModel):
     )]
 
 
-class VoiceLegMediaState(str, Enum):
+class VoiceLegMediaState(StrEnum):
     open = "open"
     available = "available"
     failed = "failed"
@@ -34305,7 +34716,7 @@ class VoiceLegRecording(BaseModel):
     )]
 
 
-class VoiceLegTranscriptSource(str, Enum):
+class VoiceLegTranscriptSource(StrEnum):
     whole = "whole"
     aligned = "aligned"
     live = "live"
@@ -34376,7 +34787,7 @@ class VoiceLegRecordings(BaseModel):
     )]
 
 
-class VoiceRecordingDisposition(str, Enum):
+class VoiceRecordingDisposition(StrEnum):
     inline = "inline"
     attachment = "attachment"
 
@@ -34708,7 +35119,7 @@ class VoiceDestinationDailySpendLimit(BaseModel):
     )]
 
 
-class VoiceDestinationStatus(str, Enum):
+class VoiceDestinationStatus(StrEnum):
     available = "available"
     not_supported = "not_supported"
 
@@ -34815,7 +35226,7 @@ class EsimZoneList(BaseModel):
     )] = None
 
 
-class EsimOfferPhoneInclusion(str, Enum):
+class EsimOfferPhoneInclusion(StrEnum):
     always = "always"
     on_request = "on_request"
 
@@ -34858,12 +35269,12 @@ class EsimOfferData(BaseModel):
     )] = None
 
 
-class EsimOfferValidityType(str, Enum):
+class EsimOfferValidityType(StrEnum):
     one_time = "one_time"
     recurring = "recurring"
 
 
-class EsimOfferValidityUnit(str, Enum):
+class EsimOfferValidityUnit(StrEnum):
     day = "day"
     month = "month"
 
@@ -35130,12 +35541,12 @@ class EsimOrderCreate(BaseModel):
     )] = None
 
 
-class EsimRecurrenceDeliveryMode(str, Enum):
+class EsimRecurrenceDeliveryMode(StrEnum):
     exact_period = "exact_period"
     recurring_top_up = "recurring_top_up"
 
 
-class EsimRecurrenceModel(str, Enum):
+class EsimRecurrenceModel(StrEnum):
     calendar_month = "calendar_month"
     fixed_days = "fixed_days"
 
@@ -35194,7 +35605,7 @@ class EsimCheckoutRecurringQuote(BaseModel):
     )]
 
 
-class EsimCheckoutUnavailableReason(str, Enum):
+class EsimCheckoutUnavailableReason(StrEnum):
     not_configured = "not_configured"
     price_unavailable = "price_unavailable"
     no_eligible_route = "no_eligible_route"
@@ -35264,7 +35675,7 @@ class EsimRecurringOffer(BaseModel):
     price: Money
 
 
-class EsimRecurringSubscriptionStatus(str, Enum):
+class EsimRecurringSubscriptionStatus(StrEnum):
     pending = "pending"
     active = "active"
     needs_attention = "needs_attention"
@@ -35475,7 +35886,7 @@ class EsimRecurringSubscriptionCreate(BaseModel):
     accepted_price: Money
 
 
-class EsimRecurringPeriodStatus(str, Enum):
+class EsimRecurringPeriodStatus(StrEnum):
     pending = "pending"
     completed = "completed"
     failing = "failing"
@@ -35622,7 +36033,7 @@ class EsimAssignmentCreate(BaseModel):
     )]
 
 
-class EsimRenewalState(str, Enum):
+class EsimRenewalState(StrEnum):
     pending = "pending"
     active = "active"
     needs_attention = "needs_attention"
@@ -35777,7 +36188,7 @@ class EsimCredentials(BaseModel):
     )]
 
 
-class EsimDeliveryStatus(str, Enum):
+class EsimDeliveryStatus(StrEnum):
     pending = "pending"
     delivered = "delivered"
     failed = "failed"
@@ -35804,7 +36215,7 @@ class EsimInstallLinkMetadata(BaseModel):
     )]
 
 
-class EsimCredentialsDeliveryFailureCode(str, Enum):
+class EsimCredentialsDeliveryFailureCode(StrEnum):
     invalid_recipient = "invalid_recipient"
     suppressed = "suppressed"
     blocked = "blocked"
