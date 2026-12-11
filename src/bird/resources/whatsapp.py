@@ -38,6 +38,10 @@ from bird.resources.whatsapp_suppressions_gen import (
     AsyncWhatsappSuppressions,
     WhatsappSuppressions,
 )
+from bird.resources.whatsapp_calling_permissions_gen import (
+    AsyncWhatsappCallingPermissions,
+    WhatsappCallingPermissions,
+)
 from bird.resources.whatsapp_stats import AsyncWhatsappStats, WhatsappStats
 from bird.resources.whatsapp_groups import AsyncWhatsappGroups, WhatsappGroups
 from bird.resources.whatsapp_templates import AsyncWhatsappTemplates, WhatsappTemplates
@@ -129,6 +133,7 @@ class Whatsapp(WhatsappBase):
         self.business_accounts = WhatsappBusinessAccounts(client)
         self.keyword_rules = WhatsappKeywordRules(client)
         self.suppressions = WhatsappSuppressions(client)
+        self.calling_permissions = WhatsappCallingPermissions(client)
         self.agents = WhatsappAgents(client)
         self.conversations = WhatsappConversations(client)
 
@@ -222,6 +227,7 @@ class AsyncWhatsapp(AsyncWhatsappBase):
         self.business_accounts = AsyncWhatsappBusinessAccounts(client)
         self.keyword_rules = AsyncWhatsappKeywordRules(client)
         self.suppressions = AsyncWhatsappSuppressions(client)
+        self.calling_permissions = AsyncWhatsappCallingPermissions(client)
         self.agents = AsyncWhatsappAgents(client)
         self.conversations = AsyncWhatsappConversations(client)
 

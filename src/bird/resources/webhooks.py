@@ -22,6 +22,7 @@ from bird._generated import WebhookEndpointCreate, WebhookEndpointCreated, Webho
 from bird._models import BaseModel, to_wire
 from bird._types import RequestOptions
 from bird.resources.webhooks_gen import AsyncWebhooksBase, WebhooksBase
+from bird.resources.webhooks_oauth_gen import AsyncWebhooksOauth, WebhooksOauth
 
 _DEFAULT_TOLERANCE = 300  # seconds
 _PATH = "/v1/webhooks"
@@ -39,6 +40,7 @@ class WebhooksCreateParams(_WebhooksCreateRequired, total=False):
     description: str
     destination: Mapping[str, Any]
     filter: Mapping[str, Any]
+    oauth_profile_id: str
 
 
 def _create_body(
@@ -47,10 +49,18 @@ def _create_body(
     description: str | None,
     destination: Mapping[str, Any] | None,
     filter: Mapping[str, Any] | None,
+    oauth_profile_id: str | None = None,
 ) -> dict[str, Any]:
     return to_wire(
         WebhookEndpointCreate,
-        {"url": url, "events": events, "description": description, "destination": destination, "filter": filter},
+        {
+            "url": url,
+            "events": events,
+            "description": description,
+            "destination": destination,
+            "filter": filter,
+            "oauth_profile_id": oauth_profile_id,
+        },
     )
 
 # Event types this SDK version recognizes, sourced from the generated open-enum
@@ -144,6 +154,7 @@ def _verify_and_parse(
 class Webhooks(WebhooksBase):
     def __init__(self, client: SyncAPIClient, secret: str | None = None) -> None:
         super().__init__(client)
+        self.oauth = WebhooksOauth(client)
         self._secret = secret
 
     def create(
@@ -154,6 +165,7 @@ class Webhooks(WebhooksBase):
         description: str | None = None,
         destination: Mapping[str, Any] | None = None,
         filter: Mapping[str, Any] | None = None,
+        oauth_profile_id: str | None = None,
         options: RequestOptions | None = None,
     ) -> WebhookEndpointCreated:
         """Register an endpoint to receive this workspace's events, subscribed to
@@ -182,7 +194,7 @@ class Webhooks(WebhooksBase):
         print(created.id, created.secret)
         ```
         """
-        body = _create_body(url, events, description, destination, filter)
+        body = _create_body(url, events, description, destination, filter, oauth_profile_id)
         return self._write("POST", _PATH, body, WebhookEndpointCreated, options)
 
     def unwrap(self, payload: str | bytes, headers: Mapping[str, str], *, secret: str | None = None, tolerance: int = _DEFAULT_TOLERANCE) -> WebhookEvent:
@@ -207,6 +219,7 @@ class AsyncWebhooks(AsyncWebhooksBase):
 
     def __init__(self, client: AsyncAPIClient, secret: str | None = None) -> None:
         super().__init__(client)
+        self.oauth = AsyncWebhooksOauth(client)
         self._secret = secret
 
     async def create(
@@ -217,10 +230,11 @@ class AsyncWebhooks(AsyncWebhooksBase):
         description: str | None = None,
         destination: Mapping[str, Any] | None = None,
         filter: Mapping[str, Any] | None = None,
+        oauth_profile_id: str | None = None,
         options: RequestOptions | None = None,
     ) -> WebhookEndpointCreated:
         """Async mirror of `Webhooks.create`."""
-        body = _create_body(url, events, description, destination, filter)
+        body = _create_body(url, events, description, destination, filter, oauth_profile_id)
         return await self._write("POST", _PATH, body, WebhookEndpointCreated, options)
 
     def unwrap(self, payload: str | bytes, headers: Mapping[str, str], *, secret: str | None = None, tolerance: int = _DEFAULT_TOLERANCE) -> WebhookEvent:

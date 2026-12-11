@@ -272,6 +272,13 @@ class EmailBlockSubmissionStatus:
     PUBLISHED: Final = "published"
 
 
+class EmailBroadcastLimitResolutionAction:
+    """Values of EmailBroadcastLimitResolutionAction known at this SDK version (open enum)."""
+
+    CONTACT_SALES: Final = "contact_sales"
+    UPGRADE_PLAN: Final = "upgrade_plan"
+
+
 class EmailBroadcastParameterProblemCode:
     """Values of EmailBroadcastParameterProblemCode known at this SDK version (open enum)."""
 
@@ -1316,6 +1323,7 @@ __all__ = [
     "DestinationSuperRegion",
     "EmailAuthoringMode",
     "EmailBlockSubmissionStatus",
+    "EmailBroadcastLimitResolutionAction",
     "EmailBroadcastParameterProblemCode",
     "EmailBroadcastParameterProblemPhase",
     "EmailBroadcastParameterProblemSeverity",

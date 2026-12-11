@@ -51,6 +51,7 @@ class WebhooksListParams(TypedDict, total=False):
     ending_before: str
     include_total: bool
     url: str
+    oauth_profile_id: str
 
 
 class WebhooksTestParams(TypedDict, total=False):
@@ -85,6 +86,7 @@ class WebhooksUpdateParams(TypedDict, total=False):
     events: Sequence[str]
     destination: WebhookDestinationUpdate
     status: str
+    oauth_profile_id: str | None
 
 
 class WebhooksBase(Resource):
@@ -98,6 +100,7 @@ class WebhooksBase(Resource):
         ending_before: str | None = None,
         include_total: bool | None = None,
         url: str | None = None,
+        oauth_profile_id: str | None = None,
         options: RequestOptions | None = None,
     ) -> SyncPage[WebhookEndpoint]:
         """List the workspace's webhook endpoints (URL, subscribed events, status) as a cursor page.
@@ -115,6 +118,7 @@ class WebhooksBase(Resource):
             "ending_before": ending_before,
             "include_total": include_total,
             "url": url,
+            "oauth_profile_id": oauth_profile_id,
         }
         return SyncPage(self._client, "/v1/webhooks", query, WebhookEndpoint, options)
 
@@ -271,6 +275,7 @@ class WebhooksBase(Resource):
         events: Sequence[str] | None = None,
         destination: WebhookDestinationUpdate | None = None,
         status: str | None = None,
+        oauth_profile_id: str | None | Omit = omit,
         options: RequestOptions | None = None,
     ) -> WebhookEndpoint:
         """Change an endpoint's URL, description, subscribed event types, or delivery status. Only the fields sent change: `events` replaces the whole subscription set, and `status` pauses or re-enables delivery. Events fired while paused are not delivered. Saving does not contact a connector's platform: run the test step in `next` to check changed fields with it.
@@ -296,6 +301,8 @@ class WebhooksBase(Resource):
             _body["destination"] = destination
         if status is not None:
             _body["status"] = status
+        if not isinstance(oauth_profile_id, Omit):  # None clears (JSON null); omit leaves it unchanged
+            _body["oauth_profile_id"] = oauth_profile_id
         body = to_wire(WebhookEndpointUpdate, _body)
         return self._write(
             "PATCH",
@@ -317,6 +324,7 @@ class AsyncWebhooksBase(AsyncResource):
         ending_before: str | None = None,
         include_total: bool | None = None,
         url: str | None = None,
+        oauth_profile_id: str | None = None,
         options: RequestOptions | None = None,
     ) -> AsyncPage[WebhookEndpoint]:
         """List the workspace's webhook endpoints (URL, subscribed events, status) as a cursor page.
@@ -334,6 +342,7 @@ class AsyncWebhooksBase(AsyncResource):
             "ending_before": ending_before,
             "include_total": include_total,
             "url": url,
+            "oauth_profile_id": oauth_profile_id,
         }
         return AsyncPage(self._client, "/v1/webhooks", query, WebhookEndpoint, options)
 
@@ -490,6 +499,7 @@ class AsyncWebhooksBase(AsyncResource):
         events: Sequence[str] | None = None,
         destination: WebhookDestinationUpdate | None = None,
         status: str | None = None,
+        oauth_profile_id: str | None | Omit = omit,
         options: RequestOptions | None = None,
     ) -> WebhookEndpoint:
         """Change an endpoint's URL, description, subscribed event types, or delivery status. Only the fields sent change: `events` replaces the whole subscription set, and `status` pauses or re-enables delivery. Events fired while paused are not delivered. Saving does not contact a connector's platform: run the test step in `next` to check changed fields with it.
@@ -515,6 +525,8 @@ class AsyncWebhooksBase(AsyncResource):
             _body["destination"] = destination
         if status is not None:
             _body["status"] = status
+        if not isinstance(oauth_profile_id, Omit):  # None clears (JSON null); omit leaves it unchanged
+            _body["oauth_profile_id"] = oauth_profile_id
         body = to_wire(WebhookEndpointUpdate, _body)
         return await self._write(
             "PATCH",

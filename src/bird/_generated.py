@@ -215,6 +215,10 @@ class UserID(RootModel[str]):
     root: str
 
 
+class EmailBlockID(RootModel[str]):
+    root: str
+
+
 class AssetID(RootModel[str]):
     root: str
 
@@ -745,7 +749,7 @@ class EmailBounceStatsWithRates(BaseModel):
 
 
 class EmailDeliveryStats(BaseModel):
-    "Delivery counts and rates for the scope of the containing row (a time bucket, a breakdown dimension, or the whole period). Lifecycle counts identify distinct recipients that reached the named stage in scope; `oob_bounces` counts distinct failure events. Period summaries count each identity once per metric across the whole window, so adding time-bucket distinct counts can overstate the summary. Event time determines attribution; send time does not. A recipient delivered on Monday counts in Monday's row. A recipient who bounced and then succeeded on a retry can appear in both `bounced` and `delivered`. Very large counts are close estimates rather than exact tallies.\n\nThese counts are successive lifecycle stages, so a recipient can appear in more than one:\n\n- `rejected`: Happens before any send attempt, from suppression, policy, or a generation failure.\n- `deferred`: A temporary in-flight delay that is still being retried.\n- `bounced`: A delivery failure, with its own hard, soft, admin, block, and undetermined sub-types.\n- `complained`: Post-delivery spam feedback.\n\nEach rate is a fraction and is null when its denominator is zero. `delivery_rate` and `bounce_rate` fall in the range 0 to 1, while event-time `complaint_rate` and `oob_rate` can exceed 1 when late signals outnumber attempts in a narrow window. `accepted` is reported only where it can be attributed (time buckets and the period summary). Breakdown rows omit it."
+    "Delivery counts and rates for the scope of the containing row (a time bucket, a breakdown dimension, or the whole period). Lifecycle counts identify distinct recipients that reached the named stage in scope; `oob_bounces` counts distinct failure events. Period summaries count each identity once per metric across the whole window, so adding time-bucket distinct counts can overstate the summary. Event time determines attribution; send time does not. A recipient delivered on Monday counts in Monday's row. A recipient who bounced and then succeeded on a retry can appear in both `bounced` and `delivered`. Very large counts are close estimates rather than exact tallies.\n\nThese counts are successive lifecycle stages, so a recipient can appear in more than one:\n\n- `rejected`: Sending stopped because of suppression, policy, or a generation failure.\n- `deferred`: A temporary in-flight delay that is still being retried.\n- `bounced`: A delivery failure, with its own hard, soft, admin, block, and undetermined sub-types.\n- `complained`: Post-delivery spam feedback.\n\nEach rate is a fraction and is null when its denominator is zero. `delivery_rate` and `bounce_rate` fall in the range 0 to 1, while event-time `complaint_rate` and `oob_rate` can exceed 1 when late signals outnumber attempts in a narrow window. `accepted` is reported only where it can be attributed (time buckets and the period summary). Breakdown rows omit it."
     model_config = ConfigDict(extra="allow")
     accepted: Annotated[Optional[int], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -780,7 +784,7 @@ class EmailDeliveryStats(BaseModel):
         ge=0,
     )]
     rejected: Annotated[int, Field(
-        description="Distinct recipients rejected before any delivery attempt. Includes recipients on the workspace suppression list, transmissions that could not be completed, message-generation failures, and recipients refused by sending policy. The per-recipient `rejection_reason` field on `GET /v1/email/messages/{message_id}/recipients` surfaces the specific cause.",
+        description="Distinct recipients whose email was stopped. Includes recipients on the workspace suppression list, transmissions that could not be completed, message-generation failures, and recipients refused by sending policy. The per-recipient `rejection_reason` field on `GET /v1/email/messages/{message_id}/recipients` surfaces the specific cause.",
         examples=[10],
         ge=0,
     )]
@@ -3822,7 +3826,7 @@ class EmailMessage(BaseModel):
         description="Number of recipients in transient delivery deferral. Their mail server asked for a retry, and delivery attempts continue.",
     )]
     rejected_count: Annotated[int, Field(
-        description="Number of recipients rejected before delivery. Read the per-recipient `rejection_reason` field on `GET /v1/email/messages/{message_id}/recipients` for the specific cause.",
+        description="Number of recipients whose email was stopped. Read the per-recipient `rejection_reason` field on `GET /v1/email/messages/{message_id}/recipients` for the specific cause.",
     )]
     processing_latency_ms: Annotated[Optional[int], Field(
         description="Time between the send being accepted and the message being prepared for delivery, in milliseconds, for the fastest recipient. Null until the first recipient reaches `processed`.",
@@ -4265,11 +4269,11 @@ class EmailRecipient(BaseModel):
         pattern="^er_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
     status: Annotated[EmailRecipientStatus, Field(
-        description="Delivery status for this recipient:\n\n- `accepted`: The send has been taken and is being prepared for delivery.\n- `processed`: This recipient's message is on its way out.\n- `deferred`: The recipient's mailbox provider asked for a retry, and delivery attempts continue.\n- `delivered`: The recipient's mail server accepted the message.\n- `bounced`: Delivery permanently failed (see `bounce_type` for hard vs soft).\n- `complained`: The recipient reported the message as spam.\n- `rejected`: Delivery was never attempted. Check `rejection_reason`, or the message status for a schedule canceled before delivery.",
+        description="Delivery status for this recipient:\n\n- `accepted`: The send has been taken and is being prepared for delivery.\n- `processed`: This recipient's message is on its way out.\n- `deferred`: The recipient's mailbox provider asked for a retry, and delivery attempts continue.\n- `delivered`: The recipient's mail server accepted the message.\n- `bounced`: Delivery permanently failed (see `bounce_type` for hard vs soft).\n- `complained`: The recipient reported the message as spam.\n- `rejected`: Sending to this recipient was stopped. Check `rejection_reason`, or the message status for a schedule canceled before delivery.",
         min_length=1,
     )]
     rejection_reason: Annotated[Optional[EmailRecipientRejectionReason], Field(
-        description="Present on `status: rejected` rows. Specifies why the recipient was rejected:\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list, so\n  delivery was never attempted.\n- `transmission_failed`: The message could not be transmitted for delivery.\n- `generation_failure`: The message could not be built for delivery (template or\n  content issue).\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: A recipient was not permitted for this send (for shared\n  onboarding-domain sends, recipients must be verified workspace members).\n- `workspace_suspended`: The workspace is suspended, so this mail was not sent and will not be sent after reactivation. Contact Bird support to reactivate the workspace.",
+        description="Present on `status: rejected` rows. Specifies why the recipient was rejected:\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list, so\n  delivery was never attempted.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery (template or\n  content issue).\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: A recipient was not permitted for this send (for shared\n  onboarding-domain sends, recipients must be verified workspace members).\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.",
     )] = None
     bounce_type: Annotated[Optional[EmailRecipientBounceType], Field(
         description="Bounce classification for `bounced` and `deferred` rows, or null when the recipient\nhas not bounced or the receiving server's response has not been classified.\n\n- `hard`: a permanent failure (invalid address or non-existent domain).\n- `soft`: a transient failure (mailbox full or server temporarily unavailable).\n- `block`: the receiving mail server blocked the sending IP for reputation reasons.\n- `admin`: an administrative refusal (relaying denied or blocklisted domain).\n- `undetermined`: the receiving server's response is ambiguous.",
@@ -4377,7 +4381,7 @@ class EmailEvent(BaseModel):
         pattern="^ev_[0-9a-hjkmnp-tv-z]{26}$",
     )]
     type: Annotated[Annotated[Union[EmailEventType, str], Field(union_mode="left_to_right")], Field(
-        description="Type of an event in a message's per-recipient delivery timeline.\n\n- `email.scheduled`: We accepted a send scheduled for a future time. Fires once for each message regardless of its recipient count.\n- `email.accepted`: We accepted the send and are getting ready to deliver it. Fires once per requested recipient.\n- `email.processed`: We queued the message for delivery to the recipient's mail server.\n- `email.deferred`: The recipient's mail server temporarily refused the message. Delivery remains pending and is retried. Can fire more than once per recipient.\n- `email.delivered`: The recipient's mail server accepted the message.\n- `email.bounced`: Delivery permanently failed at the recipient's mail server.\n- `email.out_of_band_bounce`: A bounce notification arrived after the message had already been accepted for delivery.\n- `email.rejected`: We rejected the message before attempting delivery, for example because the recipient is suppressed.\n- `email.canceled`: A scheduled send was canceled before it fired. Fires once for each message regardless of its recipient count.\n- `email.opened`: The recipient opened the message. Can fire more than once per recipient.\n- `email.clicked`: The recipient clicked a tracked link in the message. Can fire more than once per recipient.\n- `email.unsubscribed`: The recipient opted out through a tracked unsubscribe link in the message.\n- `email.list_unsubscribed`: The recipient opted out through the one-click unsubscribe control in their mail client.\n- `email.complained`: The recipient reported the message as spam through their mailbox provider.\n\nWe can add new event types to this list over time, so treat a value you do not recognize as a new type rather than as an error.",
+        description="Type of an event in a message's per-recipient delivery timeline.\n\n- `email.scheduled`: We accepted a send scheduled for a future time. Fires once for each message regardless of its recipient count.\n- `email.accepted`: We accepted the send and are getting ready to deliver it. Fires once per requested recipient.\n- `email.processed`: We queued the message for delivery to the recipient's mail server.\n- `email.deferred`: The recipient's mail server temporarily refused the message. Delivery remains pending and is retried. Can fire more than once per recipient.\n- `email.delivered`: The recipient's mail server accepted the message.\n- `email.bounced`: Delivery permanently failed at the recipient's mail server.\n- `email.out_of_band_bounce`: A bounce notification arrived after the message had already been accepted for delivery.\n- `email.rejected`: We stopped sending the message, for example because the recipient is suppressed.\n- `email.canceled`: A scheduled send was canceled before it fired. Fires once for each message regardless of its recipient count.\n- `email.opened`: The recipient opened the message. Can fire more than once per recipient.\n- `email.clicked`: The recipient clicked a tracked link in the message. Can fire more than once per recipient.\n- `email.unsubscribed`: The recipient opted out through a tracked unsubscribe link in the message.\n- `email.list_unsubscribed`: The recipient opted out through the one-click unsubscribe control in their mail client.\n- `email.complained`: The recipient reported the message as spam through their mailbox provider.\n\nWe can add new event types to this list over time, so treat a value you do not recognize as a new type rather than as an error.",
     )]
     occurred_at: Annotated[str, Field(
         description="When this event occurred.",
@@ -4411,7 +4415,7 @@ class EmailEvent(BaseModel):
         description="The bounce reason, in plain language, as reported by the mail server. Present on `email.bounced` and `email.deferred` events.",
     )] = None
     rejection_reason: Annotated[Optional[EmailEventRejectionReason], Field(
-        description="Specific cause of rejection. Present on `email.rejected` events only.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list.\n- `transmission_failed`: The message could not be transmitted for delivery.\n- `generation_failure`: The message could not be built for delivery, because of a template or content issue.\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: This recipient was not allowed for this send. For a send from the shared onboarding domain, every recipient has to be a verified member of the workspace.\n- `workspace_suspended`: The workspace is suspended, so this mail was not sent and will not be sent after reactivation. Contact Bird support to reactivate the workspace.",
+        description="Specific cause of rejection. Present on `email.rejected` events only.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery, because of a template or content issue.\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: This recipient was not allowed for this send. For a send from the shared onboarding domain, every recipient has to be a verified member of the workspace.\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.",
     )] = None
     sending_ip: Annotated[Optional[str], Field(
         description="The IP address used to send this message. Useful for spotting a deliverability problem that is tied to one specific sending IP rather than affecting all of them. Present on `email.delivered`, `email.bounced`, `email.out_of_band_bounce`, and `email.deferred` events.",
@@ -5137,6 +5141,69 @@ class EmailBroadcastCreateRequest(BaseModel):
     )] = None
 
 
+class EmailBroadcastLimitResolutionAction(StrEnum):
+    upgrade_plan = "upgrade_plan"
+    contact_sales = "contact_sales"
+
+
+class EmailBroadcastLimitResolution(BaseModel):
+    "A suggestion for raising this limit, based on your current plan and our published plans. A custom limit that holds your organization's limit regardless of plan gets `contact_sales`, because a plan change won't raise it. The limit is checked again when you send.\n\nIncluded once you reach the limit, if you can read billing. It can be missing while billing data is unavailable. Try again later to get it."
+    model_config = ConfigDict(extra="allow")
+    action: Annotated[Annotated[Union[EmailBroadcastLimitResolutionAction, str], Field(union_mode="left_to_right")], Field(
+        description="How you can raise the limit. More actions can be added later, so treat a value you don't recognize as no suggestion.\n\n- `upgrade_plan`: move to the plan in `plan_id`, which has a higher limit.\n- `contact_sales`: no published plan has a higher limit, or your organization has a custom limit that a plan change won't raise. Contact support to raise it.",
+    )]
+    plan_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The plan to move to. Included only for `upgrade_plan`.",
+        examples=["prd_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^prd_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+
+
+class EmailBroadcastCountAllowance(BaseModel):
+    "How many broadcasts you can send in the current period, and how many you have left. Each broadcast counts as one, however many emails it sends. The period is your billing period, or the current UTC day when you don't have a current billing period.\n\nSending or scheduling a broadcast for the first time, including creating it with `send`, uses one broadcast from the period you're in when you make the request, whatever its scheduled send time. Sending a broadcast that's already scheduled doesn't use another. `send_at` on the send-quota request doesn't change these numbers."
+    model_config = ConfigDict(extra="allow")
+    limit: Annotated[int, Field(
+        description="Maximum number of broadcasts you can send in this period.",
+        examples=[20],
+        ge=0,
+    )]
+    remaining: Annotated[int, Field(
+        description="Number of broadcasts you have left in this period. At 0, you can't send or schedule a new broadcast until `resets_at`. A `limit` of 0 doesn't reset, so it has to be raised first.",
+        examples=[4],
+        ge=0,
+    )]
+    resets_at: Annotated[str, Field(
+        description="When this period ends and your broadcast count starts again from 0. This is the end of your billing period, or the end of the UTC day when you don't have a current billing period.",
+        examples=["2026-09-01T00:00:00Z"],
+        min_length=1,
+    )]
+    resolution: Annotated[Optional[EmailBroadcastLimitResolution], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A suggestion for raising this limit, based on your current plan and our published plans. A custom limit that holds your organization's limit regardless of plan gets `contact_sales`, because a plan change won't raise it. The limit is checked again when you send.\n\nIncluded once you reach the limit, if you can read billing. It can be missing while billing data is unavailable. Try again later to get it.",
+    )] = None
+
+
+class EmailBroadcastConcurrencyAllowance(BaseModel):
+    "How many broadcasts can be in progress at once, and how many are in progress now. A broadcast's send quota leaves that broadcast out of the count. A broadcast is in progress from when it's accepted to send until it finishes, is canceled or pauses. That includes time spent waiting for funds or for an email sending limit. A scheduled broadcast isn't in progress until its send time.\n\nWhen `active` reaches `limit`, sending a broadcast now returns `E10011`. A scheduled broadcast checks again at its send time and waits while the limit is reached. A `limit` of 0 means no broadcast can start until the limit is raised."
+    model_config = ConfigDict(extra="allow")
+    limit: Annotated[int, Field(
+        description="Maximum number of broadcasts that can be in progress at once.",
+        examples=[3],
+        ge=0,
+    )]
+    active: Annotated[int, Field(
+        description="Number of broadcasts in progress now: accepted to send, sending, or waiting for funds. On a broadcast's send quota, that broadcast isn't counted.",
+        examples=[1],
+        ge=0,
+    )]
+    resolution: Annotated[Optional[EmailBroadcastLimitResolution], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A suggestion for raising this limit, based on your current plan and our published plans. A custom limit that holds your organization's limit regardless of plan gets `contact_sales`, because a plan change won't raise it. The limit is checked again when you send.\n\nIncluded once you reach the limit, if you can read billing. It can be missing while billing data is unavailable. Try again later to get it.",
+    )] = None
+
+
 class EmailBroadcastTemplateUpdate(BaseModel):
     "A change to the template, language, or parameter maps a broadcast sends. Omitted properties retain their values unless the template ID changes. A changed ID clears the old language, parameters and parameter overrides before applying supplied replacements; repeating the same ID retains them."
     model_config = ConfigDict(extra="allow")
@@ -5279,28 +5346,8 @@ class EmailSendAllowanceLimitReason(StrEnum):
     custom_limit = "custom_limit"
 
 
-class EmailBroadcastCountAllowance(BaseModel):
-    "The organization's broadcast count allowance for the current window. This counts broadcasts rather than emails. The window is the billing period, or the UTC day when no current billing period is available.\n\nSending or scheduling a draft uses one broadcast from the window current when you submit the request. The scheduled send time does not determine the window. Sending an already scheduled broadcast again uses no additional broadcast allowance. `send_at` on the send-quota request does not change this allowance."
-    model_config = ConfigDict(extra="allow")
-    limit: Annotated[int, Field(
-        description="Maximum number of broadcasts the organization can send in this window.",
-        examples=[20],
-        ge=0,
-    )]
-    remaining: Annotated[int, Field(
-        description="Number of broadcasts remaining in this window. At 0, you cannot send or schedule a draft.",
-        examples=[4],
-        ge=0,
-    )]
-    resets_at: Annotated[str, Field(
-        description="When the window ends and broadcast usage resets to 0. This is the end of the billing period, or the end of the UTC day when no current billing period is available.",
-        examples=["2026-09-01T00:00:00Z"],
-        min_length=1,
-    )]
-
-
 class EmailBroadcastSendQuota(BaseModel):
-    "The recipients covered by the organization's email send allowance. If you pass `send_at`, the estimate is for that time. Otherwise, it is for a send now.\n\nThe organization shares this allowance across its email sends. `allowed` can change as other sends use the allowance. `recipients` can change with audience membership and suppressions. These counts are live estimates. Other sends can use the allowance before a broadcast sends, even if its audience fits now.\n\nUse `can_start` to check whether the email limits let this broadcast start. If the balance runs out during sending, the broadcast waits up to 20 minutes and can continue automatically if enough funds become available during that wait. Otherwise it pauses until you resume it. It checks for funds once a minute. This does not enable automatic top-up or initiate a payment.\n\n`limit_reason` is present only when `limited_by` is `monthly` and you have `org:billing` read access. The reason can reveal the organization's payment state. `broadcasts` is present only for a draft when the organization has a broadcast count limit."
+    "The recipients covered by the organization's email send allowance. If you pass `send_at`, the estimate is for that time. Otherwise, it is for a send now.\n\nThe organization shares this allowance across its email sends. `allowed` can change as other sends use the allowance. `recipients` can change with audience membership and suppressions. These counts are live estimates. Other sends can use the allowance before a broadcast sends, even if its audience fits now.\n\nUse `can_start` to check whether the email limits let this broadcast start. If the balance runs out during sending, the broadcast waits up to 20 minutes and can continue automatically if enough funds become available during that wait. Otherwise it pauses until you resume it. It checks for funds once a minute. This does not enable automatic top-up or initiate a payment.\n\n`limit_reason` is present only when `limited_by` is `monthly` and you have `org:billing` read access. The reason can reveal the organization's payment state. `broadcasts` is present only for a draft when the organization has a broadcast count limit. `concurrent` is present when a limit on broadcasts in progress at once applies."
     model_config = ConfigDict(extra="allow")
     recipients: Annotated[int, Field(
         description="Number of contacts the broadcast could reach now. Excludes contacts without an email address and contacts suppressed for the broadcast's category. Matches the sendable count from the broadcast's audience counts.",
@@ -5339,7 +5386,11 @@ class EmailBroadcastSendQuota(BaseModel):
     )] = None
     broadcasts: Annotated[Optional[EmailBroadcastCountAllowance], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The organization's broadcast count allowance for the current window. This counts broadcasts rather than emails. The window is the billing period, or the UTC day when no current billing period is available.\n\nSending or scheduling a draft uses one broadcast from the window current when you submit the request. The scheduled send time does not determine the window. Sending an already scheduled broadcast again uses no additional broadcast allowance. `send_at` on the send-quota request does not change this allowance.",
+        description="How many broadcasts you can send in the current period, and how many you have left. Each broadcast counts as one, however many emails it sends. The period is your billing period, or the current UTC day when you don't have a current billing period.\n\nSending or scheduling a broadcast for the first time, including creating it with `send`, uses one broadcast from the period you're in when you make the request, whatever its scheduled send time. Sending a broadcast that's already scheduled doesn't use another. `send_at` on the send-quota request doesn't change these numbers.",
+    )] = None
+    concurrent: Annotated[Optional[EmailBroadcastConcurrencyAllowance], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="How many broadcasts can be in progress at once, and how many are in progress now. A broadcast's send quota leaves that broadcast out of the count. A broadcast is in progress from when it's accepted to send until it finishes, is canceled or pauses. That includes time spent waiting for funds or for an email sending limit. A scheduled broadcast isn't in progress until its send time.\n\nWhen `active` reaches `limit`, sending a broadcast now returns `E10011`. A scheduled broadcast checks again at its send time and waits while the limit is reached. A `limit` of 0 means no broadcast can start until the limit is raised.",
     )] = None
     can_start: Annotated[bool, Field(
         description="Whether the organization's email limits let this broadcast start at `send_at`, or now if you omit it. This ignores a temporary funding restriction, including exhausted included volume when paid overage is available. It still checks daily limits and the monthly limit that applies after funding is restored.\n\nIt is `false` when no recipient fits the daily or funded monthly limits because usage has exhausted either limit. An audience larger than a limit can start: the broadcast sends what fits, then waits or pauses at the limit. The response field `remaining` can instead reflect the temporary funding restriction: with `limit_reason: unfunded`, `remaining: 0` can accompany `can_start: true` if those daily and funded monthly limits allow sending. The broadcast can then start and wait for funds. A `true` value does not reserve allowance or promise that every recipient is sent. Other checks still apply when you send.",
@@ -5669,7 +5720,7 @@ class EmailBroadcastTestResult(BaseModel):
         description="Number of recipients in transient delivery deferral. Their mail server asked for a retry, and delivery attempts continue.",
     )]
     rejected_count: Annotated[int, Field(
-        description="Number of recipients rejected before delivery. Read the per-recipient `rejection_reason` field on `GET /v1/email/messages/{message_id}/recipients` for the specific cause.",
+        description="Number of recipients whose email was stopped. Read the per-recipient `rejection_reason` field on `GET /v1/email/messages/{message_id}/recipients` for the specific cause.",
     )]
     processing_latency_ms: Annotated[Optional[int], Field(
         description="Time between the send being accepted and the message being prepared for delivery, in milliseconds, for the fastest recipient. Null until the first recipient reaches `processed`.",
@@ -7019,7 +7070,7 @@ class SMSSendOptions(BaseModel):
     )] = None
     ignore_suppression: Annotated[Optional[bool], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Send even if the recipient is suppressed for the sender, including after replying STOP: Bird skips every suppression reason and records the flag on the message, while communication preferences the recipient revoked still apply. Only `authentication` and `transactional` messages take it; `true` on a `marketing` or `service` message returns `422`, as does any use before Bird enables it for your workspace. Omit it to use the setting of the profile in `messaging_profile_id`.",
+        description="Send even if the recipient is suppressed for the sender, including after replying STOP: Bird skips every suppression reason and records the flag on the message, while communication preferences the recipient revoked still apply. Only `authentication` and `transactional` messages take it; an effective `true` on a `marketing` or `service` message returns `422`. Available only to Enterprise workspaces under a signed agreement accepting full compliance and legal responsibility for messages sent to opted-out recipients; any send whose effective `ignore_suppression` is `true` (set on the request or inherited from `messaging_profile_id`) returns `422` without that workspace grant. Self-managed STOP confirmations do not need this option: leave it unset or `false` (or set `false` explicitly to override a profile's `true`), because a fresh `keyword_stop` suppression does not itself block a `transactional` reply from the number the subscriber texted for 60 seconds after `last_asserted_at` (other suppressions, revoked preferences, and normal send checks still apply). Omit it to use the setting of the profile in `messaging_profile_id`.",
     )] = None
     callback_url: Annotated[Optional[str], Field(
         description="An HTTPS URL that receives this message's events instead of your webhook endpoints; a private, loopback or link-local host returns `422`. The URL is fixed when Bird accepts the message, so later profile changes do not reroute it. Each event is a POST, retried on failure and signed with your workspace callback signing secret, which `rotateWebhookCallbackSigningSecret` creates and returns once. While the URL applies, the message's events skip your plain webhook endpoints, with no fallback when the callback fails; MCP Events subscriptions and connector endpoints still receive them. The `callback_events` of the profile in `messaging_profile_id` choose which events go to the URL. Omit it to use that profile's callback URL, or send `null` to send the events to your webhook subscriptions.",
@@ -7989,7 +8040,7 @@ class SMSKeywordRuleCreate(BaseModel):
     )] = None
     confirmed_self_managed: Annotated[Optional[bool], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Set this with `reply: null` to confirm you send this reply from your own system, which switches Bird's auto-reply off for the rule. Required to send no reply, and rejected when a reply is given, so the two can never disagree.",
+        description="Set this with `reply: null` to confirm you send this reply from your own system, which switches Bird's auto-reply off for the rule while keeping suppression tracking active. For `stop` rules, the fresh `keyword_stop` suppression does not itself block a `transactional` reply from the number the subscriber texted for 60 seconds after `last_asserted_at`, so your application can send its own opt-out confirmation without `options.ignore_suppression` (other suppressions such as `manual` or `carrier_opted_out`, revoked preferences, and normal send checks still apply). Required to send no reply, and rejected when a reply is given, so the two can never disagree.",
         examples=[True],
     )] = None
 
@@ -8008,7 +8059,7 @@ class SMSKeywordRuleUpdate(BaseModel):
     )] = None
     confirmed_self_managed: Annotated[Optional[bool], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Set this with `reply: null` to confirm you send this reply from your own system. Required to switch the auto-reply off, and rejected when a reply is given.",
+        description="Set this with `reply: null` to confirm you send this reply from your own system, switching Bird's auto-reply off while keeping suppression tracking active. For `stop` rules, the fresh `keyword_stop` suppression does not itself block a `transactional` reply from the number the subscriber texted for 60 seconds after `last_asserted_at`, so your application can send its own opt-out confirmation without `options.ignore_suppression` (other suppressions such as `manual` or `carrier_opted_out`, revoked preferences, and normal send checks still apply). Required to switch the auto-reply off, and rejected when a reply is given.",
         examples=[True],
     )] = None
 
@@ -10272,6 +10323,94 @@ class DomainID(RootModel[str]):
 
 class WhatsAppMessageID(RootModel[str]):
     root: str
+
+
+class WhatsAppCallingPermissionID(RootModel[str]):
+    root: str
+
+
+class WhatsAppCallingPermissionRecipient(BaseModel):
+    "The contact who granted the permission. At least one of `phone_number` and `bsuid` is set."
+    model_config = ConfigDict(extra="allow")
+    phone_number: Annotated[Optional[str], Field(
+        description="Contact phone number in E.164 format, or null when unknown.",
+        examples=["+15550001111"],
+        min_length=1,
+    )]
+    bsuid: Annotated[Optional[str], Field(
+        description="Meta's business-scoped user ID for the contact, or null when unknown.",
+        examples=["US.13491208655302741918"],
+        min_length=1,
+    )]
+    display_name: Annotated[Optional[str], Field(
+        description="Display name from the contact's WhatsApp profile, as last recorded from a call permission reply, or null when none has been recorded.",
+        examples=["Jamie Rivera"],
+        min_length=1,
+    )]
+    username: Annotated[Optional[str], Field(
+        description="Contact's WhatsApp username without a leading `@`, as last recorded from a call permission reply, or null when none has been recorded. Calls cannot be placed by username.",
+        examples=["jamierivera"],
+        min_length=1,
+    )]
+
+
+class WhatsAppCallingPermission(BaseModel):
+    "A contact's live permission for one of your WhatsApp numbers to call them. The contact grants it by accepting a call permission request, or by calling you. It is temporary until `expires_at`, or permanent until the contact withdraws it. A new grant while the permission is live updates it in place and keeps its ID. When the contact rejects or withdraws it, or WhatsApp withdraws it after unanswered calls, the permission is deleted. An expired temporary permission is no longer returned. A later grant creates a new permission with a new ID."
+    model_config = ConfigDict(extra="allow")
+    created_at: Annotated[str, Field(examples=["2026-05-20T09:14:52Z"], min_length=1)]
+    updated_at: Annotated[str, Field(examples=["2026-05-25T16:42:01Z"], min_length=1)]
+    id: Annotated[str, Field(
+        examples=["wacp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^wacp_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    from_: Annotated[str, Field(
+        alias="from",
+        description="Your WhatsApp business phone number the permission lets you call from, in E.164 format. It stays the same when you remove the number.",
+        examples=["+15550001234"],
+        min_length=1,
+    )]
+    to: Annotated[WhatsAppCallingPermissionRecipient, Field(
+        description="The contact you may call.",
+    )]
+    is_permanent: Annotated[bool, Field(
+        description="Whether the permission lasts until the contact withdraws it. A temporary permission ends at `expires_at`.",
+        examples=[False],
+    )]
+    expires_at: Annotated[Optional[str], Field(
+        description="When a temporary permission ends. Null when the permission is permanent.",
+        examples=["2026-11-18T17:01:27Z"],
+        min_length=1,
+    )]
+    request_message_id: Annotated[Optional[str], Field(
+        description="Your most recent call permission request that the contact accepted. Null when WhatsApp granted the permission because the contact called you.",
+        examples=["wam_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^wam_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    reply_message_id: Annotated[str, Field(
+        examples=["wam_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^wam_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+
+
+class WhatsAppCallingPermissionList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: Annotated[List[WhatsAppCallingPermission], Field(
+        description="A page of live calling permissions, newest first.",
+    )]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
 
 
 class WhatsAppTemplateParameterType(StrEnum):
@@ -21696,7 +21835,7 @@ class EmailStatsQueryMetrics(BaseModel):
     )] = None
     rejected: Annotated[Optional[int], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Distinct message recipients rejected before provider delivery.",
+        description="Distinct message recipients with a rejection event.",
         ge=0,
     )] = None
     oob_bounces: Annotated[Optional[int], Field(
@@ -23603,10 +23742,6 @@ class EmailCompetitiveVolumeSeries(BaseModel):
 class EmailBlockSortField(StrEnum):
     created_at = "created_at"
     name = "name"
-
-
-class EmailBlockID(RootModel[str]):
-    root: str
 
 
 class EmailBlock(BaseModel):
@@ -26337,6 +26472,10 @@ class WebhookSortField(StrEnum):
     url = "url"
 
 
+class WebhookOAuthProfileID(RootModel[str]):
+    root: str
+
+
 class WebhookEndpointID(RootModel[str]):
     root: str
 
@@ -26521,6 +26660,12 @@ class WebhookEndpoint(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
         description="What to do next with this endpoint. The responses that create or update a connector endpoint suggest testing it, which checks its fields with the connected platform. Other responses that return one endpoint return an empty list, and lists omit it.",
     )] = None
+    oauth_profile_id: Annotated[Optional[str], Field(
+        description="Linked workspace OAuth profile ID (`wop_` prefix), or null when unlinked.",
+        examples=["wop_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^wop_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
     created_at: Annotated[str, Field(examples=["2026-05-20T09:14:52Z"], min_length=1)]
     updated_at: Annotated[str, Field(examples=["2026-05-25T16:42:01Z"], min_length=1)]
 
@@ -26618,6 +26763,13 @@ class WebhookEndpointCreate(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
         description="How each delivery is built. Omit to post the signed event to `url` unchanged, the same as `{\"type\": \"webhook\"}`.",
     )] = None
+    oauth_profile_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Optional workspace OAuth profile ID (`wop_` prefix) for plain webhook destinations.",
+        examples=["wop_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^wop_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
 
 
 class WebhookEndpointCreated(BaseModel):
@@ -26655,6 +26807,12 @@ class WebhookEndpointCreated(BaseModel):
     next: Annotated[Optional[List[NextAction]], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="What to do next with this endpoint. The responses that create or update a connector endpoint suggest testing it, which checks its fields with the connected platform. Other responses that return one endpoint return an empty list, and lists omit it.",
+    )] = None
+    oauth_profile_id: Annotated[Optional[str], Field(
+        description="Linked workspace OAuth profile ID (`wop_` prefix), or null when unlinked.",
+        examples=["wop_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^wop_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
     created_at: Annotated[str, Field(examples=["2026-05-20T09:14:52Z"], min_length=1)]
     updated_at: Annotated[str, Field(examples=["2026-05-25T16:42:01Z"], min_length=1)]
@@ -26749,6 +26907,12 @@ class WebhookEndpointUpdate(BaseModel):
     status: Annotated[Optional[WebhookEndpointUpdateStatus], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="`paused` stops all deliveries; `active` re-enables a paused endpoint. Omit to leave the status unchanged. Events that fire while paused are not delivered and a replay cannot recover them, because they were never attempted; after re-enabling, [Replay failed deliveries](/docs/api/reference/create-webhook-replay) reaches only the deliveries that failed before the pause. A `degraded` endpoint cannot be reset through this field: it returns to `active` automatically once deliveries succeed again.",
+    )] = None
+    oauth_profile_id: Annotated[Optional[str], Field(
+        description="Replace the linked workspace OAuth profile ID (`wop_` prefix). Omit to keep unchanged, or send null to unlink.",
+        examples=["wop_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^wop_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
 
 
@@ -28130,12 +28294,12 @@ class EventEmailRejectedData(BaseModel):
         pattern="^bnd_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
     rejection_reason: Annotated[Annotated[Union[EmailRejectionReason, str], Field(union_mode="left_to_right")], Field(
-        description="Why an email was rejected before delivery.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list, so\n  delivery was never attempted.\n- `transmission_failed`: The message could not be transmitted for delivery.\n- `generation_failure`: The message could not be built for delivery (template or\n  content issue).\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: A recipient was not permitted for this send (for shared\n  onboarding-domain sends, recipients must be verified workspace members).\n- `workspace_suspended`: The workspace is suspended, so this mail was not sent and will not be sent after reactivation. Contact Bird support to reactivate the workspace.",
+        description="Why sending an email was stopped.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list, so\n  delivery was never attempted.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery (template or\n  content issue).\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: A recipient was not permitted for this send (for shared\n  onboarding-domain sends, recipients must be verified workspace members).\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.",
     )]
 
 
 class EventEmailRejected(BaseModel):
-    "The API rejected the email before delivery because of suppression, transmission failure, content, or policy. Fires once per recipient."
+    "The API stopped sending the email because of suppression, a transmission failure, or sending policy. Fires once per recipient."
     model_config = ConfigDict(extra="allow")
     type: Annotated[Literal["email.rejected"], Field(
         description="Event type.",
@@ -31275,6 +31439,243 @@ class WebhookAttemptList(BaseModel):
     refresh_cursor: Annotated[Optional[str], Field(
         description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
         examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class WebhookCallbackOAuthHostSortField(StrEnum):
+    created_at = "created_at"
+    host = "host"
+
+
+class WebhookCallbackOAuthHost(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    host: Annotated[str, Field(
+        description="Canonical lowercase ASCII hostname matching HTTPS port 443 direct callbacks.",
+        examples=["hooks.example.com"],
+        max_length=253,
+        min_length=1,
+    )]
+    oauth_profile_id: Annotated[str, Field(
+        examples=["wop_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^wop_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    created_at: Annotated[str, Field(examples=["2026-05-20T09:14:52Z"], min_length=1)]
+    updated_at: Annotated[str, Field(examples=["2026-05-25T16:42:01Z"], min_length=1)]
+
+
+class WebhookCallbackOAuthHostList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[WebhookCallbackOAuthHost]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+    total: Annotated[Optional[int], Field(
+        description="Total number of items matching the request's filters across all pages. Present only when `include_total=true` was passed, and omitted otherwise.",
+        ge=0,
+    )] = None
+
+
+class WebhookCallbackOAuthHostUpsert(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    host: Annotated[str, Field(
+        description="Public DNS hostname to allowlist for OAuth Bearer tokens on direct callbacks (HTTPS port 443 only; normalized to lowercase ASCII). Authorizes sending the bound profile's Bearer token to every HTTPS/443 path on this hostname; only allowlist a dedicated hostname you control, never a shared webhook catch-all host. Must not include scheme, port, path, credentials, wildcards, or IP literals.",
+        examples=["hooks.example.com"],
+        max_length=253,
+        min_length=1,
+    )]
+    oauth_profile_id: Annotated[str, Field(
+        examples=["wop_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^wop_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+
+
+class WebhookOAuthProfileSortField(StrEnum):
+    created_at = "created_at"
+    name = "name"
+
+
+class WebhookOAuthAuthMethod(StrEnum):
+    client_secret_basic = "client_secret_basic"
+    client_secret_post = "client_secret_post"
+
+
+class WebhookOAuthProfile(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    id: Annotated[str, Field(
+        examples=["wop_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^wop_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    name: Annotated[str, Field(
+        description="Human-readable label for the OAuth profile.",
+        examples=["Production Auth0"],
+        max_length=128,
+        min_length=1,
+    )]
+    token_url: Annotated[str, Field(
+        description="HTTPS OAuth 2.0 token endpoint URL (no userinfo, query parameters, or fragments).",
+        examples=["https://auth.example.com/oauth/token"],
+        max_length=2048,
+        min_length=1,
+    )]
+    client_id: Annotated[str, Field(
+        description="OAuth 2.0 client identifier sent during `client_credentials` token requests.",
+        examples=["bird_webhooks_client"],
+        max_length=512,
+        min_length=1,
+    )]
+    scopes: Annotated[List[str], Field(
+        description="OAuth scopes requested on token fetches (space-joined into `scope`).",
+        max_length=50,
+    )]
+    auth_method: Annotated[WebhookOAuthAuthMethod, Field(
+        description="How `client_id` and `client_secret` are sent to `token_url`.",
+    )]
+    next: Annotated[Optional[List[NextAction]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Suggested next actions after creating or updating this OAuth profile.",
+    )] = None
+    created_at: Annotated[str, Field(examples=["2026-05-20T09:14:52Z"], min_length=1)]
+    updated_at: Annotated[str, Field(examples=["2026-05-25T16:42:01Z"], min_length=1)]
+
+
+class WebhookOAuthProfileList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[WebhookOAuthProfile]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+    total: Annotated[Optional[int], Field(
+        description="Total number of items matching the request's filters across all pages. Present only when `include_total=true` was passed, and omitted otherwise.",
+        ge=0,
+    )] = None
+
+
+class WebhookOAuthProfileCreate(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    name: Annotated[str, Field(
+        description="Human-readable label for the OAuth profile, up to 128 characters.",
+        examples=["Production Auth0"],
+        max_length=128,
+        min_length=1,
+    )]
+    token_url: Annotated[str, Field(
+        description="Public HTTPS OAuth 2.0 token endpoint URL, at most 2048 characters. Must not contain userinfo, query parameters, fragments, or private/loopback/link-local addresses.",
+        examples=["https://auth.example.com/oauth/token"],
+        max_length=2048,
+        min_length=1,
+    )]
+    client_id: Annotated[str, Field(
+        description="OAuth 2.0 client identifier, up to 512 characters.",
+        examples=["bird_webhooks_client"],
+        max_length=512,
+        min_length=1,
+    )]
+    client_secret: Annotated[str, Field(
+        description="OAuth 2.0 client secret stored encrypted at rest and never returned on reads.",
+        examples=["secret_example_value"],
+        max_length=2048,
+        min_length=1,
+    )]
+    scopes: Annotated[Optional[List[str]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Optional OAuth scopes (RFC 6749 printable ASCII tokens without spaces, up to 50 items).",
+        max_length=50,
+    )] = None
+    auth_method: Annotated[Optional[WebhookOAuthAuthMethod], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="How `client_id` and `client_secret` are sent to `token_url` (default `client_secret_basic`).",
+    )] = None
+
+
+class WebhookOAuthProfileUpdate(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    name: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Replacement label for the OAuth profile. Omit to keep the current name.",
+        examples=["Production Auth0"],
+        max_length=128,
+        min_length=1,
+    )] = None
+    token_url: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Replacement public HTTPS OAuth 2.0 token endpoint URL. Changing `token_url` requires supplying `client_secret` in the same request.",
+        examples=["https://auth.example.com/oauth/token"],
+        max_length=2048,
+        min_length=1,
+    )] = None
+    client_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Replacement OAuth 2.0 client identifier. Omit to keep the current value.",
+        examples=["bird_webhooks_client"],
+        max_length=512,
+        min_length=1,
+    )] = None
+    client_secret: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Replacement OAuth 2.0 client secret. Required whenever `token_url` changes.",
+        examples=["secret_example_value"],
+        max_length=2048,
+        min_length=1,
+    )] = None
+    scopes: Annotated[Optional[List[str]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Replacement OAuth scopes list. Omit to keep the current scopes.",
+        max_length=50,
+    )] = None
+    auth_method: Annotated[Optional[WebhookOAuthAuthMethod], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Replacement client authentication method. Omit to keep the current method.",
+    )] = None
+
+
+class WebhookOAuthProfileTestStatus(StrEnum):
+    succeeded = "succeeded"
+    failed = "failed"
+
+
+class WebhookOAuthProfileTestResponse(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    status: Annotated[WebhookOAuthProfileTestStatus, Field(
+        description="Whether the OAuth token endpoint returned a valid Bearer access token.",
+    )]
+    expires_in: Annotated[Optional[int], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Clamped token lifetime in seconds when `status` is `succeeded`.",
+        examples=[3600],
+        ge=1,
+    )] = None
+    error: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Safe Bird-owned error message when `status` is `failed`.",
+        examples=["OAuth token endpoint returned HTTP 401 (invalid_client)."],
+    )] = None
+    response_status_code: Annotated[Optional[int], Field(
+        description="HTTP status code returned by the token endpoint, or null when no HTTP response was received.",
+        examples=[200],
+    )]
+    response_duration_ms: Annotated[int, Field(
+        description="Round-trip duration of the token request in milliseconds.",
+        examples=[142],
+        ge=0,
     )]
 
 

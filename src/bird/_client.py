@@ -59,6 +59,7 @@ from bird.resources.sms_templates import AsyncSmsTemplates, SmsTemplates
 from bird.resources.suppressions_gen import AsyncSuppressions, Suppressions
 from bird.resources.verify import AsyncVerify, Verify
 from bird.resources.voice import AsyncVoice, Voice
+from bird.resources.webhook_callbacks import AsyncWebhookCallbacks, WebhookCallbacks
 from bird.resources.webhooks import AsyncWebhooks, Webhooks
 from bird.resources.whatsapp import AsyncWhatsapp, Whatsapp
 
@@ -289,6 +290,7 @@ class Bird(SyncAPIClient):
         self.workspace = WorkspaceResource(self)
         self.organization = OrganizationResource(self)
         self.webhooks = Webhooks(self, webhook_secret)
+        self.webhook_callbacks = WebhookCallbacks(self)
         self.realtime = Realtime(self, realtime_key, realtime_secret, realtime_encryption_master_key)
 
     def with_options(
@@ -448,6 +450,7 @@ class AsyncBird(AsyncAPIClient):
         self.workspace = AsyncWorkspaceResource(self)
         self.organization = AsyncOrganizationResource(self)
         self.webhooks = AsyncWebhooks(self, webhook_secret)
+        self.webhook_callbacks = AsyncWebhookCallbacks(self)
         self.realtime = AsyncRealtime(self, realtime_key, realtime_secret, realtime_encryption_master_key)
 
     def with_options(

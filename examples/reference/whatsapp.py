@@ -467,6 +467,24 @@ def whatsapp_suppressions_remove() -> None:
     client.whatsapp.suppressions.remove("was_01krdgeqcxet5s7t44vh8rt9mg")
 
 
+def whatsapp_calling_permissions_list() -> None:
+    # A live permission means the contact agreed to calls from that number. An empty page
+    # only means none matches this identifier: try their other one (phone number or BSUID)
+    # before asking again.
+    permissions = client.whatsapp.calling_permissions.list(
+        from_="+15550001234",  # your WhatsApp number
+        to="+15550001111",  # the contact's phone number or BSUID
+    )
+    for permission in permissions.data or []:
+        print(permission.id, "permanent" if permission.is_permanent else permission.expires_at)
+
+
+def whatsapp_calling_permissions_get() -> None:
+    # A rejected, withdrawn or expired permission is not found.
+    permission = client.whatsapp.calling_permissions.get("wacp_01kc3m9z7ffqsv5d0c4cwg8xhn")
+    print(permission.to.phone_number or permission.to.bsuid, permission.expires_at or "permanent")
+
+
 def whatsapp_agents_notifications_create() -> None:
     # The agent decides whether and how to tell the contact. The answer reads
     # accepted; read it back to see whether the agent acted on it.
