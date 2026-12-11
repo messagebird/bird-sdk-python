@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from typing import TypedDict
 
 from bird._generated import (
+    EmailCompetitivePricingEstimate,
     EmailCompetitiveVolumeSeries,
 )
 from bird._resource import AsyncResource, Resource
@@ -15,19 +16,31 @@ from bird._types import RequestOptions
 class EmailCompetitiveVolumeSeriesParams(TypedDict, total=False):
     """Query params for ``client.email.competitive.volume_series``. Every key is optional."""
 
+    refresh: bool
     range: int
     brand_ids: Sequence[str]
+
+
+class _EmailCompetitivePricingEstimateParamsRequired(TypedDict):
+    operation: str
+
+
+class EmailCompetitivePricingEstimateParams(_EmailCompetitivePricingEstimateParamsRequired, total=False):
+    """Query params for ``client.email.competitive.pricing_estimate``. Keys on the base class are required."""
+
+    watchlist_brand_ids: Sequence[str]
 
 
 class EmailCompetitiveBase(Resource):
     def volume_series(
         self,
         *,
+        refresh: bool | None = None,
         range: int | None = None,
         brand_ids: Sequence[str] | None = None,
         options: RequestOptions | None = None,
     ) -> EmailCompetitiveVolumeSeries:
-        """Accepts up to 20 distinct watchlist entry IDs from `email.competitive.watchlist.get`. Omitting brand_ids requests the workspace's own line. Competitor lines retain the requested order after the workspace line, when present. Each line's source distinguishes estimated panel volume from the workspace's accepted sends. Returns daily series without pagination.
+        """Accepts up to 20 distinct watchlist entry IDs from `email.competitive.watchlist.get`. Omitting brand_ids requests the workspace's own line. Competitor lines retain the requested order after the workspace line, when present. Each line's source distinguishes estimated panel volume from the workspace's accepted sends. Returns daily series without pagination. Charged per covered brand once its monthly included requests run out, even when the answer holds no data; answers a panel failure cut short are free. A repeat within 24 hours replays free (`replayed`); only pass `refresh=true` when newer figures are needed. `cost` reports each request's charge. `402` means the wallet cannot pay, or `E24007` that the caller's monthly spend cap would be passed.
 
         ```python
         # Requires competitive:read permission in the target workspace.
@@ -43,10 +56,36 @@ class EmailCompetitiveBase(Resource):
         return self._get(
             "/v1/email/competitive/volume-series",
             {
+                "refresh": refresh,
                 "range": range,
                 "brand_ids": None if not brand_ids else ",".join(brand_ids),
             },
             EmailCompetitiveVolumeSeries,
+            options,
+        )
+
+    def pricing_estimate(
+        self,
+        *,
+        operation: str | None = None,
+        watchlist_brand_ids: Sequence[str] | None = None,
+        options: RequestOptions | None = None,
+    ) -> EmailCompetitivePricingEstimate:
+        """Call before a read that may be charged, such as a brand profile or a whole watchlist, when a person should agree to the cost first. `operation` names the read; pass `watchlist_brand_ids` for `volume_series` (the ids to plot) and for single-brand reads (exactly one). Use ids you already have, such as the one `email.competitive.watchlist.brands.create` returned; otherwise estimate `watchlist`, which takes no ids, and read it with the person's agreement to find them. `status` is `covered` when the read would be free, `priced` with `price.gross_amount` as the expected wallet debit, or `no_price`. Ask the person before reads costing more than 1 in the wallet's own currency (USD 1 or EUR 1) in total.
+
+        ```python
+        # Requires competitive:read permission in the target workspace.
+        estimate = client.email.competitive.pricing_estimate(operation="watchlist")
+        print(estimate.model_dump_json())
+        ```
+        """
+        return self._get(
+            "/v1/email/competitive/pricing-estimate",
+            {
+                "operation": operation,
+                "watchlist_brand_ids": None if not watchlist_brand_ids else ",".join(watchlist_brand_ids),
+            },
+            EmailCompetitivePricingEstimate,
             options,
         )
 
@@ -55,11 +94,12 @@ class AsyncEmailCompetitiveBase(AsyncResource):
     async def volume_series(
         self,
         *,
+        refresh: bool | None = None,
         range: int | None = None,
         brand_ids: Sequence[str] | None = None,
         options: RequestOptions | None = None,
     ) -> EmailCompetitiveVolumeSeries:
-        """Accepts up to 20 distinct watchlist entry IDs from `email.competitive.watchlist.get`. Omitting brand_ids requests the workspace's own line. Competitor lines retain the requested order after the workspace line, when present. Each line's source distinguishes estimated panel volume from the workspace's accepted sends. Returns daily series without pagination.
+        """Accepts up to 20 distinct watchlist entry IDs from `email.competitive.watchlist.get`. Omitting brand_ids requests the workspace's own line. Competitor lines retain the requested order after the workspace line, when present. Each line's source distinguishes estimated panel volume from the workspace's accepted sends. Returns daily series without pagination. Charged per covered brand once its monthly included requests run out, even when the answer holds no data; answers a panel failure cut short are free. A repeat within 24 hours replays free (`replayed`); only pass `refresh=true` when newer figures are needed. `cost` reports each request's charge. `402` means the wallet cannot pay, or `E24007` that the caller's monthly spend cap would be passed.
 
         ```python
         # Requires competitive:read permission in the target workspace.
@@ -75,9 +115,35 @@ class AsyncEmailCompetitiveBase(AsyncResource):
         return await self._get(
             "/v1/email/competitive/volume-series",
             {
+                "refresh": refresh,
                 "range": range,
                 "brand_ids": None if not brand_ids else ",".join(brand_ids),
             },
             EmailCompetitiveVolumeSeries,
+            options,
+        )
+
+    async def pricing_estimate(
+        self,
+        *,
+        operation: str | None = None,
+        watchlist_brand_ids: Sequence[str] | None = None,
+        options: RequestOptions | None = None,
+    ) -> EmailCompetitivePricingEstimate:
+        """Call before a read that may be charged, such as a brand profile or a whole watchlist, when a person should agree to the cost first. `operation` names the read; pass `watchlist_brand_ids` for `volume_series` (the ids to plot) and for single-brand reads (exactly one). Use ids you already have, such as the one `email.competitive.watchlist.brands.create` returned; otherwise estimate `watchlist`, which takes no ids, and read it with the person's agreement to find them. `status` is `covered` when the read would be free, `priced` with `price.gross_amount` as the expected wallet debit, or `no_price`. Ask the person before reads costing more than 1 in the wallet's own currency (USD 1 or EUR 1) in total.
+
+        ```python
+        # Requires competitive:read permission in the target workspace.
+        estimate = await client.email.competitive.pricing_estimate(operation="watchlist")
+        print(estimate.model_dump_json())
+        ```
+        """
+        return await self._get(
+            "/v1/email/competitive/pricing-estimate",
+            {
+                "operation": operation,
+                "watchlist_brand_ids": None if not watchlist_brand_ids else ",".join(watchlist_brand_ids),
+            },
+            EmailCompetitivePricingEstimate,
             options,
         )

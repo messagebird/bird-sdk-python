@@ -22,6 +22,7 @@ import pydantic
 from bird._base_client import AsyncAPIClient, SyncAPIClient
 from bird._constants import DEFAULT_MAX_RETRIES
 from bird._exceptions import BirdError
+from bird._models import _response_json, _validate_body
 from bird._types import omit, EmailDefaults, Omit
 from bird.resources.audiences_gen import AsyncAudiences, Audiences
 from bird.resources.contact_properties_gen import AsyncContactProperties, ContactProperties
@@ -131,11 +132,11 @@ def _client_certificate(
     return context
 
 
-def _decode(response: httpx.Response, cast_to: type[pydantic.BaseModel] | None) -> Any:
-    if response.status_code == 204 or not response.content:
+def _decode(response: httpx.Response, cast_to: type[pydantic.BaseModel] | None, strict: bool) -> Any:
+    if response.status_code == 204 or (not response.content and cast_to is None):
         return None
-    data = response.json()
-    return cast_to.model_validate(data) if cast_to is not None else data
+    data = _response_json(response)
+    return _validate_body(cast_to, data, response, strict=strict) if cast_to is not None else data
 
 
 def _with_overrides(
@@ -214,6 +215,7 @@ class Bird(SyncAPIClient):
         http_client: httpx.Client | None = None,
         client_cert: str | os.PathLike[str] | None = None,
         client_key: str | os.PathLike[str] | None = None,
+        strict_response_validation: bool = False,
         _mtls: bool = False,
     ) -> None:
         certificate = _client_certificate(client_cert, client_key, http_client)
@@ -239,6 +241,7 @@ class Bird(SyncAPIClient):
             "default_headers": default_headers,
             "default_query": default_query,
             "http_client": http_client,
+            "strict_response_validation": strict_response_validation,
             "_mtls": mtls,
         }
         # region and _mtls are kept so with_options() can re-resolve correctly, but they aren't base-client args.
@@ -310,6 +313,7 @@ class Bird(SyncAPIClient):
         default_headers: Mapping[str, str] | None | Omit = omit,
         default_query: Mapping[str, Any] | None | Omit = omit,
         http_client: httpx.Client | None | Omit = omit,
+        strict_response_validation: bool | Omit = omit,
     ) -> "Bird":
         """Return a new client with some options overridden, reusing this client's
         HTTP connection pool (the derived client never closes it) unless you pass
@@ -324,23 +328,23 @@ class Bird(SyncAPIClient):
             "realtime_encryption_master_key": realtime_encryption_master_key,
             "email_defaults": email_defaults, "timeout": timeout,
             "max_retries": max_retries, "default_headers": default_headers, "default_query": default_query,
-            "http_client": http_client,
+            "http_client": http_client, "strict_response_validation": strict_response_validation,
         }))
 
     def get(self, path: str, *, cast_to: type[pydantic.BaseModel] | None = None, **options: Any) -> Any:
-        return _decode(self.request("GET", path, **options), cast_to)
+        return _decode(self.request("GET", path, **options), cast_to, self._strict_response_validation)
 
     def post(self, path: str, *, body: Any = None, cast_to: type[pydantic.BaseModel] | None = None, **options: Any) -> Any:
-        return _decode(self.request("POST", path, body=body, **options), cast_to)
+        return _decode(self.request("POST", path, body=body, **options), cast_to, self._strict_response_validation)
 
     def put(self, path: str, *, body: Any = None, cast_to: type[pydantic.BaseModel] | None = None, **options: Any) -> Any:
-        return _decode(self.request("PUT", path, body=body, **options), cast_to)
+        return _decode(self.request("PUT", path, body=body, **options), cast_to, self._strict_response_validation)
 
     def patch(self, path: str, *, body: Any = None, cast_to: type[pydantic.BaseModel] | None = None, **options: Any) -> Any:
-        return _decode(self.request("PATCH", path, body=body, **options), cast_to)
+        return _decode(self.request("PATCH", path, body=body, **options), cast_to, self._strict_response_validation)
 
     def delete(self, path: str, *, cast_to: type[pydantic.BaseModel] | None = None, **options: Any) -> Any:
-        return _decode(self.request("DELETE", path, **options), cast_to)
+        return _decode(self.request("DELETE", path, **options), cast_to, self._strict_response_validation)
 
 
 class AsyncBird(AsyncAPIClient):
@@ -374,6 +378,7 @@ class AsyncBird(AsyncAPIClient):
         http_client: httpx.AsyncClient | None = None,
         client_cert: str | os.PathLike[str] | None = None,
         client_key: str | os.PathLike[str] | None = None,
+        strict_response_validation: bool = False,
         _mtls: bool = False,
     ) -> None:
         certificate = _client_certificate(client_cert, client_key, http_client)
@@ -399,6 +404,7 @@ class AsyncBird(AsyncAPIClient):
             "default_headers": default_headers,
             "default_query": default_query,
             "http_client": http_client,
+            "strict_response_validation": strict_response_validation,
             "_mtls": mtls,
         }
         # region and _mtls are kept so with_options() can re-resolve correctly, but they aren't base-client args.
@@ -470,6 +476,7 @@ class AsyncBird(AsyncAPIClient):
         default_headers: Mapping[str, str] | None | Omit = omit,
         default_query: Mapping[str, Any] | None | Omit = omit,
         http_client: httpx.AsyncClient | None | Omit = omit,
+        strict_response_validation: bool | Omit = omit,
     ) -> "AsyncBird":
         """Return a new client with some options overridden, reusing this client's
         HTTP connection pool (the derived client never closes it) unless you pass
@@ -484,20 +491,20 @@ class AsyncBird(AsyncAPIClient):
             "realtime_encryption_master_key": realtime_encryption_master_key,
             "email_defaults": email_defaults, "timeout": timeout,
             "max_retries": max_retries, "default_headers": default_headers, "default_query": default_query,
-            "http_client": http_client,
+            "http_client": http_client, "strict_response_validation": strict_response_validation,
         }))
 
     async def get(self, path: str, *, cast_to: type[pydantic.BaseModel] | None = None, **options: Any) -> Any:
-        return _decode(await self.request("GET", path, **options), cast_to)
+        return _decode(await self.request("GET", path, **options), cast_to, self._strict_response_validation)
 
     async def post(self, path: str, *, body: Any = None, cast_to: type[pydantic.BaseModel] | None = None, **options: Any) -> Any:
-        return _decode(await self.request("POST", path, body=body, **options), cast_to)
+        return _decode(await self.request("POST", path, body=body, **options), cast_to, self._strict_response_validation)
 
     async def put(self, path: str, *, body: Any = None, cast_to: type[pydantic.BaseModel] | None = None, **options: Any) -> Any:
-        return _decode(await self.request("PUT", path, body=body, **options), cast_to)
+        return _decode(await self.request("PUT", path, body=body, **options), cast_to, self._strict_response_validation)
 
     async def patch(self, path: str, *, body: Any = None, cast_to: type[pydantic.BaseModel] | None = None, **options: Any) -> Any:
-        return _decode(await self.request("PATCH", path, body=body, **options), cast_to)
+        return _decode(await self.request("PATCH", path, body=body, **options), cast_to, self._strict_response_validation)
 
     async def delete(self, path: str, *, cast_to: type[pydantic.BaseModel] | None = None, **options: Any) -> Any:
-        return _decode(await self.request("DELETE", path, **options), cast_to)
+        return _decode(await self.request("DELETE", path, **options), cast_to, self._strict_response_validation)

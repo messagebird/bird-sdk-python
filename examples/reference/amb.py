@@ -214,3 +214,26 @@ def amb_suppressions_list() -> None:
 def amb_suppressions_add() -> None:
     result = client.amb.suppressions.add(address='opaque-customer', address_type='opaque_user_id')
     print(result)
+
+def amb_invitations_list() -> None:
+    result = client.amb.invitations.list(business_account_id='abz_01krdgeqcxet5s7t44vh8rt9mg', limit=2)
+    print(result)
+
+def amb_invitations_get() -> None:
+    result = client.amb.invitations.get('ain_01krdgeqcxet5s7t44vh8rt9mg')
+    print(result)
+
+def amb_invitations_send() -> None:
+    result = client.amb.invitations.send(
+        from_='b52d6267-2b62-4f8a-8842-0533d0f1dc07',
+        to='+14155550100',
+        notification={
+            'template_id': 'binaryChoice.engage.withImage',
+            'reference_id': 'case-1009273616',
+            'parameters': {
+                'brandName': 'Acme Retail',
+                'brandLogo': 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+            },
+        },
+    )
+    print(result)

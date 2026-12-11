@@ -15,7 +15,7 @@ class BillingWallets(Resource):
         *,
         options: RequestOptions | None = None,
     ) -> BillingWalletList:
-        """Read wallet balances for the organization authorized by your delegated user OAuth token. Requires org:billing:read; workspace and master API keys cannot read organization wallets."""
+        """Read wallet balances for the organization authorized by your organization master API key or delegated user OAuth token. Requires org:billing:read; workspace API keys cannot read organization wallets."""
         return self._get(
             "/v1/organization/billing/wallets",
             {},
@@ -30,7 +30,7 @@ class AsyncBillingWallets(AsyncResource):
         *,
         options: RequestOptions | None = None,
     ) -> BillingWalletList:
-        """Read wallet balances for the organization authorized by your delegated user OAuth token. Requires org:billing:read; workspace and master API keys cannot read organization wallets."""
+        """Read wallet balances for the organization authorized by your organization master API key or delegated user OAuth token. Requires org:billing:read; workspace API keys cannot read organization wallets."""
         return await self._get(
             "/v1/organization/billing/wallets",
             {},

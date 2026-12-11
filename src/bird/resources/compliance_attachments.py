@@ -19,6 +19,7 @@ from bird.resources.compliance_attachments_gen import (
     AsyncComplianceAttachmentsBase,
     ComplianceAttachmentsBase,
 )
+from bird._models import _parse_response
 
 _PATH = "/v1/compliance/attachments"
 # The largest file the server takes, an MP4; it checks each type's own limit.
@@ -98,7 +99,7 @@ class ComplianceAttachments(ComplianceAttachmentsBase):
         """
         files, fields = _upload(file, filename, description)
         response = self._client.request("POST", _PATH, body=fields, files=files, **_opts(options))
-        return ComplianceAttachment.model_validate(response.json())
+        return _parse_response(ComplianceAttachment, response, strict=self._client._strict_response_validation)
 
     def get(self, attachment_id: str, *, options: RequestOptions | None = None) -> ComplianceFile:
         """Download the bytes of an uploaded registration attachment, with the
@@ -127,7 +128,7 @@ class AsyncComplianceAttachments(AsyncComplianceAttachmentsBase):
         """Upload a supporting document; see :meth:`ComplianceAttachments.create`."""
         files, fields = _upload(file, filename, description)
         response = await self._client.request("POST", _PATH, body=fields, files=files, **_opts(options))
-        return ComplianceAttachment.model_validate(response.json())
+        return _parse_response(ComplianceAttachment, response, strict=self._client._strict_response_validation)
 
     async def get(self, attachment_id: str, *, options: RequestOptions | None = None) -> ComplianceFile:
         """Download an attachment's bytes; see :meth:`ComplianceAttachments.get`."""

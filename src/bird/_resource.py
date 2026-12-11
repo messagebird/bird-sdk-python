@@ -14,6 +14,7 @@ import pydantic
 
 from bird._base_client import AsyncAPIClient, SyncAPIClient
 from bird._types import RequestOptions
+from bird._models import _parse_response
 
 T = TypeVar("T", bound=pydantic.BaseModel)
 
@@ -71,7 +72,7 @@ class Resource:
         schemes: Sequence[str] | None = None,
     ) -> T:
         response = self._client.request("GET", path, **_creds(self._client, options, _request_kwargs(options, query), schemes))
-        return model.model_validate(response.json())
+        return _parse_response(model, response, strict=self._client._strict_response_validation)
 
     def _write(
         self,
@@ -85,7 +86,7 @@ class Resource:
     ) -> T:
         kwargs = _request_kwargs(options, query) if query else _opts(options)
         response = self._client.request(verb, path, body=body, **_creds(self._client, options, kwargs, schemes))
-        return model.model_validate(response.json())
+        return _parse_response(model, response, strict=self._client._strict_response_validation)
 
     def _write_none(
         self,
@@ -110,7 +111,7 @@ class Resource:
         schemes: Sequence[str] | None = None,
     ) -> T:
         response = self._client.request(verb, path, **_creds(self._client, options, _opts(options), schemes))
-        return model.model_validate(response.json())
+        return _parse_response(model, response, strict=self._client._strict_response_validation)
 
     def _action_none(self, verb: str, path: str, options: RequestOptions | None, schemes: Sequence[str] | None = None) -> None:
         self._client.request(verb, path, **_creds(self._client, options, _opts(options), schemes))
@@ -136,7 +137,7 @@ class Resource:
         ``last_operation`` is the only handle on it."""
         kwargs = _request_kwargs(options, query) if query else _opts(options)
         response = self._client.request("DELETE", path, **kwargs)
-        return model.model_validate(response.json())
+        return _parse_response(model, response, strict=self._client._strict_response_validation)
 
 
 class AsyncResource:
@@ -156,7 +157,7 @@ class AsyncResource:
         response = await self._client.request(
             "GET", path, **_creds(self._client, options, _request_kwargs(options, query), schemes)
         )
-        return model.model_validate(response.json())
+        return _parse_response(model, response, strict=self._client._strict_response_validation)
 
     async def _write(
         self,
@@ -170,7 +171,7 @@ class AsyncResource:
     ) -> T:
         kwargs = _request_kwargs(options, query) if query else _opts(options)
         response = await self._client.request(verb, path, body=body, **_creds(self._client, options, kwargs, schemes))
-        return model.model_validate(response.json())
+        return _parse_response(model, response, strict=self._client._strict_response_validation)
 
     async def _write_none(
         self,
@@ -195,7 +196,7 @@ class AsyncResource:
         schemes: Sequence[str] | None = None,
     ) -> T:
         response = await self._client.request(verb, path, **_creds(self._client, options, _opts(options), schemes))
-        return model.model_validate(response.json())
+        return _parse_response(model, response, strict=self._client._strict_response_validation)
 
     async def _action_none(self, verb: str, path: str, options: RequestOptions | None, schemes: Sequence[str] | None = None) -> None:
         await self._client.request(verb, path, **_creds(self._client, options, _opts(options), schemes))
@@ -219,4 +220,4 @@ class AsyncResource:
         """Async mirror of :meth:`Resource._delete_model`."""
         kwargs = _request_kwargs(options, query) if query else _opts(options)
         response = await self._client.request("DELETE", path, **kwargs)
-        return model.model_validate(response.json())
+        return _parse_response(model, response, strict=self._client._strict_response_validation)

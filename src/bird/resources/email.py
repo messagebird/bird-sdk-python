@@ -14,7 +14,7 @@ from bird._generated import (
     EmailMessageSendRequest,
 )
 
-from bird._models import _reject_nested_input_nulls, to_wire
+from bird._models import _parse_response, _reject_nested_input_nulls, to_wire
 from bird._response import APIResponse
 from bird.resources.email_mailboxes import AsyncEmailMailboxes, EmailMailboxes
 from bird.resources.email_threads import AsyncEmailThreads, EmailThreads
@@ -310,7 +310,7 @@ class Email(EmailBase):
             scheduled_at=scheduled_at, defaults=self._defaults, brand_id=brand_id,
         )
         response = self._client.request("POST", _PATH, body=body, **_opts(options))
-        return EmailMessage.model_validate(response.json())
+        return _parse_response(EmailMessage, response, strict=self._client._strict_response_validation)
 
     def send_batch(
         self,
@@ -349,7 +349,7 @@ class Email(EmailBase):
         """
         body = _batch_body(messages, self._defaults)
         response = self._client.request("POST", _BATCH_PATH, body=body, **_opts(options))
-        return EmailMessageBatchResponse.model_validate(response.json())
+        return _parse_response(EmailMessageBatchResponse, response, strict=self._client._strict_response_validation)
 
 
 class AsyncEmail(AsyncEmailBase):
@@ -415,7 +415,7 @@ class AsyncEmail(AsyncEmailBase):
             scheduled_at=scheduled_at, defaults=self._defaults, brand_id=brand_id,
         )
         response = await self._client.request("POST", _PATH, body=body, **_opts(options))
-        return EmailMessage.model_validate(response.json())
+        return _parse_response(EmailMessage, response, strict=self._client._strict_response_validation)
 
     async def send_batch(
         self,
@@ -425,7 +425,7 @@ class AsyncEmail(AsyncEmailBase):
     ) -> EmailMessageBatchResponse:
         body = _batch_body(messages, self._defaults)
         response = await self._client.request("POST", _BATCH_PATH, body=body, **_opts(options))
-        return EmailMessageBatchResponse.model_validate(response.json())
+        return _parse_response(EmailMessageBatchResponse, response, strict=self._client._strict_response_validation)
 
 
 class EmailWithRawResponse:
@@ -456,10 +456,10 @@ class EmailWithRawResponse:
             ip_pool_id=ip_pool_id, category=category, attachments=attachments,
             scheduled_at=scheduled_at, defaults=self._defaults, brand_id=brand_id,
         )
-        return APIResponse(self._client.request("POST", _PATH, body=body, **_opts(options)), EmailMessage)
+        return APIResponse(self._client.request("POST", _PATH, body=body, **_opts(options)), EmailMessage, strict=self._client._strict_response_validation)
 
     def get(self, message_id: str, *, options: RequestOptions | None = None) -> APIResponse[EmailMessage]:
-        return APIResponse(self._client.request("GET", f"{_PATH}/{message_id}", **_opts(options)), EmailMessage)
+        return APIResponse(self._client.request("GET", f"{_PATH}/{message_id}", **_opts(options)), EmailMessage, strict=self._client._strict_response_validation)
 
 
 class AsyncEmailWithRawResponse:
@@ -490,7 +490,7 @@ class AsyncEmailWithRawResponse:
             ip_pool_id=ip_pool_id, category=category, attachments=attachments,
             scheduled_at=scheduled_at, defaults=self._defaults, brand_id=brand_id,
         )
-        return APIResponse(await self._client.request("POST", _PATH, body=body, **_opts(options)), EmailMessage)
+        return APIResponse(await self._client.request("POST", _PATH, body=body, **_opts(options)), EmailMessage, strict=self._client._strict_response_validation)
 
     async def get(self, message_id: str, *, options: RequestOptions | None = None) -> APIResponse[EmailMessage]:
-        return APIResponse(await self._client.request("GET", f"{_PATH}/{message_id}", **_opts(options)), EmailMessage)
+        return APIResponse(await self._client.request("GET", f"{_PATH}/{message_id}", **_opts(options)), EmailMessage, strict=self._client._strict_response_validation)

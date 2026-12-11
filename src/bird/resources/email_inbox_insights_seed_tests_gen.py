@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from typing import TypedDict
 
 from bird._generated import (
+    EmailInboxInsightsSeedTestCoverage,
     EmailInboxInsightsSeedTestCreate,
     EmailInboxInsightsSeedTestRegistration,
     EmailInboxInsightsSeedTests,
@@ -13,6 +14,19 @@ from bird._generated import (
 from bird._models import to_wire
 from bird._resource import AsyncResource, Resource
 from bird._types import RequestOptions
+
+
+class _EmailInboxInsightsSeedTestsPreviewParamsRequired(TypedDict):
+    sending_domain: str
+    list_type: str
+    engagement_profile: str
+    regions: Sequence[str]
+
+
+class EmailInboxInsightsSeedTestsPreviewParams(_EmailInboxInsightsSeedTestsPreviewParamsRequired, total=False):
+    """Query params for ``client.email.inbox_insights.seed_tests.preview``. Keys on the base class are required."""
+
+    pass
 
 
 class _EmailInboxInsightsSeedTestsCreateRequired(TypedDict):
@@ -40,6 +54,41 @@ class EmailInboxInsightsSeedTestsListParams(_EmailInboxInsightsSeedTestsListPara
 
 
 class EmailInboxInsightsSeedTestsBase(Resource):
+    def preview(
+        self,
+        *,
+        sending_domain: str | None = None,
+        list_type: str | None = None,
+        engagement_profile: str | None = None,
+        regions: Sequence[str] | None = None,
+        options: RequestOptions | None = None,
+    ) -> EmailInboxInsightsSeedTestCoverage:
+        """Count seed addresses per mailbox provider for a pool, engagement profile and regions before `email.inbox_insights.seed_tests.create` or `email.seeding.settings.update`. Spends no allowance. Regions include provider groups: Gmail is in Primary Webmail, not a country region.
+
+        ```python
+        # Requires inbox_insights:read permission in the target workspace. Spends no allowance.
+        preview = client.email.inbox_insights.seed_tests.preview(
+            sending_domain="mail.example.com",
+            list_type="private",
+            engagement_profile="all",
+            regions=["Primary Webmail", "Europe - UK"],
+        )
+        for provider in preview.providers:
+            print(provider.mailbox_provider, provider.seed_count)
+        ```
+        """
+        return self._get(
+            "/v1/email/inbox-insights/seed-tests/coverage",
+            {
+                "sending_domain": sending_domain,
+                "list_type": list_type,
+                "engagement_profile": engagement_profile,
+                "regions": regions,
+            },
+            EmailInboxInsightsSeedTestCoverage,
+            options,
+        )
+
     def create(
         self,
         *,
@@ -50,7 +99,7 @@ class EmailInboxInsightsSeedTestsBase(Resource):
         label: str | None = None,
         options: RequestOptions | None = None,
     ) -> EmailInboxInsightsSeedTestRegistration:
-        """Register only when the intended send is ready. Read `email.inbox_insights.seed_tests.configuration.get` for supported options. CLI and MCP registration require OAuth login and browser confirmation: a signed-in person registers the test from the review page. Direct API and SDK calls register immediately. Registration spends organization-wide allowance and returns addresses; it sends no email. Use a separately authorized send to deliver the intended message to those addresses. Keep the same explicit Idempotency-Key and body after a lost response. On 409 E27008, contact support with the request ID and domain before starting another test. A new CLI or MCP invocation can create another proposal; executing it can register another batch. registration_id is for support, not a history lookup. The person reviewing a CLI or MCP proposal needs write access to the workspace.
+        """Register only when the intended send is ready. Read `email.inbox_insights.seed_tests.configuration.get` for supported options, then check providers with `email.inbox_insights.seed_tests.preview`: regions include provider groups, and Gmail is in Primary Webmail. The preview spends no allowance. CLI and MCP registration require OAuth login and browser confirmation: a signed-in person registers the test from the review page. Direct API and SDK calls register immediately. Registration spends organization-wide allowance and returns addresses; it sends no email. Use a separately authorized send to deliver the intended message to those addresses. Keep the same explicit Idempotency-Key and body after a lost response. On 409 E27008, contact support with the request ID and domain before starting another test. A new CLI or MCP invocation can create another proposal; executing it can register another batch. registration_id is for support, not a history lookup. The person reviewing a CLI or MCP proposal needs write access to the workspace.
 
         ```python
         # Requires inbox_insights:write permission in the target workspace.
@@ -130,6 +179,41 @@ class EmailInboxInsightsSeedTestsBase(Resource):
 
 
 class AsyncEmailInboxInsightsSeedTestsBase(AsyncResource):
+    async def preview(
+        self,
+        *,
+        sending_domain: str | None = None,
+        list_type: str | None = None,
+        engagement_profile: str | None = None,
+        regions: Sequence[str] | None = None,
+        options: RequestOptions | None = None,
+    ) -> EmailInboxInsightsSeedTestCoverage:
+        """Count seed addresses per mailbox provider for a pool, engagement profile and regions before `email.inbox_insights.seed_tests.create` or `email.seeding.settings.update`. Spends no allowance. Regions include provider groups: Gmail is in Primary Webmail, not a country region.
+
+        ```python
+        # Requires inbox_insights:read permission in the target workspace. Spends no allowance.
+        preview = await client.email.inbox_insights.seed_tests.preview(
+            sending_domain="mail.example.com",
+            list_type="private",
+            engagement_profile="all",
+            regions=["Primary Webmail", "Europe - UK"],
+        )
+        for provider in preview.providers:
+            print(provider.mailbox_provider, provider.seed_count)
+        ```
+        """
+        return await self._get(
+            "/v1/email/inbox-insights/seed-tests/coverage",
+            {
+                "sending_domain": sending_domain,
+                "list_type": list_type,
+                "engagement_profile": engagement_profile,
+                "regions": regions,
+            },
+            EmailInboxInsightsSeedTestCoverage,
+            options,
+        )
+
     async def create(
         self,
         *,
@@ -140,7 +224,7 @@ class AsyncEmailInboxInsightsSeedTestsBase(AsyncResource):
         label: str | None = None,
         options: RequestOptions | None = None,
     ) -> EmailInboxInsightsSeedTestRegistration:
-        """Register only when the intended send is ready. Read `email.inbox_insights.seed_tests.configuration.get` for supported options. CLI and MCP registration require OAuth login and browser confirmation: a signed-in person registers the test from the review page. Direct API and SDK calls register immediately. Registration spends organization-wide allowance and returns addresses; it sends no email. Use a separately authorized send to deliver the intended message to those addresses. Keep the same explicit Idempotency-Key and body after a lost response. On 409 E27008, contact support with the request ID and domain before starting another test. A new CLI or MCP invocation can create another proposal; executing it can register another batch. registration_id is for support, not a history lookup. The person reviewing a CLI or MCP proposal needs write access to the workspace.
+        """Register only when the intended send is ready. Read `email.inbox_insights.seed_tests.configuration.get` for supported options, then check providers with `email.inbox_insights.seed_tests.preview`: regions include provider groups, and Gmail is in Primary Webmail. The preview spends no allowance. CLI and MCP registration require OAuth login and browser confirmation: a signed-in person registers the test from the review page. Direct API and SDK calls register immediately. Registration spends organization-wide allowance and returns addresses; it sends no email. Use a separately authorized send to deliver the intended message to those addresses. Keep the same explicit Idempotency-Key and body after a lost response. On 409 E27008, contact support with the request ID and domain before starting another test. A new CLI or MCP invocation can create another proposal; executing it can register another batch. registration_id is for support, not a history lookup. The person reviewing a CLI or MCP proposal needs write access to the workspace.
 
         ```python
         # Requires inbox_insights:write permission in the target workspace.

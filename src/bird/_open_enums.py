@@ -401,6 +401,21 @@ class EmailCompetitiveCampaignSignal:
     READ_RATE_STANDOUT: Final = "read_rate_standout"
 
 
+class EmailCompetitiveDeclarationRefreshIssue:
+    """Values of EmailCompetitiveDeclarationRefreshIssue known at this SDK version (open enum)."""
+
+    ANCHOR_NOT_IN_PANEL: Final = "anchor_not_in_panel"
+    ANCHOR_UNVERIFIED: Final = "anchor_unverified"
+    COMPANY_CHANGED: Final = "company_changed"
+
+
+class EmailCompetitiveExcludedDomainSource:
+    """Values of EmailCompetitiveExcludedDomainSource known at this SDK version (open enum)."""
+
+    DECLARED_COMPANY: Final = "declared_company"
+    DEDICATED_IP: Final = "dedicated_ip"
+
+
 class EmailEventType:
     """Values of EmailEventType known at this SDK version (open enum)."""
 
@@ -1332,6 +1347,8 @@ __all__ = [
     "EmailClientPlatform",
     "EmailCompatibilityRuleID",
     "EmailCompetitiveCampaignSignal",
+    "EmailCompetitiveDeclarationRefreshIssue",
+    "EmailCompetitiveExcludedDomainSource",
     "EmailEventType",
     "EmailInboxInsightsDmarcReadinessReason",
     "EmailInboxInsightsDmarcVerdict",

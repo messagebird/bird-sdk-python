@@ -14,13 +14,24 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, AsyncIterator, Generator, Generic, Iterator, TypeVar
 
+import httpx
 import pydantic
 
 from bird._base_client import AsyncAPIClient, SyncAPIClient
 from bird._exceptions import BirdError
+from bird._models import _require_page, _response_json, _validate_response
 from bird._types import RequestOptions, omit
 
 T = TypeVar("T", bound=pydantic.BaseModel)
+
+
+def _parse_page(
+    item: type[T], response: httpx.Response, *, strict: bool
+) -> tuple[dict[str, Any], list[T], str | None]:
+    body = _response_json(response)
+    _require_page(body, response)
+    rows = [_validate_response(item, row, response, strict=strict) for row in body["data"]]
+    return body, rows, body["next_cursor"]
 
 
 def _request_kwargs(
@@ -74,10 +85,11 @@ class SyncPage(Generic[T]):
         self.data, self.next_cursor = self._fetch(query)
 
     def _fetch(self, query: dict[str, object], cursor: str | None = None) -> tuple[list[T], str | None]:
-        body = self._client.request(self._method, self._path, **_request_kwargs(self._options, query, cursor, self._body)).json()
+        response = self._client.request(self._method, self._path, **_request_kwargs(self._options, query, cursor, self._body))
+        body, rows, next_cursor = _parse_page(self._item, response, strict=self._client._strict_response_validation)
         if self.response is None:
             self.response = body
-        return [self._item.model_validate(row) for row in body.get("data", [])], body.get("next_cursor")
+        return rows, next_cursor
 
     def has_next_page(self) -> bool:
         return self.next_cursor is not None
@@ -119,10 +131,11 @@ class AsyncPage(Generic[T]):
         self.next_cursor: str | None = None
 
     async def _fetch(self, query: dict[str, object], cursor: str | None = None) -> tuple[list[T], str | None]:
-        body = (await self._client.request(self._method, self._path, **_request_kwargs(self._options, query, cursor, self._body))).json()
+        response = await self._client.request(self._method, self._path, **_request_kwargs(self._options, query, cursor, self._body))
+        body, rows, next_cursor = _parse_page(self._item, response, strict=self._client._strict_response_validation)
         if self.response is None:
             self.response = body
-        return [self._item.model_validate(row) for row in body.get("data", [])], body.get("next_cursor")
+        return rows, next_cursor
 
     async def _load_first(self) -> AsyncPage[T]:
         # Idempotent: the first page is fetched once and cached, so awaiting the

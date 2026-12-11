@@ -13,13 +13,16 @@ from typing import Generic, TypeVar
 import httpx
 import pydantic
 
+from bird._models import _parse_response
+
 T = TypeVar("T", bound=pydantic.BaseModel)
 
 
 class APIResponse(Generic[T]):
-    def __init__(self, response: httpx.Response, cast_to: type[T]) -> None:
+    def __init__(self, response: httpx.Response, cast_to: type[T], *, strict: bool = False) -> None:
         self.http_response = response
         self._cast_to = cast_to
+        self._strict = strict
 
     @property
     def status_code(self) -> int:
@@ -34,4 +37,4 @@ class APIResponse(Generic[T]):
         return self.http_response.headers.get("x-request-id")
 
     def parse(self) -> T:
-        return self._cast_to.model_validate(self.http_response.json())
+        return _parse_response(self._cast_to, self.http_response, strict=self._strict)

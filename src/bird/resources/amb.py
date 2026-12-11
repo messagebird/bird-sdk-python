@@ -8,6 +8,7 @@ from bird._base_client import AsyncAPIClient, SyncAPIClient
 from bird.resources.amb_gen import AsyncAmbBase, AmbBase
 from bird.resources.amb_business_accounts import AsyncAmbBusinessAccounts, AmbBusinessAccounts
 from bird.resources.amb_conversations_gen import AsyncAmbConversations, AmbConversations
+from bird.resources.amb_invitations_gen import AsyncAmbInvitations, AmbInvitations
 from bird.resources.amb_routing_rules_gen import AsyncAmbRoutingRules, AmbRoutingRules
 from bird.resources.amb_stats import AsyncAmbStats, AmbStats
 from bird.resources.amb_suppressions_gen import AsyncAmbSuppressions, AmbSuppressions
@@ -37,6 +38,7 @@ class Amb(AmbBase):
         super().__init__(client)
         self.business_accounts = AmbBusinessAccounts(client)
         self.conversations = AmbConversations(client)
+        self.invitations = AmbInvitations(client)
         self.routing_rules = AmbRoutingRules(client)
         self.stats = AmbStats(client)
         self.suppressions = AmbSuppressions(client)
@@ -92,6 +94,7 @@ class AsyncAmb(AsyncAmbBase):
         super().__init__(client)
         self.business_accounts = AsyncAmbBusinessAccounts(client)
         self.conversations = AsyncAmbConversations(client)
+        self.invitations = AsyncAmbInvitations(client)
         self.routing_rules = AsyncAmbRoutingRules(client)
         self.stats = AsyncAmbStats(client)
         self.suppressions = AsyncAmbSuppressions(client)

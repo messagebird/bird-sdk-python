@@ -106,6 +106,7 @@ class BaseClient:
         default_headers: Mapping[str, str] | None = None,
         default_query: Mapping[str, Any] | None = None,
         credentials: Mapping[str, tuple[str, str | None, str]] | None = None,
+        strict_response_validation: bool = False,
     ) -> None:
         # Extra credentials some operations require on top of the API key, keyed by
         # the security scheme that names them: {scheme: (header, value, how)}.
@@ -119,6 +120,7 @@ class BaseClient:
         )
         self._default_headers = dict(default_headers or {})
         self._default_query = dict(default_query or {})
+        self._strict_response_validation = strict_response_validation
 
     def _headers(
         self, extra_headers: Mapping[str, str] | None, idempotency_key: str | None

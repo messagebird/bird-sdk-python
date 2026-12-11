@@ -16,6 +16,7 @@ from bird._resource import _opts
 from bird._types import RequestOptions
 from bird._files import disposition_filename
 from bird.resources.whatsapp_files_gen import AsyncWhatsappFilesBase, WhatsappFilesBase
+from bird._models import _parse_response
 
 _PATH = "/v1/whatsapp/files"
 _MAX_FILE_BYTES = 100 << 20
@@ -103,7 +104,7 @@ class WhatsappFiles(WhatsappFilesBase):
         """
         files, fields = _upload(from_, file, filename, name, mime_type)
         response = self._client.request("POST", _PATH, body=fields, files=files, **_opts(options))
-        return WhatsAppFile.model_validate(response.json())
+        return _parse_response(WhatsAppFile, response, strict=self._client._strict_response_validation)
 
     def download(self, file_id: str, *, options: RequestOptions | None = None) -> WhatsappFileContent:
         """Download the bytes of a stored WhatsApp file, with its media type and
@@ -134,7 +135,7 @@ class AsyncWhatsappFiles(AsyncWhatsappFilesBase):
         """Upload a file to send by id; see :meth:`WhatsappFiles.create`."""
         files, fields = _upload(from_, file, filename, name, mime_type)
         response = await self._client.request("POST", _PATH, body=fields, files=files, **_opts(options))
-        return WhatsAppFile.model_validate(response.json())
+        return _parse_response(WhatsAppFile, response, strict=self._client._strict_response_validation)
 
     async def download(self, file_id: str, *, options: RequestOptions | None = None) -> WhatsappFileContent:
         """Download a stored file's bytes; see :meth:`WhatsappFiles.download`."""

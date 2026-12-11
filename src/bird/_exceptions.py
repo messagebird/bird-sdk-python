@@ -4,9 +4,12 @@ Catch ``BirdError`` for anything the SDK raises. ``APIError`` is every failure t
 originates from issuing a request — both transport failures with no HTTP response
 (``APIConnectionError`` / ``APITimeoutError``) and HTTP status errors
 (``APIStatusError`` and its subclasses), so ``except APIError`` catches a timeout or
-connection reset alongside a 500. ``APIStatusError`` carries the HTTP ``status_code``;
-branch on its ``type`` (the categories in ``ErrorType``) or catch
-``RateLimitError`` / ``ValidationError`` for the extra data they carry. A bad webhook
+connection reset alongside a 500. ``APIResponseValidationError``, also an
+``APIError``, reports a successful response the SDK cannot read: a body that is not
+JSON, or with ``strict_response_validation=True`` one that does not match its model.
+``APIStatusError`` carries the HTTP ``status_code``; branch on its ``type`` (the
+categories in ``ErrorType``) or catch ``RateLimitError`` / ``ValidationError`` for
+the extra data they carry. A bad webhook
 signature is ``WebhookVerificationError`` — it happens after a 200, so it is not an
 ``APIError``.
 """
@@ -132,6 +135,26 @@ class APITimeoutError(APIConnectionError):
 
     def __init__(self, message: str = "Request timed out.") -> None:
         super().__init__(message)
+
+
+class APIResponseValidationError(APIError):
+    """A successful response this SDK cannot read.
+
+    Raised for a body that is not JSON or not the JSON type the model needs, and for a
+    page of results whose ``data`` list, rows or cursors cannot be read, since built
+    loosely it would end or restart the listing. On a client built with
+    ``strict_response_validation=True`` it is also raised for a body that does not
+    match the model; by default such a body is built loosely instead.
+    ``status_code`` and ``request_id`` identify the response for support. The message
+    names the model, the failing field paths and their pydantic error types but not
+    the response body. Pydantic's own error is not chained, since it quotes response
+    values.
+    """
+
+    def __init__(self, message: str, *, status_code: int, request_id: str | None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.request_id = request_id
 
 
 class APIStatusError(APIError):

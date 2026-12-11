@@ -8,6 +8,21 @@ hierarchy, safe retries, pagination, and webhook verification.
 
 from __future__ import annotations
 
+import importlib as _importlib
+import warnings as _warnings
+
+from bird._import_warnings import SCHEMA_SHADOW_WARNING as _SCHEMA_SHADOW_WARNING
+
+# eSIM's wire field `schema` shadows a deprecated pydantic method yet still reads as
+# its value, so pydantic's import-time warning about it is noise for every importer.
+with _warnings.catch_warnings():
+    _warnings.filterwarnings(
+        "ignore",
+        message=_SCHEMA_SHADOW_WARNING,
+        category=UserWarning,
+    )
+    _importlib.import_module("bird._generated")
+
 from bird._client import AsyncBird, Bird
 from bird._generated import (
     EmailBroadcastTemplateUpdate,
@@ -582,6 +597,10 @@ from bird.resources.amb_routing_rules_gen import (
     AmbRoutingRulesListParams,
     AmbRoutingRulesCreateParams,
 )
+from bird.resources.amb_invitations_gen import (
+    AmbInvitationsListParams,
+    AmbInvitationsSendParams,
+)
 from bird.resources.amb_suppressions_gen import (
     AmbSuppressionsListParams,
     AmbSuppressionsAddParams,
@@ -621,6 +640,11 @@ from bird._generated import (
     AMBInboundStatsByIntentResponse,
     AMBInboundStatsResponse,
     AMBInboundStatsSummary,
+    AMBInvitation,
+    AMBInvitationList,
+    AMBInvitationNotification,
+    AMBInvitationResponseStatus,
+    AMBInvitationStatus,
     AMBMessage,
     AMBMessageEventList,
     AMBRoutingRule,
@@ -751,6 +775,8 @@ from bird._open_enums import (
     EmailInboxInsightsSeedEngagementProfile,
     EmailInboxInsightsSeedListType,
     EmailCompetitiveCampaignSignal,
+    EmailCompetitiveDeclarationRefreshIssue,
+    EmailCompetitiveExcludedDomainSource,
 
     EmailEventType,
     EmailRejectionReason,
@@ -832,6 +858,7 @@ from bird._sip_user_token import SipUserCredential, sign_sip_user_token
 from bird._exceptions import (
     APIConnectionError,
     APIError,
+    APIResponseValidationError,
     APIStatusError,
     APITimeoutError,
     BirdError,
@@ -876,6 +903,7 @@ from bird.resources.email_inbox_insights_domains_gen import (
 from bird.resources.email_inbox_insights_seed_tests_gen import (
     EmailInboxInsightsSeedTestsCreateParams,
     EmailInboxInsightsSeedTestsListParams,
+    EmailInboxInsightsSeedTestsPreviewParams,
 )
 from bird.resources.email_inbox_insights_seed_tests_configuration_gen import (
     EmailInboxInsightsSeedTestsConfigurationGetParams,
@@ -927,6 +955,7 @@ from bird._generated import (
     EmailInboxInsightsSeedTestRegistration,
     EmailInboxInsightsSeedTests,
     EmailInboxInsightsSeedTestConfiguration,
+    EmailInboxInsightsSeedTestCoverage,
 )
 
 __all__ = [
@@ -1011,6 +1040,13 @@ __all__ = [
     "AmbConversationsUpdateParams",
     "AmbListEventsParams",
     "AmbListParams",
+    "AMBInvitation",
+    "AMBInvitationList",
+    "AMBInvitationNotification",
+    "AMBInvitationResponseStatus",
+    "AMBInvitationStatus",
+    "AmbInvitationsListParams",
+    "AmbInvitationsSendParams",
     "AmbRoutingRulesCreateParams",
     "AmbRoutingRulesListParams",
     "AmbRoutingRulesUpdateParams",
@@ -1199,6 +1235,8 @@ __all__ = [
     "EmailInboxInsightsSeedEngagementProfile",
     "EmailInboxInsightsSeedListType",
     "EmailCompetitiveCampaignSignal",
+    "EmailCompetitiveDeclarationRefreshIssue",
+    "EmailCompetitiveExcludedDomainSource",
 
     "EmailCompetitiveBrandsSearchParams",
     "EmailCompetitiveVolumeSeriesParams",
@@ -1238,9 +1276,11 @@ __all__ = [
     "EmailInboxInsightsSeedTestRegistration",
     "EmailInboxInsightsSeedTests",
     "EmailInboxInsightsSeedTestConfiguration",
+    "EmailInboxInsightsSeedTestCoverage",
     "EmailInboxInsightsSeedTestsCreateParams",
     "EmailInboxInsightsSeedTestsListParams",
     "EmailInboxInsightsSeedTestsConfigurationGetParams",
+    "EmailInboxInsightsSeedTestsPreviewParams",
     "EmailSeedingAddressRotateParams",
     "EmailSeedingRunsListParams",
     "EmailSeedingSettingsUpdateParams",
@@ -1695,6 +1735,7 @@ __all__ = [
     "SipUserCredential",
     "sign_sip_user_token",
     "APIError",
+    "APIResponseValidationError",
     "APIStatusError",
     "RateLimitError",
     "ValidationError",

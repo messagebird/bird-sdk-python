@@ -392,6 +392,39 @@ def insights_email_competitive_volumeSeries() -> None:
     print(report.model_dump_json())
 
 
+def insights_email_competitive_pricingEstimate() -> None:
+    # Requires competitive:read permission in the target workspace.
+    estimate = client.email.competitive.pricing_estimate(operation="watchlist")
+    print(estimate.model_dump_json())
+
+
+def insights_email_competitive_declaration_get() -> None:
+    # Requires competitive:read permission in the target workspace.
+    declaration = client.email.competitive.declaration.get()
+    print(declaration.model_dump_json())
+
+
+def insights_email_competitive_declaration_suggestions() -> None:
+    # Requires competitive:read permission in the target workspace.
+    found = client.email.competitive.declaration.suggestions()
+    for company in found.suggestions:
+        print(company.company_id, company.company_name, company.anchor_domains)
+
+
+def insights_email_competitive_declaration_set() -> None:
+    # Requires competitive:write permission in the target workspace.
+    found = client.email.competitive.declaration.suggestions()
+    company = next((s for s in found.suggestions if s.company_name == "Acme Group"), None)
+    if company is None:
+        raise ValueError("Acme Group is not among the suggestions")
+    declaration = client.email.competitive.declaration.set(
+        status="in_panel",
+        company_id=company.company_id,
+        anchor_domain=company.anchor_domains[0],
+    )
+    print(declaration.model_dump_json())
+
+
 def insights_email_competitive_watchlist_brands_campaigns_list() -> None:
     # Requires competitive:read permission in the target workspace.
     watchlist = client.email.competitive.watchlist.get(range=30)
@@ -547,6 +580,18 @@ def seed_tests_configuration_get() -> None:
         raise ValueError("Verify mail.example.com in this workspace first")
     report = client.email.inbox_insights.seed_tests.configuration.get(sending_domain=sending_domain)
     print(report.model_dump_json())
+
+
+def seed_tests_preview() -> None:
+    # Requires inbox_insights:read permission in the target workspace. Spends no allowance.
+    preview = client.email.inbox_insights.seed_tests.preview(
+        sending_domain="mail.example.com",
+        list_type="private",
+        engagement_profile="all",
+        regions=["Primary Webmail", "Europe - UK"],
+    )
+    for provider in preview.providers:
+        print(provider.mailbox_provider, provider.seed_count)
 
 
 def seed_tests_list() -> None:

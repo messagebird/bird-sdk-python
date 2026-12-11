@@ -19,6 +19,7 @@ from bird._types import Omit, RequestOptions, omit
 from bird.resources.sms_gen import AsyncSmsBase, SmsBase
 from bird.resources.sms_messages import AsyncSmsMessages, SmsMessages
 from bird.resources.sms_stats import AsyncSmsStats, SmsStats
+from bird._models import _parse_response
 
 _PATH = "/v1/sms/messages"
 _BATCH_PATH = "/v1/sms/batches"
@@ -228,7 +229,7 @@ class Sms(SmsBase):
         """
         body = {"messages": [_message_body(m) for m in messages]}
         response = self._client.request("POST", _BATCH_PATH, body=body, **_opts(options))
-        return SMSMessageBatchResponse.model_validate(response.json())
+        return _parse_response(SMSMessageBatchResponse, response, strict=self._client._strict_response_validation)
 
 
 
@@ -288,4 +289,4 @@ class AsyncSms(AsyncSmsBase):
         """Send up to 100 independent SMS messages in one call."""
         body = {"messages": [_message_body(m) for m in messages]}
         response = await self._client.request("POST", _BATCH_PATH, body=body, **_opts(options))
-        return SMSMessageBatchResponse.model_validate(response.json())
+        return _parse_response(SMSMessageBatchResponse, response, strict=self._client._strict_response_validation)

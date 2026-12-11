@@ -56,15 +56,29 @@ def test_verb_post_casts_to_model() -> None:
     from bird import EmailMessage
 
     message = {
-        "id": "em_01krdgeqcxet5s7t44vh8rt9mg", "from": {"email": "a@b.com"}, "to": [{"email": "c@d.com"}], "subject": "Hi",
-        "category": "transactional", "status": "accepted",
-        "accepted_count": 1, "processed_count": 0, "delivered_count": 0, "bounced_count": 0,
-        "complained_count": 0, "deferred_count": 0, "rejected_count": 0,
-        "open_count": 0, "click_count": 0, "track_opens": True, "track_clicks": True,
+        "id": "em_01krdgeqcxet5s7t44vh8rt9mg",
+        "from": {"email": "a@b.com"},
+        "to": [{"email": "c@d.com"}],
+        "subject": "Hi",
+        "category": "transactional",
+        "status": "accepted",
+        "accepted_count": 1,
+        "processed_count": 0,
+        "delivered_count": 0,
+        "bounced_count": 0,
+        "complained_count": 0,
+        "deferred_count": 0,
+        "rejected_count": 0,
+        "open_count": 0,
+        "click_count": 0,
+        "track_opens": True,
+        "track_clicks": True,
         "created_at": "2026-01-01T00:00:00Z",
     }
     respx.post(f"{BASE}/v1/email/messages").mock(return_value=httpx.Response(200, json=message))
-    out = Bird(api_key="bk_eu1_s").post("/v1/email/messages", body={"subject": "Hi"}, cast_to=EmailMessage)
+    out = Bird(api_key="bk_eu1_s").post(
+        "/v1/email/messages", body={"subject": "Hi"}, cast_to=EmailMessage
+    )
     assert isinstance(out, EmailMessage)
     assert out.subject == "Hi"
 
@@ -127,3 +141,34 @@ async def test_async_verb_get() -> None:
     respx.get(f"{BASE}/v1/x").mock(return_value=httpx.Response(200, json={"ok": True}))
     async with AsyncBird(api_key="bk_eu1_s") as client:
         assert await client.get("/v1/x") == {"ok": True}
+
+
+@respx.mock
+def test_cached_wallet_response_without_purchase_balance_remains_readable() -> None:
+    from bird._generated import BillingWallet
+
+    wallet = {
+        "id": "wal_01krdgeqcxet5s7t44vh8rt9mg",
+        "currency_code": "USD",
+        "balance": "118.00",
+        "settled_balance": "150.00",
+        "renewal_reserved": "25.00",
+        "renewal_required": "30.00",
+        "collection_status": "none",
+        "collection_renewal": "0.00",
+        "collection_required": "0.00",
+        "collection_usage_buffer": "0.00",
+        "collection_deficit": "0.00",
+        "credit_limit": "0.00",
+        "provisional": False,
+        "created_at": "2026-11-01T00:00:00Z",
+        "updated_at": "2026-11-01T00:00:00Z",
+    }
+    respx.patch(f"{BASE}/v1/billing/wallets/{wallet['id']}").mock(
+        return_value=httpx.Response(200, json=wallet),
+    )
+    result = Bird(api_key="bk_eu1_s").patch(
+        f"/v1/billing/wallets/{wallet['id']}", cast_to=BillingWallet
+    )
+    assert result.balance == "118.00"
+    assert result.purchase_balance is None

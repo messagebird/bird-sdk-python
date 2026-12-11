@@ -15,12 +15,14 @@ from bird._types import RequestOptions
 class EmailCompetitiveWatchlistGetParams(TypedDict, total=False):
     """Query params for ``client.email.competitive.watchlist.get``. Every key is optional."""
 
+    refresh: bool
     range: int
 
 
 class EmailCompetitiveWatchlistNotableParams(TypedDict, total=False):
     """Query params for ``client.email.competitive.watchlist.notable``. Every key is optional."""
 
+    refresh: bool
     range: int
 
 
@@ -28,10 +30,11 @@ class EmailCompetitiveWatchlistBase(Resource):
     def get(
         self,
         *,
+        refresh: bool | None = None,
         range: int | None = None,
         options: RequestOptions | None = None,
     ) -> EmailCompetitiveWatchlist:
-        """Compare volume, campaigns per week, placement, reading and audience overlap across the existing watchlist in one read; no setup or per-brand reads are needed for these headline metrics. Each brand covers its tracked sending domains, not necessarily its whole program. `watchlist_brand_id` identifies a saved entry; `email.competitive.watchlist.brands.get` adds provider detail. Rate fields are fractions (0.2 means 20%); fields ending in percent already use percentages. Your measured sends and cadence cover the workspace; your panel rates and overlap describe its highest-volume sending domain. Overlap uses that domain's panel-observed audience as denominator. `provenance` identifies each metric's source. Panel read rate is not your open rate; placement rates cannot establish counts of your delivered messages in spam. Campaign cadence is not per-subscriber frequency. Interpret nulls by field: rates can be unavailable, while last_campaign can mean none was observed and overlap can mean no overlap was returned. Do not replace nulls with zeros.
+        """Compare volume, campaigns per week, placement, reading and audience overlap across the existing watchlist in one read; no setup or per-brand reads are needed for these headline metrics. Each brand covers its tracked sending domains, not necessarily its whole program. `watchlist_brand_id` identifies a saved entry; `email.competitive.watchlist.brands.get` adds provider detail. Rate fields are fractions (0.2 means 20%); fields ending in percent already use percentages, and fields ending in points are percentage points. Your measured sends and cadence cover the workspace; your panel rates and overlap describe its highest-volume sending domain. Overlap uses that domain's panel-observed audience as denominator. `provenance` identifies each metric's source. Panel read rate is not your open rate; placement rates cannot establish counts of your delivered messages in spam. Campaign cadence is not per-subscriber frequency. Interpret nulls by field: rates can be unavailable, while last_campaign can mean none was observed and overlap can mean no overlap was returned. Do not replace nulls with zeros. Charged per covered brand once its monthly included requests run out, even when the answer holds no data; answers a panel failure cut short are free. A repeat within 24 hours replays free (`replayed`); only pass `refresh=true` when newer figures are needed. `cost` reports each request's charge. Brands that now send from the workspace's own domains are listed in `own_brands` without figures or charge; reads naming them fail with `E24010`. `402` means the wallet cannot pay, or `E24007` that the caller's monthly spend cap would be passed. Price a read with `email.competitive.pricing_estimate` first, and ask the person before spending more than 1 in the wallet's own currency (USD 1 or EUR 1).
 
         ```python
         # Requires competitive:read permission in the target workspace.
@@ -42,6 +45,7 @@ class EmailCompetitiveWatchlistBase(Resource):
         return self._get(
             "/v1/email/competitive/watchlist",
             {
+                "refresh": refresh,
                 "range": range,
             },
             EmailCompetitiveWatchlist,
@@ -51,10 +55,11 @@ class EmailCompetitiveWatchlistBase(Resource):
     def notable(
         self,
         *,
+        refresh: bool | None = None,
         range: int | None = None,
         options: RequestOptions | None = None,
     ) -> EmailCompetitiveNotableFeed:
-        """Returns up to 100 findings across watched brands for the requested range. A campaign can appear for multiple signals, each with its own evidence. truncated reports omitted eligible findings; this report has no cursor pages. Each finding carries the watched-brand and campaign IDs for `email.competitive.watchlist.brands.campaigns.get`.
+        """Returns up to 100 findings across watched brands for the requested range. A campaign can appear for multiple signals, each with its own evidence. truncated reports omitted eligible findings; this report has no cursor pages. Each finding carries the watched-brand and campaign IDs for `email.competitive.watchlist.brands.campaigns.get`. Charged per covered brand once its monthly included requests run out, even when the answer holds no data; answers a panel failure cut short are free. A repeat within 24 hours replays free (`replayed`); only pass `refresh=true` when newer figures are needed. `cost` reports each request's charge. `402` means the wallet cannot pay, or `E24007` that the caller's monthly spend cap would be passed.
 
         ```python
         # Requires competitive:read permission in the target workspace.
@@ -65,6 +70,7 @@ class EmailCompetitiveWatchlistBase(Resource):
         return self._get(
             "/v1/email/competitive/watchlist/notable",
             {
+                "refresh": refresh,
                 "range": range,
             },
             EmailCompetitiveNotableFeed,
@@ -76,10 +82,11 @@ class AsyncEmailCompetitiveWatchlistBase(AsyncResource):
     async def get(
         self,
         *,
+        refresh: bool | None = None,
         range: int | None = None,
         options: RequestOptions | None = None,
     ) -> EmailCompetitiveWatchlist:
-        """Compare volume, campaigns per week, placement, reading and audience overlap across the existing watchlist in one read; no setup or per-brand reads are needed for these headline metrics. Each brand covers its tracked sending domains, not necessarily its whole program. `watchlist_brand_id` identifies a saved entry; `email.competitive.watchlist.brands.get` adds provider detail. Rate fields are fractions (0.2 means 20%); fields ending in percent already use percentages. Your measured sends and cadence cover the workspace; your panel rates and overlap describe its highest-volume sending domain. Overlap uses that domain's panel-observed audience as denominator. `provenance` identifies each metric's source. Panel read rate is not your open rate; placement rates cannot establish counts of your delivered messages in spam. Campaign cadence is not per-subscriber frequency. Interpret nulls by field: rates can be unavailable, while last_campaign can mean none was observed and overlap can mean no overlap was returned. Do not replace nulls with zeros.
+        """Compare volume, campaigns per week, placement, reading and audience overlap across the existing watchlist in one read; no setup or per-brand reads are needed for these headline metrics. Each brand covers its tracked sending domains, not necessarily its whole program. `watchlist_brand_id` identifies a saved entry; `email.competitive.watchlist.brands.get` adds provider detail. Rate fields are fractions (0.2 means 20%); fields ending in percent already use percentages, and fields ending in points are percentage points. Your measured sends and cadence cover the workspace; your panel rates and overlap describe its highest-volume sending domain. Overlap uses that domain's panel-observed audience as denominator. `provenance` identifies each metric's source. Panel read rate is not your open rate; placement rates cannot establish counts of your delivered messages in spam. Campaign cadence is not per-subscriber frequency. Interpret nulls by field: rates can be unavailable, while last_campaign can mean none was observed and overlap can mean no overlap was returned. Do not replace nulls with zeros. Charged per covered brand once its monthly included requests run out, even when the answer holds no data; answers a panel failure cut short are free. A repeat within 24 hours replays free (`replayed`); only pass `refresh=true` when newer figures are needed. `cost` reports each request's charge. Brands that now send from the workspace's own domains are listed in `own_brands` without figures or charge; reads naming them fail with `E24010`. `402` means the wallet cannot pay, or `E24007` that the caller's monthly spend cap would be passed. Price a read with `email.competitive.pricing_estimate` first, and ask the person before spending more than 1 in the wallet's own currency (USD 1 or EUR 1).
 
         ```python
         # Requires competitive:read permission in the target workspace.
@@ -90,6 +97,7 @@ class AsyncEmailCompetitiveWatchlistBase(AsyncResource):
         return await self._get(
             "/v1/email/competitive/watchlist",
             {
+                "refresh": refresh,
                 "range": range,
             },
             EmailCompetitiveWatchlist,
@@ -99,10 +107,11 @@ class AsyncEmailCompetitiveWatchlistBase(AsyncResource):
     async def notable(
         self,
         *,
+        refresh: bool | None = None,
         range: int | None = None,
         options: RequestOptions | None = None,
     ) -> EmailCompetitiveNotableFeed:
-        """Returns up to 100 findings across watched brands for the requested range. A campaign can appear for multiple signals, each with its own evidence. truncated reports omitted eligible findings; this report has no cursor pages. Each finding carries the watched-brand and campaign IDs for `email.competitive.watchlist.brands.campaigns.get`.
+        """Returns up to 100 findings across watched brands for the requested range. A campaign can appear for multiple signals, each with its own evidence. truncated reports omitted eligible findings; this report has no cursor pages. Each finding carries the watched-brand and campaign IDs for `email.competitive.watchlist.brands.campaigns.get`. Charged per covered brand once its monthly included requests run out, even when the answer holds no data; answers a panel failure cut short are free. A repeat within 24 hours replays free (`replayed`); only pass `refresh=true` when newer figures are needed. `cost` reports each request's charge. `402` means the wallet cannot pay, or `E24007` that the caller's monthly spend cap would be passed.
 
         ```python
         # Requires competitive:read permission in the target workspace.
@@ -113,6 +122,7 @@ class AsyncEmailCompetitiveWatchlistBase(AsyncResource):
         return await self._get(
             "/v1/email/competitive/watchlist/notable",
             {
+                "refresh": refresh,
                 "range": range,
             },
             EmailCompetitiveNotableFeed,
