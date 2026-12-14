@@ -227,7 +227,7 @@ except APIStatusError as err:
     print(err.status_code, err.code, err.request_id)
 ```
 
-Transient failures (timeouts, connection errors, 408, 429, and 5xx other than 501) retry automatically with jittered backoff that honors `Retry-After`; a mutation reuses one idempotency key across attempts. See [Idempotency](https://bird.com/docs/guides/idempotency) for what a retry replays and when it runs again.
+Transient failures (timeouts, connection errors, 408, 429, and 5xx other than 501) retry automatically with jittered backoff that honors `Retry-After`; a mutation reuses one idempotency key across attempts. If a retryable response sets `Retry-After` to more than 8 seconds, the SDK raises that response's error immediately. `APIStatusError.retry_after` gives the requested wait in seconds for HTTP errors, including 429 and 503. See [Idempotency](https://bird.com/docs/guides/idempotency) for what a retry replays and when it runs again.
 
 ## Raw response
 

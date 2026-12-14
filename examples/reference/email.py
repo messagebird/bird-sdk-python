@@ -425,6 +425,102 @@ def insights_email_competitive_declaration_set() -> None:
     print(declaration.model_dump_json())
 
 
+def insights_email_competitive_explore_search() -> None:
+    # Requires competitive:read permission in the target workspace.
+    found = client.email.competitive.explore.search(q="J Crew")
+    for brand in found.brands:
+        print(brand.brand_id, brand.name)
+
+
+def insights_email_competitive_explore_brands_get() -> None:
+    # Requires competitive:read permission in the target workspace.
+    brand = client.email.competitive.explore.brands.get("7558")
+    for d in brand.domains:
+        print(d.domain, d.projected_volume)
+
+
+def insights_email_competitive_explore_companies_brands_list() -> None:
+    # Requires competitive:read permission in the target workspace.
+    for brand in client.email.competitive.explore.companies.brands.list("5048", limit=25):
+        print(brand.brand_id, brand.name)
+
+
+def insights_email_competitive_explore_industries_brands_list() -> None:
+    # Requires competitive:read permission in the target workspace.
+    # An industry can hold over a thousand brands; this stops after the first hundred.
+    seen = 0
+    for brand in client.email.competitive.explore.industries.brands.list("8", limit=100):
+        print(brand.brand_id, brand.name)
+        seen += 1
+        if seen == 100:
+            break
+
+
+def insights_email_competitive_explore_estimate() -> None:
+    # Requires competitive:read permission in the target workspace.
+    estimate = client.email.competitive.explore.estimate(
+        operation="measure", domain="e.jcrew.com", metrics=["volume", "placement"]
+    )
+    if estimate.blocked_by:
+        print("the run would be refused:", estimate.blocked_by)
+    if estimate.price:
+        print(estimate.price.gross_amount)
+
+
+def insights_email_competitive_explore_domains_measures_get() -> None:
+    # Requires competitive:read permission in the target workspace.
+    # Charged one unit per metric: price it first with explore.estimate.
+    measures = client.email.competitive.explore.domains.measures.get("e.jcrew.com", metrics=["volume", "placement"])
+    print(measures.volume, measures.placement)
+
+
+def insights_email_competitive_explore_domains_campaigns_list() -> None:
+    # Requires competitive:read permission in the target workspace.
+    # Each page is charged one unit: price it first with explore.estimate, then read one page.
+    page = client.email.competitive.explore.domains.campaigns.list("e.jcrew.com", limit=25)
+    for campaign in page.data:
+        print(campaign.id, campaign.subject)
+    # The next page is another charged read: pass page.next_cursor as starting_after to buy it.
+
+
+def insights_email_competitive_explore_campaigns_get() -> None:
+    # Requires competitive:read permission in the target workspace.
+    # Charged one unit: the campaign list already carries these figures.
+    campaign = client.email.competitive.explore.campaigns.get("3914827265")
+    print(campaign.subject, campaign.reach)
+
+
+def insights_email_competitive_explore_campaigns_search() -> None:
+    # Requires competitive:read permission in the target workspace.
+    # Reads one page, charged one unit: price it first with explore.estimate. Own campaigns
+    # are left out, so a page can hold fewer rows than its size.
+    page = client.email.competitive.explore.campaigns.search(subject="winter sale", only_commercial=True, limit=25)
+    for campaign in page.data:
+        print(campaign.sending_domain, campaign.subject)
+
+
+def insights_email_competitive_explore_ips_get() -> None:
+    # Requires competitive:read permission in the target workspace.
+    # Charged one unit: price it first with explore.estimate.
+    ip = client.email.competitive.explore.ips.get("13.110.210.245")
+    print(ip.domains, ip.placement, ip.sample_campaigns)
+
+
+def insights_email_competitive_explore_ip_ranges_total_get() -> None:
+    # Requires competitive:read permission in the target workspace.
+    # Charged one unit: price it first with explore.estimate.
+    total = client.email.competitive.explore.ip_ranges.total.get("13.110.210.0", last_block=255)
+    print(total.projected_inbox, total.projected_spam)
+
+
+def insights_email_competitive_explore_ip_ranges_ips_list() -> None:
+    # Requires competitive:read permission in the target workspace.
+    # Charged one unit for the whole range: price it first with explore.estimate.
+    scan = client.email.competitive.explore.ip_ranges.ips.list("13.110.210.0", last_block=255)
+    for row in scan.data or []:
+        print(row.ip, row.domains)
+
+
 def insights_email_competitive_watchlist_brands_campaigns_list() -> None:
     # Requires competitive:read permission in the target workspace.
     watchlist = client.email.competitive.watchlist.get(range=30)

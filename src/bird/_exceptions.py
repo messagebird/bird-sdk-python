@@ -19,6 +19,8 @@ from __future__ import annotations
 import datetime
 import email.utils
 import json
+import re
+import sys
 from dataclasses import dataclass
 from typing import Any, Mapping
 
@@ -161,8 +163,9 @@ class APIStatusError(APIError):
     """An error returned by the Bird API, carrying its HTTP status — the base for
     every server-side failure.
 
-    Branch on ``type`` for the coarse category, or catch ``RateLimitError`` /
-    ``ValidationError`` for the extra data they carry. ``request_id`` correlates
+    Branch on ``type`` for the coarse category, or catch ``RateLimitError`` or
+    ``ValidationError``. ``retry_after`` is the server-advised wait in seconds,
+    or ``None`` when the header is absent or invalid. ``request_id`` correlates
     with the ``X-Request-Id`` response header — the fastest way to get support help.
     """
 
@@ -176,6 +179,7 @@ class APIStatusError(APIError):
         name: str | None = None,
         doc_url: str | None = None,
         request_id: str | None = None,
+        retry_after: float | None = None,
         param: str | None = None,
         vendor_code: str | None = None,
         remediation: str | None = None,
@@ -190,6 +194,7 @@ class APIStatusError(APIError):
         self.name = name
         self.doc_url = doc_url
         self.request_id = request_id
+        self.retry_after = retry_after
         self.param = param
         self.vendor_code = vendor_code
         self.remediation = remediation
@@ -203,10 +208,6 @@ class APIStatusError(APIError):
 
 class RateLimitError(APIStatusError):
     """A 429. ``retry_after`` is the server-advised wait in seconds, or ``None``."""
-
-    def __init__(self, *args: Any, retry_after: float | None = None, **kwargs: Any) -> None:
-        super().__init__(*args, **kwargs)
-        self.retry_after = retry_after
 
 
 class ValidationError(APIStatusError):
@@ -282,6 +283,7 @@ def from_response(status_code: int, body: bytes | str, headers: Mapping[str, str
         "name": data.get("name"),
         "doc_url": data.get("doc_url"),
         "request_id": request_id,
+        "retry_after": parse_retry_after(headers),
         "param": data.get("param"),
         "vendor_code": data.get("vendor_code"),
         "remediation": data.get("remediation"),
@@ -301,7 +303,7 @@ def from_response(status_code: int, body: bytes | str, headers: Mapping[str, str
     }
 
     if type_ == ErrorType.rate_limit:
-        return RateLimitError(message, retry_after=parse_retry_after(headers), **common)
+        return RateLimitError(message, **common)
     if type_ == ErrorType.validation:
         details = [
             ErrorDetail(param=d.get("param", ""), message=d.get("message", ""))
@@ -312,20 +314,50 @@ def from_response(status_code: int, body: bytes | str, headers: Mapping[str, str
     return APIStatusError(message, **common)
 
 
+_HTTP_WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+_HTTP_MONTH = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
+_HTTP_TIME = "[0-9]{2}:[0-9]{2}:[0-9]{2}"
+# The email parser discards trailing text and accepts zones other than GMT, so a
+# malformed date could still stop retries.
+_HTTP_DATE = re.compile(
+    rf"[A-Z][a-z]{{2}}, [0-9]{{2}} {_HTTP_MONTH} [0-9]{{4}} {_HTTP_TIME} GMT"
+    rf"|[A-Z][a-z]{{5,8}}, [0-9]{{2}}-{_HTTP_MONTH}-[0-9]{{2}} {_HTTP_TIME} GMT"
+    rf"|[A-Z][a-z]{{2}} {_HTTP_MONTH} (?: [0-9]|[0-9]{{2}}) {_HTTP_TIME} [0-9]{{4}}"
+)
+
+
 def parse_retry_after(headers: Mapping[str, str]) -> float | None:
     """Read a ``Retry-After`` header (delta-seconds or HTTP-date) as seconds. A
     negative or unparseable value returns ``None`` — a negative wait is meaningless."""
     value = _header(headers, "Retry-After")
     if not value:
         return None
+    value = value.strip(" \t")
+    if value.isascii() and value.isdigit():
+        # A valid interval can exceed the float range.
+        return min(float(value), sys.float_info.max)
+    if not _HTTP_DATE.fullmatch(value):
+        return None
     try:
-        seconds = float(int(value))
-    except ValueError:
-        try:
-            when = email.utils.parsedate_to_datetime(value)
-        except (TypeError, ValueError):
-            return None
-        seconds = (when - datetime.datetime.now(datetime.timezone.utc)).total_seconds()
+        when = email.utils.parsedate_to_datetime(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    # The email parser ignores the weekday. HTTP weekday names are English in every locale.
+    weekday, _, rest = value.partition(" ")
+    date_start = rest.partition(" ")[0]
+    name = _HTTP_WEEKDAYS[when.weekday()]
+    if "-" in date_start:  # RFC 850
+        expected = name + ","
+    elif date_start.isdigit():  # IMF-fixdate
+        expected = name[:3] + ","
+    else:  # asctime
+        expected = name[:3]
+    if weekday != expected:
+        return None
+    # The HTTP asctime format omits the zone but still represents UTC.
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=datetime.timezone.utc)
+    seconds = (when - datetime.datetime.now(datetime.timezone.utc)).total_seconds()
     return seconds if seconds >= 0 else None
 
 

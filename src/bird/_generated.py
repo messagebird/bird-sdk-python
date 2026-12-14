@@ -215,6 +215,10 @@ class UserID(RootModel[str]):
     root: str
 
 
+class OrganizationID(RootModel[str]):
+    root: str
+
+
 class EmailBlockID(RootModel[str]):
     root: str
 
@@ -276,10 +280,6 @@ class CurrencyCode(RootModel[str]):
 
 
 class ProductID(RootModel[str]):
-    root: str
-
-
-class OrganizationID(RootModel[str]):
     root: str
 
 
@@ -23578,7 +23578,7 @@ class EmailCompetitiveWatchlistBrand(BaseModel):
 
 
 class EmailCompetitiveCost(BaseModel):
-    "What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or viewed in the dashboard. An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read."
+    "What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read."
     model_config = ConfigDict(extra="allow")
     amount: Annotated[str, Field(
         description="Amount charged, as a decimal string. Net of tax, which applies to your wallet balance rather than to an individual charge.",
@@ -23622,7 +23622,7 @@ class EmailCompetitiveWatchlist(BaseModel):
         examples=[False],
     )]
     cost: Annotated[Optional[EmailCompetitiveCost], Field(
-        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or viewed in the dashboard. An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
     )]
 
 
@@ -23774,7 +23774,7 @@ class EmailCompetitiveNotableFeed(BaseModel):
         examples=[False],
     )]
     cost: Annotated[Optional[EmailCompetitiveCost], Field(
-        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or viewed in the dashboard. An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
     )]
 
 
@@ -23834,7 +23834,7 @@ class EmailCompetitiveBrandProfile(BaseModel):
         examples=[False],
     )]
     cost: Annotated[Optional[EmailCompetitiveCost], Field(
-        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or viewed in the dashboard. An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
     )]
 
 
@@ -23883,7 +23883,7 @@ class EmailCompetitiveCampaignFeed(BaseModel):
         examples=[False],
     )]
     cost: Annotated[Optional[EmailCompetitiveCost], Field(
-        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or viewed in the dashboard. An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
     )]
 
 
@@ -23943,7 +23943,7 @@ class EmailCompetitiveCampaignDetail(BaseModel):
         examples=[False],
     )]
     cost: Annotated[Optional[EmailCompetitiveCost], Field(
-        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or viewed in the dashboard. An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
     )]
 
 
@@ -24036,7 +24036,7 @@ class EmailCompetitiveSendTimeGrid(BaseModel):
         examples=[False],
     )]
     cost: Annotated[Optional[EmailCompetitiveCost], Field(
-        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or viewed in the dashboard. An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
     )]
 
 
@@ -24138,7 +24138,7 @@ class EmailCompetitiveVolumeSeries(BaseModel):
         examples=[False],
     )]
     cost: Annotated[Optional[EmailCompetitiveCost], Field(
-        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or viewed in the dashboard. An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
     )]
 
 
@@ -24368,6 +24368,943 @@ class EmailCompetitiveDeclarationSuggestions(BaseModel):
     truncated: Annotated[bool, Field(
         description="`true` when some verified sending domains were not looked up. One request looks up eight names, and a subdomain and its registered domain count as two.",
         examples=[False],
+    )]
+
+
+class EmailCompetitiveExploreBrandRef(BaseModel):
+    "A brand in the panel's catalog."
+    model_config = ConfigDict(extra="allow")
+    brand_id: Annotated[str, Field(
+        description="Identifier of the brand in the panel's catalog, used to add it to the watchlist. It is a string for the same reason a campaign id is: the values are wide enough that a client storing every number as a floating point value would round them, and a rounded identifier matches no brand at all.",
+        examples=["81531"],
+        max_length=19,
+        min_length=1,
+        pattern="^[0-9]+$",
+    )]
+    name: Annotated[str, Field(
+        description="The brand's name.",
+        examples=["J. Crew"],
+        min_length=1,
+    )]
+
+
+class EmailCompetitiveExploreCompanyRef(BaseModel):
+    "A company in the panel's catalog, which owns one or more brands."
+    model_config = ConfigDict(extra="allow")
+    company_id: Annotated[str, Field(
+        description="Identifier of a company in the panel's catalog. It is a string for the same reason a brand id is: the values are wide enough that a client storing every number as a floating point value would round them.",
+        examples=["1204"],
+        max_length=19,
+        min_length=1,
+        pattern="^[0-9]+$",
+    )]
+    name: Annotated[str, Field(
+        description="The company's name.",
+        examples=["J. Crew Group, Inc."],
+        min_length=1,
+    )]
+
+
+class EmailCompetitiveEspID(RootModel[str]):
+    root: str
+
+
+class EmailCompetitiveExploreEspRef(BaseModel):
+    "An email service provider in the panel's catalog."
+    model_config = ConfigDict(extra="allow")
+    esp_id: Annotated[str, Field(
+        description="Identifier of an email service provider in the panel's catalog. It is a string for the same reason a brand id is: the values are wide enough that a client storing every number as a floating point value would round them.",
+        examples=["3307"],
+        max_length=19,
+        min_length=1,
+        pattern="^[0-9]+$",
+    )]
+    name: Annotated[str, Field(
+        description="The email service provider's name.",
+        examples=["Salesforce Marketing Cloud"],
+        min_length=1,
+    )]
+
+
+class EmailCompetitiveIndustryID(RootModel[str]):
+    root: str
+
+
+class EmailCompetitiveExploreIndustryRef(BaseModel):
+    "An industry in the panel's catalog."
+    model_config = ConfigDict(extra="allow")
+    industry_id: Annotated[str, Field(
+        description="Identifier of an industry in the panel's catalog. It is a string for the same reason a brand id is: the values are wide enough that a client storing every number as a floating point value would round them.",
+        examples=["8"],
+        max_length=19,
+        min_length=1,
+        pattern="^[0-9]+$",
+    )]
+    name: Annotated[str, Field(
+        description="The industry's name.",
+        examples=["Apparel"],
+        min_length=1,
+    )]
+
+
+class EmailCompetitiveExploreEntities(BaseModel):
+    "The brands, companies, email service providers and industries whose names match the search, best match first, with at most 100 of each."
+    model_config = ConfigDict(extra="allow")
+    brands: Annotated[List[EmailCompetitiveExploreBrandRef], Field(
+        description="Matching brands. Look one up to see the domains it sends from.",
+        max_length=100,
+    )]
+    companies: Annotated[List[EmailCompetitiveExploreCompanyRef], Field(
+        description="Matching companies. Look one up to see its brands.",
+        max_length=100,
+    )]
+    esps: Annotated[List[EmailCompetitiveExploreEspRef], Field(
+        description="Matching email service providers.",
+        max_length=100,
+    )]
+    industries: Annotated[List[EmailCompetitiveExploreIndustryRef], Field(
+        description="Matching industries. Look one up to see its brands.",
+        max_length=100,
+    )]
+
+
+class EmailCompetitiveExploreBrandDomain(BaseModel):
+    "One domain a brand sends from."
+    model_config = ConfigDict(extra="allow")
+    domain: Annotated[str, Field(
+        description="The sending domain.",
+        examples=["e.jcrew.com"],
+        min_length=1,
+    )]
+    projected_volume: Annotated[int, Field(
+        description="Estimated messages sent from this domain over the panel's trailing 30 days, scaled from the panel's sample to the whole market. The list is not ordered by this figure.",
+        examples=[7600439],
+        ge=0,
+    )]
+
+
+class EmailCompetitiveExploreBrand(BaseModel):
+    "A brand in the panel's catalog and the domains it sends from."
+    model_config = ConfigDict(extra="allow")
+    brand_id: Annotated[str, Field(
+        description="Identifier of the brand in the panel's catalog, used to add it to the watchlist. It is a string for the same reason a campaign id is: the values are wide enough that a client storing every number as a floating point value would round them, and a rounded identifier matches no brand at all.",
+        examples=["81531"],
+        max_length=19,
+        min_length=1,
+        pattern="^[0-9]+$",
+    )]
+    domains: Annotated[List[EmailCompetitiveExploreBrandDomain], Field(
+        description="The domains the brand sends from, at most 100, ordered by the panel's rank (observed volume), not by `projected_volume`, so the figures need not descend. If `own_results_excluded` is true, creating a new watchlist entry is refused (`E24006`). Otherwise the first domain is the one a new entry would track. Existing entries keep their stored tracked domains; resuming an entry checks those domains for ownership.",
+        max_length=100,
+    )]
+    truncated: Annotated[bool, Field(
+        description="Whether eligible domains were omitted because of the 100-domain limit. Own-domain filtering is reported separately in `own_results_excluded`.",
+        examples=[False],
+    )]
+    own_results_excluded: Annotated[bool, Field(
+        description="Whether domains that are the workspace's own were left out. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.",
+        examples=[False],
+    )]
+
+
+class EmailCompetitiveExploreBrandList(BaseModel):
+    "One page of a company's or an industry's brands, in the panel's catalog order. Pages follow the panel's own page numbers: `next_cursor` and `prev_cursor` name the next and previous page, `refresh_cursor` is always null, and a cursor keeps the size of the first page, so `limit` applies to the first page only."
+    model_config = ConfigDict(extra="allow")
+    data: Annotated[List[EmailCompetitiveExploreBrandRef], Field(max_length=100)]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["cDE6MToyNQ"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Always null. The panel catalog supports page navigation, not refresh anchors.",
+    )]
+
+
+class EmailCompetitiveExploreDomain(RootModel[str]):
+    root: str
+
+
+class EmailCompetitiveExploreMetric(StrEnum):
+    volume = "volume"
+    placement = "placement"
+    cadence = "cadence"
+    read_rate = "read_rate"
+    esp = "esp"
+
+
+class EmailCompetitiveExplorePeriod(BaseModel):
+    "The window an Explore answer covers, as UTC dates, both inclusive."
+    model_config = ConfigDict(extra="allow")
+    from_: Annotated[str, Field(
+        alias="from",
+        description="First UTC day of the window, inclusive.",
+        examples=["2026-11-03"],
+        min_length=1,
+    )]
+    to: Annotated[str, Field(
+        description="Last UTC day of the window, inclusive.",
+        examples=["2026-12-03"],
+        min_length=1,
+    )]
+
+
+class EmailCompetitiveExploreVolumeTotal(BaseModel):
+    "Volume over the whole window. Raw counts are what the panel's members received; projected counts scale them to the estimated mailbox population."
+    model_config = ConfigDict(extra="allow")
+    raw_inbox: Annotated[int, Field(
+        description="Messages panel members received in the inbox.",
+        examples=[4723],
+        ge=0,
+    )]
+    raw_spam: Annotated[int, Field(
+        description="Messages panel members received in spam.",
+        examples=[56],
+        ge=0,
+    )]
+    projected_inbox: Annotated[int, Field(
+        description="Estimated inbox deliveries across all mailboxes.",
+        examples=[45470475],
+        ge=0,
+    )]
+    projected_spam: Annotated[int, Field(
+        description="Estimated spam deliveries across all mailboxes.",
+        examples=[693691],
+        ge=0,
+    )]
+
+
+class EmailCompetitiveExploreVolumeGrain(StrEnum):
+    day = "day"
+    week = "week"
+    month = "month"
+
+
+class EmailCompetitiveExploreVolumeBucket(BaseModel):
+    "Volume over one bucket of the series: a UTC day, a week (Monday to Sunday) or a calendar month. The first and last buckets are cut to the window, so none reaches outside it."
+    model_config = ConfigDict(extra="allow")
+    period_start: Annotated[str, Field(
+        description="First UTC day of the bucket, inclusive.",
+        examples=["2026-11-01"],
+        min_length=1,
+    )]
+    period_end: Annotated[str, Field(
+        description="Last UTC day of the bucket, inclusive.",
+        examples=["2026-11-30"],
+        min_length=1,
+    )]
+    raw_inbox: Annotated[int, Field(
+        description="Messages panel members received in the inbox.",
+        examples=[8963],
+        ge=0,
+    )]
+    raw_spam: Annotated[int, Field(
+        description="Messages panel members received in spam.",
+        examples=[120],
+        ge=0,
+    )]
+    projected_inbox: Annotated[int, Field(
+        description="Estimated inbox deliveries across all mailboxes.",
+        examples=[86012345],
+        ge=0,
+    )]
+    projected_spam: Annotated[int, Field(
+        description="Estimated spam deliveries across all mailboxes.",
+        examples=[1153210],
+        ge=0,
+    )]
+
+
+class EmailCompetitiveExploreVolume(BaseModel):
+    "The domain's volume over the window, in total and as a series."
+    model_config = ConfigDict(extra="allow")
+    status: Annotated[EmailCompetitivePanelStatus, Field(
+        description="Whether panel figures are available for a row, and when they are not, why.\n\n`ok` means the panel reported figures for the requested period. `not_in_panel`\nmeans the panel does not track the sending domain at all, which is common for\nsmaller and newer senders. `no_data` means the panel tracks the domain but\nobserved no mail from it in the period. `unavailable` means the figures could\nnot be retrieved this time and the same request may well succeed on a retry.",
+    )]
+    total: Annotated[Optional[EmailCompetitiveExploreVolumeTotal], Field(
+        description="Volume over the whole window; null when `status` is `unavailable`.",
+    )]
+    grain: Annotated[Optional[EmailCompetitiveExploreVolumeGrain], Field(
+        description="The width of each series bucket, which the panel sets from the window's length:\n\n- `day` for windows up to 31 days.\n- `week` for windows up to 182 days.\n- `month` (calendar months) beyond that.\n\n`null` when the series could not be read or holds no bucket.",
+    )]
+    series: Annotated[List[EmailCompetitiveExploreVolumeBucket], Field(
+        description="The window's buckets, oldest first. Empty when `status` is `unavailable`.",
+    )]
+
+
+class EmailCompetitiveExplorePlacementRow(BaseModel):
+    "How one mailbox provider placed the domain's mail over the window."
+    model_config = ConfigDict(extra="allow")
+    mailbox_provider: Annotated[str, Field(
+        description="A mailbox provider, as the email panel identifies it. A lowercase identifier rather than a\ndisplay name, so pick your own label for it, and treat the set as open: the panel reports\nwhichever providers it observed, and `gmail`, `hotmail`, `yahoo`, `aol` and `comcast` are the\nones it returns most. Apple never appears, because the panel does not measure it, so a surface\noffering an Apple row has no measurement behind it.\n\nThe panel's buckets are not the same as the ones the [mailbox-provider stats\nbreakdown](/docs/api/reference/get-email-stats-by-mailbox-provider) reports: Microsoft's\nproperties appear here as `hotmail` rather than `microsoft`, and Apple is absent, so the two\nare not a joinable dimension.",
+        examples=["gmail"],
+        min_length=1,
+    )]
+    inbox_rate: Annotated[float, Field(
+        description="Share of the domain's mail this provider put in the inbox, as a fraction.",
+        examples=[0.862],
+        ge=0,
+        le=1,
+    )]
+    spam_rate: Annotated[float, Field(
+        description="Share of the domain's mail this provider put in spam, as a fraction.",
+        examples=[0.091],
+        ge=0,
+        le=1,
+    )]
+
+
+class EmailCompetitiveExplorePlacement(BaseModel):
+    "Placement by mailbox provider over the window."
+    model_config = ConfigDict(extra="allow")
+    status: Annotated[EmailCompetitivePanelStatus, Field(
+        description="Whether panel figures are available for a row, and when they are not, why.\n\n`ok` means the panel reported figures for the requested period. `not_in_panel`\nmeans the panel does not track the sending domain at all, which is common for\nsmaller and newer senders. `no_data` means the panel tracks the domain but\nobserved no mail from it in the period. `unavailable` means the figures could\nnot be retrieved this time and the same request may well succeed on a retry.",
+    )]
+    providers: Annotated[List[EmailCompetitiveExplorePlacementRow], Field(
+        description="One row per provider the panel observed, in the order it returned them.",
+    )]
+
+
+class EmailCompetitiveExploreCadence(BaseModel):
+    "How often the domain sends campaigns. The panel averages whole weeks counted back from now, so this covers the whole weeks between `from` and now (at least one and at most 52), not the window's end: for a window ending in the past it spans more than the window, and for a start less than a week ago it spans the last 7 days."
+    model_config = ConfigDict(extra="allow")
+    status: Annotated[EmailCompetitivePanelStatus, Field(
+        description="Whether panel figures are available for a row, and when they are not, why.\n\n`ok` means the panel reported figures for the requested period. `not_in_panel`\nmeans the panel does not track the sending domain at all, which is common for\nsmaller and newer senders. `no_data` means the panel tracks the domain but\nobserved no mail from it in the period. `unavailable` means the figures could\nnot be retrieved this time and the same request may well succeed on a retry.",
+    )]
+    campaigns_per_week: Annotated[Optional[float], Field(
+        description="Average campaigns per week; null unless `status` is `ok`.",
+        examples=[4.5],
+        ge=0,
+    )]
+    weeks: Annotated[int, Field(
+        description="The whole weeks the average covers, counted back from now: the complete weeks between `from` and today, at least one and at most 52, the most the panel averages.",
+        examples=[4],
+        ge=1,
+        le=52,
+    )]
+
+
+class EmailCompetitiveExploreReadRate(BaseModel):
+    "The share of the domain's mail that panel members read over the window. A panel read rate is not an open rate."
+    model_config = ConfigDict(extra="allow")
+    status: Annotated[EmailCompetitivePanelStatus, Field(
+        description="Whether panel figures are available for a row, and when they are not, why.\n\n`ok` means the panel reported figures for the requested period. `not_in_panel`\nmeans the panel does not track the sending domain at all, which is common for\nsmaller and newer senders. `no_data` means the panel tracks the domain but\nobserved no mail from it in the period. `unavailable` means the figures could\nnot be retrieved this time and the same request may well succeed on a retry.",
+    )]
+    rate: Annotated[Optional[float], Field(
+        description="The read rate as a fraction; null unless `status` is `ok`.",
+        examples=[0.112],
+        ge=0,
+        le=1,
+    )]
+
+
+class EmailCompetitiveExploreEsp(BaseModel):
+    "The email service providers the domain sends through and its estimated list size, over the panel's own trailing 30 days rather than the window."
+    model_config = ConfigDict(extra="allow")
+    status: Annotated[EmailCompetitivePanelStatus, Field(
+        description="Whether panel figures are available for a row, and when they are not, why.\n\n`ok` means the panel reported figures for the requested period. `not_in_panel`\nmeans the panel does not track the sending domain at all, which is common for\nsmaller and newer senders. `no_data` means the panel tracks the domain but\nobserved no mail from it in the period. `unavailable` means the figures could\nnot be retrieved this time and the same request may well succeed on a retry.",
+    )]
+    esps: Annotated[List[EmailCompetitiveExploreEspRef], Field(
+        description="The providers the panel detected. Often empty even for a domain that sends through one, so an empty list does not mean it uses none.",
+    )]
+    list_size: Annotated[Optional[int], Field(
+        description="Estimated number of recipients the domain mails; null when the panel has no estimate.",
+        examples=[1250000],
+        ge=1,
+    )]
+    as_of: Annotated[Optional[str], Field(
+        description="When the panel last computed these figures; null when it has not.",
+        examples=["2026-11-30T23:59:59.999Z"],
+    )]
+
+
+class EmailCompetitiveExploreMeasures(BaseModel):
+    "A domain's figures over the window. Each requested metric is present with its own `status`, and those not requested are absent."
+    model_config = ConfigDict(extra="allow")
+    domain: Annotated[str, Field(
+        description="The domain measured, lowercased and without a trailing dot.",
+        examples=["e.jcrew.com"],
+        min_length=1,
+    )]
+    period: Annotated[EmailCompetitiveExplorePeriod, Field(
+        description="The window an Explore answer covers, as UTC dates, both inclusive.",
+    )]
+    volume: Annotated[Optional[EmailCompetitiveExploreVolume], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The domain's volume over the window, in total and as a series.",
+    )] = None
+    placement: Annotated[Optional[EmailCompetitiveExplorePlacement], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Placement by mailbox provider over the window.",
+    )] = None
+    cadence: Annotated[Optional[EmailCompetitiveExploreCadence], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="How often the domain sends campaigns. The panel averages whole weeks counted back from now, so this covers the whole weeks between `from` and now (at least one and at most 52), not the window's end: for a window ending in the past it spans more than the window, and for a start less than a week ago it spans the last 7 days.",
+    )] = None
+    read_rate: Annotated[Optional[EmailCompetitiveExploreReadRate], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The share of the domain's mail that panel members read over the window. A panel read rate is not an open rate.",
+    )] = None
+    esp: Annotated[Optional[EmailCompetitiveExploreEsp], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The email service providers the domain sends through and its estimated list size, over the panel's own trailing 30 days rather than the window.",
+    )] = None
+    fetched_at: Annotated[str, Field(
+        description="When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.",
+        examples=["2026-11-30T09:00:00Z"],
+        min_length=1,
+    )]
+    replayed: Annotated[bool, Field(
+        description="Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.",
+        examples=[False],
+    )]
+    cost: Annotated[Optional[EmailCompetitiveCost], Field(
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
+    )]
+
+
+class EmailCompetitiveExploreCampaign(BaseModel):
+    "What the panel estimated about one campaign it observed."
+    model_config = ConfigDict(extra="allow")
+    id: Annotated[str, Field(
+        description="The identifier for this campaign. Use it to fetch this one campaign on its own.\n\nIt is a string, and it needs to stay one. The values are long enough that\nJavaScript, and any other language that stores every number as a floating point\nvalue, will round them, and a rounded identifier matches no campaign at all.\nCompare it and pass it back as text.",
+        examples=["3914827265"],
+        min_length=1,
+    )]
+    subject: Annotated[str, Field(
+        description="The subject line the panel saw on this campaign.",
+        examples=["The Summer Sale: 40% off everything"],
+        min_length=1,
+    )]
+    sent_at: Annotated[str, Field(
+        description="When the panel first saw this campaign arrive.",
+        examples=["2026-08-09T14:02:00Z"],
+        min_length=1,
+    )]
+    image_url: Annotated[Optional[str], Field(
+        description="Where the panel's capture of the rendered email can be fetched, null when it captured none. Panels image only some of what they observe, so an absent creative is an ordinary outcome rather than a failed one. The image is served from the panel's own host rather than from ours, so a page embedding it has to allow that host.",
+        examples=["https://images.example.com/creatives/c154c8c4-6356-40e6-92d2-7c6727ec36ca.jpg"],
+    )]
+    reach: Annotated[Optional[int], Field(
+        description="Estimated recipients this campaign reached, null when the panel observed the campaign but published no estimate for it.",
+        examples=[410000],
+    )]
+    read_rate: Annotated[Optional[float], Field(
+        description="Estimated share of recipients who read this campaign, null when the panel published no rate for it. Panel read rates count dwell time, so they do not move with the automatic opens that inflate a sender's own open rate.",
+        examples=[0.228],
+    )]
+    has_creative: Annotated[bool, Field(
+        description="Whether the panel captured the rendered email for this campaign.",
+        examples=[True],
+    )]
+    discount_percent: Annotated[Optional[float], Field(
+        description="The first recognized percentage-discount offer in the subject, null when none is recognized. Does not detect dollar discounts, free shipping or offers revealed only inside the email.",
+        examples=[40],
+    )]
+    inbox_rate: Annotated[Optional[float], Field(
+        description="Share of this campaign that reached an inbox, null when the panel observed it without recording where it landed. It describes this send rather than the brand's domain, so a single bad campaign is visible against a brand whose overall placement still looks healthy.",
+        examples=[0.879],
+    )]
+    spam_rate: Annotated[Optional[float], Field(
+        description="Share of this campaign that was filed as spam, null on the same terms.",
+        examples=[0.121],
+    )]
+    sending_domain: Annotated[str, Field(
+        description="The domain the campaign was sent from, the domain part of its from address, lowercased.",
+        examples=["e.jcrew.com"],
+        min_length=1,
+    )]
+
+
+class EmailCompetitiveExploreCampaignList(BaseModel):
+    "When a competitive answer was read from the panel, whether it is one returned again, and what the request cost."
+    model_config = ConfigDict(extra="allow")
+    data: Annotated[List[EmailCompetitiveExploreCampaign], Field(
+        description="The page's campaigns. The panel's synthetic daily low-volume entries and campaigns it recorded without a subject are left out, so a page can hold fewer than its size.",
+        max_length=100,
+    )]
+    period: Annotated[EmailCompetitiveExplorePeriod, Field(
+        description="The window an Explore answer covers, as UTC dates, both inclusive.",
+    )]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+    fetched_at: Annotated[str, Field(
+        description="When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.",
+        examples=["2026-11-30T09:00:00Z"],
+        min_length=1,
+    )]
+    replayed: Annotated[bool, Field(
+        description="Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.",
+        examples=[False],
+    )]
+    cost: Annotated[Optional[EmailCompetitiveCost], Field(
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
+    )]
+
+
+class EmailCompetitiveExploreSearchText(RootModel[str]):
+    root: str
+
+
+class EmailCompetitiveExploreFromAddress(RootModel[str]):
+    root: str
+
+
+class EmailCompetitiveExploreCampaignSearchList(BaseModel):
+    "When a competitive answer was read from the panel, whether it is one returned again, and what the request cost."
+    model_config = ConfigDict(extra="allow")
+    data: Annotated[List[EmailCompetitiveExploreCampaign], Field(
+        description="The page's campaigns. Campaigns sent from the workspace's own domains, the panel's synthetic daily low-volume entries and campaigns it recorded without a subject are left out, so a page can hold fewer than its size, or none. A campaign whose from address names no domain is credited to the search's `sending_domain` filter, then to its `from_address` filter's domain, and is left out when the search named neither. Such a campaign cannot be opened on its own (`E24004`), so use its figures here rather than searching again.",
+        max_length=100,
+    )]
+    period: Annotated[EmailCompetitiveExplorePeriod, Field(
+        description="The window an Explore answer covers, as UTC dates, both inclusive.",
+    )]
+    own_results_excluded: Annotated[bool, Field(
+        description="Whether campaigns sent from the workspace's own domains were left out of this page. The page is charged either way. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.",
+        examples=[False],
+    )]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+    fetched_at: Annotated[str, Field(
+        description="When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.",
+        examples=["2026-11-30T09:00:00Z"],
+        min_length=1,
+    )]
+    replayed: Annotated[bool, Field(
+        description="Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.",
+        examples=[False],
+    )]
+    cost: Annotated[Optional[EmailCompetitiveCost], Field(
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
+    )]
+
+
+class EmailCompetitiveExploreCampaignID(RootModel[str]):
+    root: str
+
+
+class EmailCompetitiveExploreCampaignDetail(BaseModel):
+    "When a competitive answer was read from the panel, whether it is one returned again, and what the request cost."
+    model_config = ConfigDict(extra="allow")
+    id: Annotated[str, Field(
+        description="The identifier for this campaign. Use it to fetch this one campaign on its own.\n\nIt is a string, and it needs to stay one. The values are long enough that\nJavaScript, and any other language that stores every number as a floating point\nvalue, will round them, and a rounded identifier matches no campaign at all.\nCompare it and pass it back as text.",
+        examples=["3914827265"],
+        min_length=1,
+    )]
+    subject: Annotated[str, Field(
+        description="The subject line the panel saw on this campaign.",
+        examples=["The Summer Sale: 40% off everything"],
+        min_length=1,
+    )]
+    sent_at: Annotated[str, Field(
+        description="When the panel first saw this campaign arrive.",
+        examples=["2026-08-09T14:02:00Z"],
+        min_length=1,
+    )]
+    image_url: Annotated[Optional[str], Field(
+        description="Where the panel's capture of the rendered email can be fetched, null when it captured none. Panels image only some of what they observe, so an absent creative is an ordinary outcome rather than a failed one. The image is served from the panel's own host rather than from ours, so a page embedding it has to allow that host.",
+        examples=["https://images.example.com/creatives/c154c8c4-6356-40e6-92d2-7c6727ec36ca.jpg"],
+    )]
+    reach: Annotated[Optional[int], Field(
+        description="Estimated recipients this campaign reached, null when the panel observed the campaign but published no estimate for it.",
+        examples=[410000],
+    )]
+    read_rate: Annotated[Optional[float], Field(
+        description="Estimated share of recipients who read this campaign, null when the panel published no rate for it. Panel read rates count dwell time, so they do not move with the automatic opens that inflate a sender's own open rate.",
+        examples=[0.228],
+    )]
+    has_creative: Annotated[bool, Field(
+        description="Whether the panel captured the rendered email for this campaign.",
+        examples=[True],
+    )]
+    discount_percent: Annotated[Optional[float], Field(
+        description="The first recognized percentage-discount offer in the subject, null when none is recognized. Does not detect dollar discounts, free shipping or offers revealed only inside the email.",
+        examples=[40],
+    )]
+    inbox_rate: Annotated[Optional[float], Field(
+        description="Share of this campaign that reached an inbox, null when the panel observed it without recording where it landed. It describes this send rather than the brand's domain, so a single bad campaign is visible against a brand whose overall placement still looks healthy.",
+        examples=[0.879],
+    )]
+    spam_rate: Annotated[Optional[float], Field(
+        description="Share of this campaign that was filed as spam, null on the same terms.",
+        examples=[0.121],
+    )]
+    fetched_at: Annotated[str, Field(
+        description="When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.",
+        examples=["2026-11-30T09:00:00Z"],
+        min_length=1,
+    )]
+    replayed: Annotated[bool, Field(
+        description="Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.",
+        examples=[False],
+    )]
+    cost: Annotated[Optional[EmailCompetitiveCost], Field(
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
+    )]
+    sending_domain: Annotated[str, Field(
+        description="The domain the campaign was sent from, the domain part of its from address, lowercased.",
+        examples=["e.jcrew.com"],
+        min_length=1,
+    )]
+
+
+class EmailCompetitiveExploreOperation(StrEnum):
+    measure = "measure"
+    domain_campaigns = "domain_campaigns"
+    campaign = "campaign"
+    campaign_search = "campaign_search"
+    body_search = "body_search"
+    ip = "ip"
+    ip_range_total = "ip_range_total"
+    ip_range_scan = "ip_range_scan"
+
+
+class EmailCompetitiveExploreIpv4(RootModel[str]):
+    root: str
+
+
+class EmailCompetitiveExploreEstimateStatus(StrEnum):
+    priced = "priced"
+    no_price = "no_price"
+
+
+class EmailCompetitiveExploreBlockedBy(StrEnum):
+    exploration_days_used = "exploration_days_used"
+    insufficient_funds = "insufficient_funds"
+    spend_cap_reached = "spend_cap_reached"
+
+
+class EmailCompetitiveExplorationTarget(BaseModel):
+    "One registrable domain the run would count a day for."
+    model_config = ConfigDict(extra="allow")
+    target: Annotated[str, Field(
+        description="The registrable domain the day limit counts, such as `jcrew.com` for `e.jcrew.com`.",
+        examples=["jcrew.com"],
+        min_length=1,
+    )]
+    days_used: Annotated[int, Field(
+        description="Distinct UTC days the organization explored it this calendar month (UTC).",
+        examples=[2],
+        ge=0,
+    )]
+    counts_new_day: Annotated[bool, Field(
+        description="Whether the run would count today as a new day; false when today is already counted.",
+        examples=[True],
+    )]
+    blocked: Annotated[bool, Field(
+        description="Whether this target has no day left, which refuses the run with `E24012`.",
+        examples=[False],
+    )]
+
+
+class EmailCompetitiveExploration(BaseModel):
+    "The organization's Explore plan limits and the days the run would use."
+    model_config = ConfigDict(extra="allow")
+    days_limit: Annotated[Optional[int], Field(
+        description="Distinct UTC days per calendar month the organization may explore one registrable domain; null when unlimited. A limit of 31 never refuses.",
+        examples=[3],
+        ge=0,
+    )]
+    history_days_max: Annotated[int, Field(
+        description="How many days back from today a window may start.",
+        examples=[90],
+        ge=0,
+    )]
+    targets: Annotated[List[EmailCompetitiveExplorationTarget], Field(
+        description="One entry per registrable domain the run counts a day for; empty for reads that count none.",
+    )]
+
+
+class EmailCompetitiveExploreEstimate(BaseModel):
+    "Advisory cost of one fresh Explore read, and whether anything would refuse it now. It reserves nothing and does not authorize the read: the wallet, spend caps and day usage can change before it runs. Repeating a read within 24 hours returns the saved answer for free, which this estimate does not consider."
+    model_config = ConfigDict(extra="allow")
+    operation: Annotated[EmailCompetitiveExploreOperation, Field(
+        description="A charged Explore read: `measure` reads a domain's figures (`email.competitive.explore.domains.measures.get`), `domain_campaigns` one page of a domain's campaigns (`email.competitive.explore.domains.campaigns.list`), `campaign` opens one campaign (`email.competitive.explore.campaigns.get`), `campaign_search` and `body_search` read one page of a campaign search (`email.competitive.explore.campaigns.search`) without and with `body`, `ip` one IPv4 address (`email.competitive.explore.ips.get`), `ip_range_total` a range's total volume (`email.competitive.explore.ip_ranges.total.get`) and `ip_range_scan` a range address by address (`email.competitive.explore.ip_ranges.ips.list`).",
+    )]
+    product: Annotated[str, Field(
+        description="The product the read is charged as, as it appears on usage and invoices.",
+        examples=["competitive_request"],
+        min_length=1,
+    )]
+    dimensions: Annotated[Dict[str, str], Field(
+        description="Billing dimensions identifying the rate-card row for this read.",
+    )]
+    units: Annotated[int, Field(
+        description="Units the read would be charged for, such as one per Measure metric.",
+        examples=[2],
+        ge=1,
+    )]
+    status: Annotated[EmailCompetitiveExploreEstimateStatus, Field(
+        description="`priced` includes the estimated charge. `no_price` means the read has no published price for your account; contact sales. Explore has no included requests, so the price is what a fresh run that answers in full is charged; a run a failure cuts short, or a replay of a charged answer, costs nothing.",
+    )]
+    price: Annotated[Optional[EmailCompetitivePricingEstimatePrice], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Estimated charge in the organization's wallet currency, priced as the read's own charge would be, with tax calculated separately.",
+    )] = None
+    blocked_by: Annotated[Optional[EmailCompetitiveExploreBlockedBy], Field(
+        description="What would refuse the run now, the first in the order the run checks them; `null` when\nnothing would:\n\n- `exploration_days_used`: a target has used its days this month (`E24012`), and they\n  reset on the 1st (UTC). Watching the domain's brand removes the limit only when the\n  brand lookup lists this domain first, since a watched brand tracks only that domain;\n  for any other of its domains, wait for the reset.\n- `insufficient_funds`: the wallet cannot pay (`E03000`). Top it up.\n- `spend_cap_reached`: the caller's monthly spend cap would be passed (`E24007`). An\n  organization admin must raise it, or set it again when it is in another currency\n  than the wallet.",
+    )]
+    exploration: Annotated[EmailCompetitiveExploration, Field(
+        description="The organization's Explore plan limits and the days the run would use.",
+    )]
+    as_of: Annotated[str, Field(
+        description="When the estimate was calculated.",
+        examples=["2026-11-30T09:00:00Z"],
+        min_length=1,
+    )]
+
+
+class EmailCompetitiveExploreIpPlacementRow(BaseModel):
+    "How one mailbox provider placed the mail sent from the address over the window."
+    model_config = ConfigDict(extra="allow")
+    mailbox_provider: Annotated[str, Field(
+        description="The provider exactly as the panel names it on IP reads, such as `Google`, `Hotmail` or `Mail.com`. Treat the set as open. These names are not the identifiers Measure and the watched reads use (`gmail`, `hotmail`), so the two cannot be joined.",
+        examples=["Google"],
+        min_length=1,
+    )]
+    inbox_rate: Annotated[float, Field(
+        description="Share of the address's mail this provider put in the inbox, as a fraction.",
+        examples=[0.945],
+        ge=0,
+        le=1,
+    )]
+    spam_rate: Annotated[float, Field(
+        description="Share of the address's mail this provider put in spam, as a fraction.",
+        examples=[0.055],
+        ge=0,
+        le=1,
+    )]
+
+
+class EmailCompetitiveExploreIpSampleCampaign(BaseModel):
+    "One campaign the panel saw sent from the address. The panel gives a sample no campaign identifier, so it cannot be opened."
+    model_config = ConfigDict(extra="allow")
+    sending_domain: Annotated[str, Field(
+        description="The domain the campaign was sent from.",
+        examples=["mail.jcrew.com"],
+        min_length=1,
+    )]
+    subject: Annotated[str, Field(
+        description="The campaign's subject, with personal details redacted by the panel.",
+        examples=["Get 60% OFF ALL OUTERWEAR for a limited time only!"],
+        min_length=1,
+    )]
+    first_seen_at: Annotated[str, Field(
+        description="When the panel first saw the campaign.",
+        examples=["2026-12-02T12:48:02Z"],
+        min_length=1,
+    )]
+    last_seen_at: Annotated[str, Field(
+        description="When the panel last saw the campaign.",
+        examples=["2026-12-02T13:01:56Z"],
+        min_length=1,
+    )]
+
+
+class EmailCompetitiveExploreIp(BaseModel):
+    "When a competitive answer was read from the panel, whether it is one returned again, and what the request cost."
+    model_config = ConfigDict(extra="allow")
+    ip: Annotated[str, Field(
+        description="The address.",
+        examples=["13.110.210.245"],
+        min_length=7,
+    )]
+    volume: Annotated[int, Field(
+        description="Messages the panel's members received from the address: a raw observation count, not a projection. A range's per-address counts do not add up to its range total.",
+        examples=[397],
+        ge=0,
+    )]
+    campaign_count: Annotated[int, Field(
+        description="Campaigns the panel saw sent from the address.",
+        examples=[31],
+        ge=0,
+    )]
+    first_seen_on: Annotated[Optional[str], Field(
+        description="The first UTC day in the window the panel saw mail from the address; the panel reports addresses by day. Null when it did not report one.",
+        examples=["2026-11-26"],
+    )]
+    last_seen_on: Annotated[Optional[str], Field(
+        description="The last UTC day in the window the panel saw mail from the address, inclusive. Null when it did not report one.",
+        examples=["2026-12-02"],
+    )]
+    blocklisted: Annotated[Optional[bool], Field(
+        description="Whether the panel found the address on a blocklist; null when it did not report it.",
+        examples=[False],
+    )]
+    domains: Annotated[List[str], Field(
+        description="The sending domains the panel saw on the address, without the workspace's own. A shared ESP address lists many unrelated senders.",
+    )]
+    placement: Annotated[List[EmailCompetitiveExploreIpPlacementRow], Field(
+        description="Placement by mailbox provider, in the order the panel returned them.",
+    )]
+    period: Annotated[EmailCompetitiveExplorePeriod, Field(
+        description="The window an Explore answer covers, as UTC dates, both inclusive.",
+    )]
+    sample_campaigns: Annotated[List[EmailCompetitiveExploreIpSampleCampaign], Field(
+        description="A sample of the campaigns the panel saw from the address, without those sent from the workspace's own domains.",
+    )]
+    own_results_excluded: Annotated[bool, Field(
+        description="Whether domains or sample campaigns that are the workspace's own were left out. The address's figures still include them.",
+        examples=[False],
+    )]
+    fetched_at: Annotated[str, Field(
+        description="When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.",
+        examples=["2026-11-30T09:00:00Z"],
+        min_length=1,
+    )]
+    replayed: Annotated[bool, Field(
+        description="Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.",
+        examples=[False],
+    )]
+    cost: Annotated[Optional[EmailCompetitiveCost], Field(
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
+    )]
+
+
+class EmailCompetitiveExploreIpRangeTotal(BaseModel):
+    "The panel's volume across an IPv4 range over the window. These are whole-range figures: they cover every sender on the addresses, so they can include the workspace's own sending through a shared address. They are not the sum of a range scan's per-address `volume`, which the panel counts differently."
+    model_config = ConfigDict(extra="allow")
+    start_ip: Annotated[str, Field(
+        description="The range's first address.",
+        examples=["13.110.210.0"],
+        min_length=7,
+    )]
+    end_ip: Annotated[str, Field(
+        description="The range's last address, inclusive.",
+        examples=["13.110.210.255"],
+        min_length=7,
+    )]
+    period: Annotated[EmailCompetitiveExplorePeriod, Field(
+        description="The window an Explore answer covers, as UTC dates, both inclusive.",
+    )]
+    raw_inbox: Annotated[int, Field(
+        description="Messages panel members received in the inbox from the range.",
+        examples=[17888],
+        ge=0,
+    )]
+    raw_spam: Annotated[int, Field(
+        description="Messages panel members received in spam from the range.",
+        examples=[292],
+        ge=0,
+    )]
+    projected_inbox: Annotated[int, Field(
+        description="Estimated inbox deliveries from the range across all mailboxes.",
+        examples=[377493490],
+        ge=0,
+    )]
+    projected_spam: Annotated[int, Field(
+        description="Estimated spam deliveries from the range across all mailboxes.",
+        examples=[6162125],
+        ge=0,
+    )]
+    fetched_at: Annotated[str, Field(
+        description="When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.",
+        examples=["2026-12-03T09:00:00Z"],
+        min_length=1,
+    )]
+    replayed: Annotated[bool, Field(
+        description="Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.",
+        examples=[False],
+    )]
+    cost: Annotated[Optional[EmailCompetitiveCost], Field(
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
+    )]
+
+
+class EmailCompetitiveExploreIpRow(BaseModel):
+    "What the panel saw sent from one address over the window. These are whole-IP figures: they cover every sender on the address, so on a shared address they can include the workspace's own sending even though its domains are left out of `domains`."
+    model_config = ConfigDict(extra="allow")
+    ip: Annotated[str, Field(
+        description="The address.",
+        examples=["13.110.210.245"],
+        min_length=7,
+    )]
+    volume: Annotated[int, Field(
+        description="Messages the panel's members received from the address: a raw observation count, not a projection. A range's per-address counts do not add up to its range total.",
+        examples=[397],
+        ge=0,
+    )]
+    campaign_count: Annotated[int, Field(
+        description="Campaigns the panel saw sent from the address.",
+        examples=[31],
+        ge=0,
+    )]
+    first_seen_on: Annotated[Optional[str], Field(
+        description="The first UTC day in the window the panel saw mail from the address; the panel reports addresses by day. Null when it did not report one.",
+        examples=["2026-11-26"],
+    )]
+    last_seen_on: Annotated[Optional[str], Field(
+        description="The last UTC day in the window the panel saw mail from the address, inclusive. Null when it did not report one.",
+        examples=["2026-12-02"],
+    )]
+    blocklisted: Annotated[Optional[bool], Field(
+        description="Whether the panel found the address on a blocklist; null when it did not report it.",
+        examples=[False],
+    )]
+    domains: Annotated[List[str], Field(
+        description="The sending domains the panel saw on the address, without the workspace's own. A shared ESP address lists many unrelated senders.",
+    )]
+    placement: Annotated[List[EmailCompetitiveExploreIpPlacementRow], Field(
+        description="Placement by mailbox provider, in the order the panel returned them.",
+    )]
+
+
+class EmailCompetitiveExploreIpRangeScan(BaseModel):
+    "The addresses in an IPv4 range the panel saw mail from over the window, one row each. Addresses with no traffic are left out, so `data` can be short or empty."
+    model_config = ConfigDict(extra="allow")
+    start_ip: Annotated[str, Field(
+        description="The range's first address.",
+        examples=["13.110.210.0"],
+        min_length=7,
+    )]
+    end_ip: Annotated[str, Field(
+        description="The range's last address, inclusive.",
+        examples=["13.110.210.255"],
+        min_length=7,
+    )]
+    period: Annotated[EmailCompetitiveExplorePeriod, Field(
+        description="The window an Explore answer covers, as UTC dates, both inclusive.",
+    )]
+    data: Annotated[List[EmailCompetitiveExploreIpRow], Field(
+        description="One row per address with traffic, in the panel's order. The organization's own dedicated IP addresses are left out, and so are the workspace's own domains within each row.",
+        max_length=256,
+    )]
+    own_results_excluded: Annotated[bool, Field(
+        description="Whether an own dedicated IP address with traffic, or one of the workspace's own domains, was left out. Each remaining row's figures still cover every sender on its address.",
+        examples=[False],
+    )]
+    fetched_at: Annotated[str, Field(
+        description="When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.",
+        examples=["2026-12-03T09:00:00Z"],
+        min_length=1,
+    )]
+    replayed: Annotated[bool, Field(
+        description="Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.",
+        examples=[False],
+    )]
+    cost: Annotated[Optional[EmailCompetitiveCost], Field(
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
     )]
 
 
@@ -34715,6 +35652,12 @@ class VoiceTrunkGateway(BaseModel):
         max_length=64,
         min_length=1,
     )]
+    name: Annotated[Optional[str], Field(
+        description="A label for this gateway, shown wherever the trunk's inbound routing refers to it. `null` when none was given.",
+        examples=["Amsterdam PBX"],
+        max_length=64,
+        min_length=1,
+    )] = None
     created_at: Annotated[str, Field(examples=["2026-05-20T09:14:52Z"], min_length=1)]
     updated_at: Annotated[str, Field(examples=["2026-05-25T16:42:01Z"], min_length=1)]
 
@@ -34753,6 +35696,13 @@ class VoiceTrunkGatewayCreate(BaseModel):
         examples=["1234#{number}"],
         max_length=64,
     )] = None
+    name: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A label for this gateway, shown wherever the trunk's inbound routing refers to it.",
+        examples=["Amsterdam PBX"],
+        max_length=64,
+        min_length=1,
+    )] = None
 
 
 class VoiceTrunkGatewayUpdate(BaseModel):
@@ -34783,6 +35733,12 @@ class VoiceTrunkGatewayUpdate(BaseModel):
         description="How this gateway formats the dialed number. In the template, `{number}`\nrepresents the number without its leading `+`. The result is placed before\nthe `sip_uri` host. For example, `1234#{number}` formats `+31201234567` as\n`sip:1234#31201234567@pbx.example.com:5060`.\n\nSend an empty string to go back to E.164, which is `+{number}`. A format\nwith no `{number}` at all sends every number this trunk answers to one fixed\nnumber, so `777000447973` reaches `sip:777000447973@pbx.example.com:5060`\nwhatever was dialed. The same rules as `origination_format` apply to what\nthe template may contain.",
         examples=["1234#{number}"],
         max_length=64,
+    )] = None
+    name: Annotated[Optional[str], Field(
+        description="A label for this gateway, shown wherever the trunk's inbound routing refers to it. `null` removes it.",
+        examples=["Amsterdam PBX"],
+        max_length=64,
+        min_length=1,
     )] = None
 
 

@@ -51,7 +51,7 @@ class EmailCompetitiveDeclarationResource(Resource):
         *,
         options: RequestOptions | None = None,
     ) -> EmailCompetitiveDeclarationSuggestions:
-        """Call before declaring the workspace's company. Each suggestion's `company_id` and one of its `anchor_domains` are what the declaration needs. An empty list with `complete: true` can mean the workspace has no verified sending domains, so check `domains.list` first. Declare `not_in_panel` only when verified sending domains exist and the list is empty with `complete: true` and `truncated: false`. With `complete: false` a lookup failed; try again. With `truncated: true` some verified domains were not looked up; tell the person which domains were checked, or ask which verified domain their company sends from.
+        """Call before declaring the workspace's company. Each suggestion's `company_id` and one of its `anchor_domains` are what the declaration needs. An empty list with `complete: true` can mean the workspace has no verified sending domains, so check `domains.list` first. Declare `not_in_panel` when verified sending domains exist and the list is empty with `complete: true` and `truncated: false`, or, when the workspace has no verified sending domains, only after the person confirms their company is not in the panel. With `complete: false` a lookup failed; try again. With `truncated: true` some verified domains were not looked up; tell the person which domains were checked, or ask which verified domain their company sends from.
 
         ```python
         # Requires competitive:read permission in the target workspace.
@@ -134,7 +134,7 @@ class AsyncEmailCompetitiveDeclarationResource(AsyncResource):
         *,
         options: RequestOptions | None = None,
     ) -> EmailCompetitiveDeclarationSuggestions:
-        """Call before declaring the workspace's company. Each suggestion's `company_id` and one of its `anchor_domains` are what the declaration needs. An empty list with `complete: true` can mean the workspace has no verified sending domains, so check `domains.list` first. Declare `not_in_panel` only when verified sending domains exist and the list is empty with `complete: true` and `truncated: false`. With `complete: false` a lookup failed; try again. With `truncated: true` some verified domains were not looked up; tell the person which domains were checked, or ask which verified domain their company sends from.
+        """Call before declaring the workspace's company. Each suggestion's `company_id` and one of its `anchor_domains` are what the declaration needs. An empty list with `complete: true` can mean the workspace has no verified sending domains, so check `domains.list` first. Declare `not_in_panel` when verified sending domains exist and the list is empty with `complete: true` and `truncated: false`, or, when the workspace has no verified sending domains, only after the person confirms their company is not in the panel. With `complete: false` a lookup failed; try again. With `truncated: true` some verified domains were not looked up; tell the person which domains were checked, or ask which verified domain their company sends from.
 
         ```python
         # Requires competitive:read permission in the target workspace.

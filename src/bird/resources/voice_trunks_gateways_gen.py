@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TypedDict
+from typing import Any, TypedDict
 from urllib.parse import quote
 
 from bird._generated import (
@@ -13,7 +13,7 @@ from bird._generated import (
 )
 from bird._models import to_wire
 from bird._resource import AsyncResource, Resource
-from bird._types import RequestOptions
+from bird._types import Omit, RequestOptions, omit
 
 
 class _VoiceTrunksGatewaysCreateRequired(TypedDict):
@@ -26,6 +26,7 @@ class VoiceTrunksGatewaysCreateParams(_VoiceTrunksGatewaysCreateRequired, total=
 
     origination_format: str
     destination_format: str
+    name: str
 
 
 class VoiceTrunksGatewaysUpdateParams(TypedDict, total=False):
@@ -35,6 +36,7 @@ class VoiceTrunksGatewaysUpdateParams(TypedDict, total=False):
     priority: int
     origination_format: str
     destination_format: str
+    name: str | None
 
 
 class VoiceTrunksGateways(Resource):
@@ -88,6 +90,7 @@ class VoiceTrunksGateways(Resource):
         priority: int,
         origination_format: str | None = None,
         destination_format: str | None = None,
+        name: str | None = None,
         options: RequestOptions | None = None,
     ) -> VoiceTrunkGateway:
         """Add a gateway address to a trunk with DID delivery or outbound calling enabled. A trunk supports up to 20 gateways.
@@ -109,6 +112,7 @@ class VoiceTrunksGateways(Resource):
                 "priority": priority,
                 "origination_format": origination_format,
                 "destination_format": destination_format,
+                "name": name,
             },
         )
         return self._write(
@@ -128,6 +132,7 @@ class VoiceTrunksGateways(Resource):
         priority: int | None = None,
         origination_format: str | None = None,
         destination_format: str | None = None,
+        name: str | None | Omit = omit,
         options: RequestOptions | None = None,
     ) -> VoiceTrunkGateway:
         """Change a gateway address, priority, or number formats. Enable DID delivery or outbound calling on the trunk first.
@@ -137,15 +142,18 @@ class VoiceTrunksGateways(Resource):
         print(gateway.id, gateway.priority)
         ```
         """
-        body = to_wire(
-            VoiceTrunkGatewayUpdate,
-            {
-                "sip_uri": sip_uri,
-                "priority": priority,
-                "origination_format": origination_format,
-                "destination_format": destination_format,
-            },
-        )
+        _body: dict[str, Any] = {}
+        if sip_uri is not None:
+            _body["sip_uri"] = sip_uri
+        if priority is not None:
+            _body["priority"] = priority
+        if origination_format is not None:
+            _body["origination_format"] = origination_format
+        if destination_format is not None:
+            _body["destination_format"] = destination_format
+        if not isinstance(name, Omit):  # None clears (JSON null); omit leaves it unchanged
+            _body["name"] = name
+        body = to_wire(VoiceTrunkGatewayUpdate, _body)
         return self._write(
             "PATCH",
             f"/v1/voice/trunks/{quote(trunk_id, safe='')}/gateways/{quote(gateway_id, safe='')}",
@@ -221,6 +229,7 @@ class AsyncVoiceTrunksGateways(AsyncResource):
         priority: int,
         origination_format: str | None = None,
         destination_format: str | None = None,
+        name: str | None = None,
         options: RequestOptions | None = None,
     ) -> VoiceTrunkGateway:
         """Add a gateway address to a trunk with DID delivery or outbound calling enabled. A trunk supports up to 20 gateways.
@@ -242,6 +251,7 @@ class AsyncVoiceTrunksGateways(AsyncResource):
                 "priority": priority,
                 "origination_format": origination_format,
                 "destination_format": destination_format,
+                "name": name,
             },
         )
         return await self._write(
@@ -261,6 +271,7 @@ class AsyncVoiceTrunksGateways(AsyncResource):
         priority: int | None = None,
         origination_format: str | None = None,
         destination_format: str | None = None,
+        name: str | None | Omit = omit,
         options: RequestOptions | None = None,
     ) -> VoiceTrunkGateway:
         """Change a gateway address, priority, or number formats. Enable DID delivery or outbound calling on the trunk first.
@@ -270,15 +281,18 @@ class AsyncVoiceTrunksGateways(AsyncResource):
         print(gateway.id, gateway.priority)
         ```
         """
-        body = to_wire(
-            VoiceTrunkGatewayUpdate,
-            {
-                "sip_uri": sip_uri,
-                "priority": priority,
-                "origination_format": origination_format,
-                "destination_format": destination_format,
-            },
-        )
+        _body: dict[str, Any] = {}
+        if sip_uri is not None:
+            _body["sip_uri"] = sip_uri
+        if priority is not None:
+            _body["priority"] = priority
+        if origination_format is not None:
+            _body["origination_format"] = origination_format
+        if destination_format is not None:
+            _body["destination_format"] = destination_format
+        if not isinstance(name, Omit):  # None clears (JSON null); omit leaves it unchanged
+            _body["name"] = name
+        body = to_wire(VoiceTrunkGatewayUpdate, _body)
         return await self._write(
             "PATCH",
             f"/v1/voice/trunks/{quote(trunk_id, safe='')}/gateways/{quote(gateway_id, safe='')}",

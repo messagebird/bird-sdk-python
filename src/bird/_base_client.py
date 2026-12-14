@@ -216,7 +216,11 @@ class BaseClient:
         if response is not None:
             advised = parse_retry_after(response.headers)
             if advised is not None:
-                return min(advised, MAX_RETRY_DELAY)
+                # Retry-After gives the earliest permitted retry. If the delay exceeds
+                # our wait budget, the caller needs the original refusal.
+                if advised > MAX_RETRY_DELAY:
+                    raise from_response(response.status_code, response.content, response.headers)
+                return advised
         delay = min(INITIAL_RETRY_DELAY * 2**attempt, MAX_RETRY_DELAY)
         return delay * (1.0 + random.random() * 0.25)
 

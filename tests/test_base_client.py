@@ -1,13 +1,17 @@
 from __future__ import annotations
 
 import json
+import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import httpx
 import pytest
 import respx
 
+from bird import AsyncBird, Bird
 from bird._base_client import USER_AGENT, AsyncAPIClient, SyncAPIClient
 from bird._caller import detect_caller_info
 from bird._exceptions import (
@@ -99,15 +103,26 @@ def test_non_retryable_422_raises_parsed_validation_error() -> None:
 
 
 @respx.mock
-def test_429_with_retry_after_is_retried() -> None:
-    route = respx.get(f"{BASE}/v1/x").mock(
+@pytest.mark.parametrize(
+    ("header", "expected_wait"),
+    [("8", 8), ("+61", 0.5), ("Thu, 06 Nov 2095 08:49:37 GMT", 0.5), ("Tue, 06-Nov-40 08:49:37 GMT", 0.5)],
+)
+def test_429_waits_for_retry_after_and_reuses_mutation_key(
+    monkeypatch: pytest.MonkeyPatch, header: str, expected_wait: float
+) -> None:
+    waits: list[float] = []
+    monkeypatch.setattr("bird._base_client.time.sleep", waits.append)
+    monkeypatch.setattr("bird._base_client.random.random", lambda: 0.0)
+    route = respx.post(f"{BASE}/v1/x").mock(
         side_effect=[
-            httpx.Response(429, headers={"Retry-After": "0"}),
+            httpx.Response(429, headers={"Retry-After": header}),
             httpx.Response(200, json={}),
         ]
     )
-    client().request("GET", "/v1/x")
+    client().request("POST", "/v1/x")
+    assert waits == [expected_wait]
     assert route.call_count == 2
+    assert route.calls[0].request.headers["idempotency-key"] == route.calls[1].request.headers["idempotency-key"]
 
 
 @respx.mock
@@ -129,6 +144,83 @@ def test_terminal_429_raises_rate_limit_error_with_retry_after() -> None:
         client(max_retries=0).request("GET", "/v1/x")
     assert exc.value.status_code == 429
     assert exc.value.retry_after == 30.0
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    "header",
+    [
+        "Fri, 06 Nov 2026 08:49:37 GMT",
+        "Friday, 06-Nov-26 08:49:37 GMT",
+        "Fri Nov  6 08:49:37 2026",
+        "Fri Nov 06 08:49:37 2026",
+    ],
+)
+def test_retry_after_http_date_returns_utc_delay(header: str) -> None:
+    route = respx.get(f"{BASE}/v1/x").mock(
+        return_value=httpx.Response(429, headers={"Retry-After": header})
+    )
+    with patch("bird._exceptions.datetime") as clock:
+        clock.timezone = timezone
+        clock.datetime.now.return_value = datetime(2026, 11, 6, 8, 49, 7, tzinfo=timezone.utc)
+        with client() as sync_client, pytest.raises(RateLimitError) as exc:
+            sync_client.request("GET", "/v1/x")
+    assert route.call_count == 1
+    assert exc.value.retry_after == 30
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    "header",
+    [
+        "Fri, 06 Nov 2026 08:51:37 GMT junk",
+        "Friday, 06-Nov-26 08:51:37 GMT junk",
+        "Fri Nov  6 08:51:37 2026 junk",
+        "Fri, 06 Nov 2026 10:51:37 +0200",
+    ],
+)
+def test_malformed_http_date_falls_back_to_backoff(monkeypatch: pytest.MonkeyPatch, header: str) -> None:
+    waits: list[float] = []
+    monkeypatch.setattr("bird._base_client.time.sleep", waits.append)
+    monkeypatch.setattr("bird._base_client.random.random", lambda: 0.0)
+    route = respx.get(f"{BASE}/v1/x").mock(
+        side_effect=[httpx.Response(503, headers={"Retry-After": header}), httpx.Response(200, json={})]
+    )
+    with patch("bird._exceptions.datetime") as clock:
+        clock.timezone = timezone
+        clock.datetime.now.return_value = datetime(2026, 11, 6, 8, 49, 37, tzinfo=timezone.utc)
+        client().request("GET", "/v1/x")
+    assert route.call_count == 2
+    assert waits == [0.5]
+
+
+@respx.mock
+@pytest.mark.parametrize(("asynchronous", "status", "wait"), [(False, 429, 61), (True, 503, 30)])
+async def test_retry_after_beyond_budget_surfaces_original_refusal(
+    asynchronous: bool, status: int, wait: int
+) -> None:
+    route = respx.post(f"{BASE}/v1/x").mock(
+        side_effect=[
+            httpx.Response(
+                status,
+                headers={"Retry-After": str(wait), "X-Request-Id": "req_first"},
+                json={"error": {"message": "retry later"}},
+            ),
+            httpx.Response(200, json={}),
+        ]
+    )
+    with pytest.raises(APIStatusError) as exc:
+        if asynchronous:
+            async with AsyncBird(base_url=BASE, api_key="bk_eu1_secret") as async_client:
+                await async_client.post("/v1/x")
+        else:
+            with Bird(base_url=BASE, api_key="bk_eu1_secret") as sync_client:
+                sync_client.post("/v1/x")
+    assert route.call_count == 1
+    assert (exc.value.status_code, exc.value.request_id, exc.value.message) == (status, "req_first", "retry later")
+    assert exc.value.retry_after == wait
+    if status == 429:
+        assert isinstance(exc.value, RateLimitError)
 
 
 @respx.mock
@@ -174,11 +266,13 @@ def test_parse_retry_after_branches() -> None:
     from datetime import datetime, timedelta, timezone
 
     assert parse_retry_after({"Retry-After": "30"}) == 30.0
-    future = format_datetime(datetime.now(timezone.utc) + timedelta(seconds=120))
+    assert parse_retry_after({"Retry-After": "9" * 400}) == sys.float_info.max
+    future = format_datetime(datetime.now(timezone.utc) + timedelta(seconds=120), usegmt=True)
     assert parse_retry_after({"Retry-After": future}) is not None
-    past = format_datetime(datetime.now(timezone.utc) - timedelta(seconds=120))
+    past = format_datetime(datetime.now(timezone.utc) - timedelta(seconds=120), usegmt=True)
     assert parse_retry_after({"Retry-After": past}) is None  # a past date is a negative wait
-    assert parse_retry_after({"Retry-After": "-5"}) is None
+    for malformed in ("-5", "3_0", "６１", "1e2", "Sun, 06 Nov 10000000000 08:49:37 GMT"):
+        assert parse_retry_after({"Retry-After": malformed}) is None
     assert parse_retry_after({"Retry-After": "soon"}) is None
     assert parse_retry_after({}) is None
 
