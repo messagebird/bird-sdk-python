@@ -6175,6 +6175,10 @@ class ContactUpsertError(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
         description="Per-field problems with this entry, in the same shape as the top-level error `details`. A contact property failure names the property as `data.<key>`, such as `data.plan`. Omitted when the failure has no per-field problems.",
     )] = None
+    quota: Annotated[Optional[QuotaErrorContext], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The quota limit that refused a resource change. A change in a workspace is checked against its organization's limit and its workspace's limit, whether set manually or derived from the organization's automatic allocation; the organization limit is reported when both refuse. When scope is workspace, follow the response remediation instead of the error code's organization-wide recovery guidance. An organization administrator can adjust the workspace limit or the automatic allocation; the shared organization limit still applies. Bird sets the mTLS limits, so for those, contact your Bird representative.",
+    )] = None
 
 
 class ContactUpsertResultItemStatus(StrEnum):
@@ -8076,6 +8080,36 @@ class TCREntityType(StrEnum):
     government = "government"
 
 
+class ComplianceSubmissionID(RootModel[str]):
+    root: str
+
+
+class AttachmentID(RootModel[str]):
+    root: str
+
+
+class ComplianceReusableDocument(BaseModel):
+    "Documents previously supplied for this business that can be offered for this requirement. Selecting them supplies an answer when you submit; it does not approve the new registration. Attachment availability is checked when you submit or replace an answer. Creating a submission also checks whether approval can be inherited; replacing an answer sends it back for review."
+    model_config = ConfigDict(extra="allow")
+    submission_id: Annotated[str, Field(
+        description="The submission where these documents were supplied.",
+        examples=["csb_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^csb_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    attachment_ids: Annotated[List[str], Field(
+        description="The existing documents in their original order. Use the one ID as attachment_id for a single-document requirement, or this list as attachment_ids for a requirement that takes several documents.",
+        min_length=1,
+    )]
+    submitted_at: Annotated[str, Field(
+        description="When the source submission was created.",
+        min_length=1,
+    )]
+    expires_at: Annotated[Optional[str], Field(
+        description="When the source answer expires, or null when it has no expiry.",
+    )]
+
+
 class ComplianceDataType(StrEnum):
     string = "string"
     text = "text"
@@ -8131,10 +8165,6 @@ class ComplianceFieldValidation(BaseModel):
     )] = None
 
 
-class AttachmentID(RootModel[str]):
-    root: str
-
-
 class ComplianceItemState(StrEnum):
     not_supplied = "not_supplied"
     supplied = "supplied"
@@ -8148,6 +8178,11 @@ class ComplianceItemState(StrEnum):
 
 class ComplianceRequirementField(BaseModel):
     model_config = ConfigDict(extra="allow")
+    reusable_documents: Annotated[Optional[List[ComplianceReusableDocument]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Previously approved, unexpired documents available for this business and requirement. Returned for eligible unanswered document requirements when the business identity is known. Choose one set and submit its attachment IDs through the existing answer fields. An absent or empty list means no reusable documents were found. These suggestions do not change this requirement's state or establish approval for this registration.",
+        max_length=3,
+    )] = None
     parent_key: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="Parent field grouping this named document. Absent for an ordinary field.",
@@ -8976,10 +9011,6 @@ class ComplianceProgram(StrEnum):
     business = "business"
 
 
-class ComplianceSubmissionID(RootModel[str]):
-    root: str
-
-
 class ComplianceObligationReason(StrEnum):
     policy_change = "policy_change"
     evidence_expiry = "evidence_expiry"
@@ -9061,6 +9092,12 @@ class ComplianceRequirement(BaseModel):
         min_length=1,
         pattern="^csb_[0-9a-hjkmnp-tv-z]{26}$",
     )]
+    identity_id: Annotated[Optional[str], Field(
+        description="The business whose saved details or filed answers this form uses. If `submission_id` is set, that submission's business takes precedence over the requested `identity_id`. For a replacement form without `submission_id`, the requested live business is used; omitting it keeps the closed submission's business if it is still available. An emergency form uses the current ownership business when one exists. Without one, an unfiled emergency form does not default to a historical business. Submit these answers with the returned business identity. A deleted business remains identified on its existing filing, but cannot be used for a new submission. `null` when no business has been resolved for this form. For `subject_kind=identity`, this is the business named by `subject_id`; omit `identity_id` when creating that submission.",
+        examples=["cid_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^cid_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
     obligation: Annotated[Optional[ComplianceObligation], Field(
         description="What this registration has to do to keep sending, and by when. Null when nothing is outstanding. An obligation does not stop you sending: the registration stays authorised until the date passes, and supplying what is asked for before then closes it with no interruption.",
     )]
@@ -9103,7 +9140,7 @@ class ComplianceAnswer(BaseModel):
     )] = None
     attachment_id: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The uploaded document, for a requirement that takes one. Upload the file as an attachment first, then send the id it returns.",
+        description="The document for a requirement answered once. Select the ID from one `reusable_documents` set on the requirements response, or upload a new file with the attachments endpoint and send its ID. Selecting an existing document does not establish approval for this registration.",
         examples=["tca_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^tca_[0-9a-hjkmnp-tv-z]{26}$",
@@ -9116,7 +9153,7 @@ class ComplianceAnswer(BaseModel):
     )] = None
     attachment_ids: Annotated[Optional[List[str]], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The uploaded documents, for a requirement whose `max_items` is set and which takes documents. Upload each file first and send the ids it returns, in order. At most `max_items` of them.",
+        description="The documents for a requirement whose `max_items` is set. Select one `reusable_documents` set on the requirements response and preserve its ID order, or upload new files and send their IDs in the intended order. At most `max_items` of them. Selecting existing documents does not establish approval for this registration.",
         max_length=50,
         min_length=1,
     )] = None
@@ -9145,7 +9182,7 @@ class ComplianceSubmissionCreate(BaseModel):
     )]
     identity_id: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="An existing party this registration is for. It fills in the business details you left out from what that party already holds (except `business_website` on a business verification), and each single-value answer you file about the party is written back onto it for next time, whatever the verdict. Documents and multi-value answers are asked fresh each time. Send this or `identity`, never both. An id belonging to another organization is rejected; nothing is created here. When `subject_kind` is `identity`, send neither: `subject_id` already names the party.",
+        description="An existing party this registration is for. It fills in the business details you left out from what that party already holds (except `business_website` on a business verification), and each single-value answer you file about the party is written back onto it for next time, whatever the verdict. Select documents explicitly from reusable_documents on the requirements response or upload new documents. Multi-value answers are supplied explicitly. Send this or `identity`, never both. An id belonging to another workspace is rejected; nothing is created here. When `subject_kind` is `identity`, send neither: `subject_id` already names the party.",
         examples=["cid_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^cid_[0-9a-hjkmnp-tv-z]{26}$",
@@ -33722,6 +33759,10 @@ class VoiceLegInboundRoute(RootModel[VoiceLegInboundRouteReject | VoiceLegInboun
     root: VoiceLegInboundRouteReject | VoiceLegInboundRouteTrunk | VoiceLegInboundRouteForward | VoiceLegInboundRouteSequence | VoiceLegInboundRouteRingGroup
 
 
+class VoiceTrunkGatewayID(RootModel[str]):
+    root: str
+
+
 class VoiceRegistrationID(RootModel[str]):
     root: str
 
@@ -33932,6 +33973,10 @@ class VoiceLeg(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
         description="The rated Voice charges for a leg, split into their components. For Flash calling (coming soon), this covers only network usage and excludes the verification attempt fee. A Flash leg that rang without an answer has a total of zero and a null `outbound_amount` because there was no connected usage to charge. The Verify attempt cost includes both charges.",
     )] = None
+
+
+class PaymentIntentID(RootModel[str]):
+    root: str
 
 
 class WalletID(RootModel[str]):
@@ -34295,7 +34340,7 @@ class NumbersOrderCompliance(BaseModel):
     )]
     identity_id: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="An existing party this number is held for. It fills in the business details you left out from what that party already holds, and each single-value answer you file about the party is written back onto it for next time, whatever the verdict. Documents and multi-value answers are asked fresh each time. An id belonging to another organization is rejected.",
+        description="An existing party this number is held for. It fills in the business details you left out from what that party already holds, and each single-value answer you file about the party is written back onto it for next time, whatever the verdict. Select documents explicitly from reusable_documents on the requirements response or upload new documents. Multi-value answers are supplied explicitly. The party must belong to this workspace.",
         examples=["cid_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^cid_[0-9a-hjkmnp-tv-z]{26}$",
@@ -34387,10 +34432,6 @@ class NumberUpdate(BaseModel):
 
 
 class AutomationPortKey(RootModel[str]):
-    root: str
-
-
-class VoiceTrunkGatewayID(RootModel[str]):
     root: str
 
 
@@ -35246,6 +35287,43 @@ class BillingWalletCollectionStatus(StrEnum):
     exhausted = "exhausted"
 
 
+class BillingWalletPaymentUnderReview(BaseModel):
+    "A payment Bird is reviewing before adding it to the wallet balance."
+    model_config = ConfigDict(extra="allow")
+    payment_intent_id: Annotated[str, Field(
+        examples=["pyi_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^pyi_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    amount: Annotated[str, Field(
+        description="Amount paid, as a decimal string.",
+        examples=["100.00"],
+        min_length=1,
+    )]
+    currency_code: Annotated[str, Field(
+        description="ISO 4217 three-letter currency code.",
+        examples=["EUR"],
+        max_length=3,
+        min_length=3,
+        pattern="^[A-Z]{3}$",
+    )]
+    card_brand: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Brand of the saved card that paid. Absent when the payment used no saved card.",
+        examples=["visa"],
+    )] = None
+    card_last_four: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Last four digits of the saved card that paid. Absent when the payment used no saved card.",
+        examples=["4242"],
+    )] = None
+    decides_by: Annotated[str, Field(
+        description="The latest time Bird finishes reviewing the payment.",
+        examples=["2026-12-11T10:00:00Z"],
+        min_length=1,
+    )]
+
+
 class BillingWallet(BaseModel):
     model_config = ConfigDict(extra="allow")
     id: Annotated[str, Field(
@@ -35319,6 +35397,9 @@ class BillingWallet(BaseModel):
     )]
     created_at: Annotated[str, Field(min_length=1)]
     updated_at: Annotated[str, Field(min_length=1)]
+    payments_under_review: Annotated[List[BillingWalletPaymentUnderReview], Field(
+        description="Payments Bird is reviewing. Bird adds a payment to the balance only if the review approves it. Empty when there are none.",
+    )]
 
 
 class BillingWalletList(BaseModel):
@@ -36373,22 +36454,26 @@ class EsimPackageStatus(StrEnum):
 
 
 class EsimPackageBalance(BaseModel):
-    "Package allowance and reported consumption. `total_bytes` is the purchased allowance. `used_bytes`, `remaining_bytes`, and `used_percent` are null until usage is reported. Reports can lag device usage; use `as_of` to show when the balance was updated."
+    "Package allowance and reported consumption. `total_bytes` is the purchased allowance. `used_bytes`, `remaining_bytes`, and `used_percent` are null until usage is reported, or while a complete supplier inventory confirms the package is absent. A missing coverage in a partial inventory may retain its previous figures. Reports can lag device usage; use `as_of` to show when the balance was updated."
     model_config = ConfigDict(extra="allow")
+    unavailable: Annotated[Optional[bool], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Whether a supplier read has confirmed the package is currently absent. Consumption is null while true. False also covers packages with no measurement yet; it does not promise a recent measurement.",
+    )] = None
     total_bytes: Annotated[int, Field(
         description="Total data in bytes, as purchased. Known from the order, so never null.",
         ge=0,
     )]
     used_bytes: Annotated[Optional[int], Field(
-        description="Data used in bytes, or null while no network has reported on this package.",
+        description="Data used in bytes, or null when no current measurement is available.",
         ge=0,
     )]
     remaining_bytes: Annotated[Optional[int], Field(
-        description="Data remaining in bytes, or null while no network has reported on this package.",
+        description="Data remaining in bytes, or null when no current measurement is available.",
         ge=0,
     )]
     used_percent: Annotated[Optional[float], Field(
-        description="Share of the total data already used, as a percentage. Null while no network has reported on this package.",
+        description="Share of the total data already used, as a percentage. Null when no current measurement is available.",
         ge=0,
         le=100,
     )]
@@ -36399,6 +36484,9 @@ class EsimPackageBalance(BaseModel):
     observed_at: Annotated[Optional[str], Field(
         description="Measurement time supplied by the mobile network. Null when no measurement or measurement time is available. Use `as_of` for the balance update time.",
     )]
+    checked_at: Annotated[Optional[str], Field(
+        description="When Bird last checked for a balance, including a response with no usable measurement. Null before the first check. This does not change the last measured balance time in `as_of`.",
+    )] = None
 
 
 class EsimPackage(BaseModel):

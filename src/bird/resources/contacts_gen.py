@@ -142,7 +142,7 @@ class ContactsBase(Resource):
         data: Mapping[str, Any] | None = None,
         options: RequestOptions | None = None,
     ) -> Contact:
-        """Create a contact identified by an email address, an E.164 phone number, or both. Fails with a conflict if the email, phone_number, or external_id is already used by another contact. For bulk import or create-or-update semantics use `contacts.batch`.
+        """Create a contact identified by an email address, an E.164 phone number, or both. Fails with a conflict if the email, phone_number, or external_id is already used by another contact, and with error E10034 when the contacts quota is reached. For bulk import or create-or-update semantics use `contacts.batch`.
 
         ```python
         contact = client.contacts.create(email="jane@acme.com", first_name="Jane")
@@ -232,7 +232,7 @@ class ContactsBase(Resource):
         data_mode: str | None = None,
         options: RequestOptions | None = None,
     ) -> ContactUpsertResult:
-        """Create or update up to 1,000 contacts in one request. Match each entry against every supplied identifier (`email`, `phone_number`, and `external_id`), or set `match_on` to use one identifier. Optionally add all successful contacts to up to 10 audiences. Results follow submission order.
+        """Create or update up to 1,000 contacts in one request. Match each entry against every supplied identifier (`email`, `phone_number`, and `external_id`), or set `match_on` to use one identifier. Optionally add all successful contacts to up to 10 audiences. Results follow submission order. An entry that would create a contact beyond the contacts quota fails with error E10034 while updates still succeed.
 
         ```python
         result = client.contacts.batch(contacts=[{"email": "jane@acme.com", "first_name": "Jane"}])
@@ -324,7 +324,7 @@ class AsyncContactsBase(AsyncResource):
         data: Mapping[str, Any] | None = None,
         options: RequestOptions | None = None,
     ) -> Contact:
-        """Create a contact identified by an email address, an E.164 phone number, or both. Fails with a conflict if the email, phone_number, or external_id is already used by another contact. For bulk import or create-or-update semantics use `contacts.batch`.
+        """Create a contact identified by an email address, an E.164 phone number, or both. Fails with a conflict if the email, phone_number, or external_id is already used by another contact, and with error E10034 when the contacts quota is reached. For bulk import or create-or-update semantics use `contacts.batch`.
 
         ```python
         contact = await client.contacts.create(email="jane@acme.com", first_name="Jane")
@@ -414,7 +414,7 @@ class AsyncContactsBase(AsyncResource):
         data_mode: str | None = None,
         options: RequestOptions | None = None,
     ) -> ContactUpsertResult:
-        """Create or update up to 1,000 contacts in one request. Match each entry against every supplied identifier (`email`, `phone_number`, and `external_id`), or set `match_on` to use one identifier. Optionally add all successful contacts to up to 10 audiences. Results follow submission order.
+        """Create or update up to 1,000 contacts in one request. Match each entry against every supplied identifier (`email`, `phone_number`, and `external_id`), or set `match_on` to use one identifier. Optionally add all successful contacts to up to 10 audiences. Results follow submission order. An entry that would create a contact beyond the contacts quota fails with error E10034 while updates still succeed.
 
         ```python
         result = await client.contacts.batch(contacts=[{"email": "jane@acme.com", "first_name": "Jane"}])
