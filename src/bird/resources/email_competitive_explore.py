@@ -14,9 +14,17 @@ from bird.resources.email_competitive_explore_domains_campaigns_gen import (
     AsyncEmailCompetitiveExploreDomainsCampaigns,
     EmailCompetitiveExploreDomainsCampaigns,
 )
+from bird.resources.email_competitive_explore_domains_competing_audiences_gen import (
+    AsyncEmailCompetitiveExploreDomainsCompetingAudiences,
+    EmailCompetitiveExploreDomainsCompetingAudiences,
+)
 from bird.resources.email_competitive_explore_domains_measures_gen import (
     AsyncEmailCompetitiveExploreDomainsMeasures,
     EmailCompetitiveExploreDomainsMeasures,
+)
+from bird.resources.email_competitive_explore_domains_overlap_gen import (
+    AsyncEmailCompetitiveExploreDomainsOverlap,
+    EmailCompetitiveExploreDomainsOverlap,
 )
 from bird.resources.email_competitive_explore_gen import AsyncEmailCompetitiveExploreBase, EmailCompetitiveExploreBase
 from bird.resources.email_competitive_explore_industries_brands_gen import (
@@ -47,13 +55,17 @@ class AsyncEmailCompetitiveExploreCompanies:
 class EmailCompetitiveExploreDomains:
     def __init__(self, client: SyncAPIClient) -> None:
         self.campaigns = EmailCompetitiveExploreDomainsCampaigns(client)
+        self.competing_audiences = EmailCompetitiveExploreDomainsCompetingAudiences(client)
         self.measures = EmailCompetitiveExploreDomainsMeasures(client)
+        self.overlap = EmailCompetitiveExploreDomainsOverlap(client)
 
 
 class AsyncEmailCompetitiveExploreDomains:
     def __init__(self, client: AsyncAPIClient) -> None:
         self.campaigns = AsyncEmailCompetitiveExploreDomainsCampaigns(client)
+        self.competing_audiences = AsyncEmailCompetitiveExploreDomainsCompetingAudiences(client)
         self.measures = AsyncEmailCompetitiveExploreDomainsMeasures(client)
+        self.overlap = AsyncEmailCompetitiveExploreDomainsOverlap(client)
 
 
 class EmailCompetitiveExploreIndustries:

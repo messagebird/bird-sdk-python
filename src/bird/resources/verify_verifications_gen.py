@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from typing import Any, TypedDict
+from urllib.parse import quote
 
 from bird._generated import (
     Verification,
@@ -15,6 +16,7 @@ from bird._generated import (
 from bird._models import to_wire
 from bird._resource import AsyncResource, Resource
 from bird._types import RequestOptions
+from bird.pagination import AsyncPage, SyncPage
 
 
 class VerificationTo(TypedDict, total=False):
@@ -29,6 +31,19 @@ class VerificationOptions(TypedDict, total=False):
     autofill_origin: str
     autofill_top_level_origin: str
     android_app_hash: str
+
+
+class VerifyVerificationsListParams(TypedDict, total=False):
+    """Query params for ``client.verify.verifications.list``. Every key is optional."""
+
+    limit: int
+    starting_after: str
+    ending_before: str
+    status: str
+    phone_number: str
+    channel: str
+    created_after: str
+    created_before: str
 
 
 class _VerifyVerificationsCreateRequired(TypedDict):
@@ -60,6 +75,68 @@ class VerifyVerificationsNextChannelParams(_VerifyVerificationsNextChannelRequir
 
 
 class VerifyVerifications(Resource):
+    def list(
+        self,
+        *,
+        limit: int | None = None,
+        starting_after: str | None = None,
+        ending_before: str | None = None,
+        status: str | None = None,
+        phone_number: str | None = None,
+        channel: str | None = None,
+        created_after: str | None = None,
+        created_before: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> SyncPage[Verification]:
+        """List this workspace's verifications, newest first. Filter by phone number, status, last-used channel or creation time. Flash results include the caller prefix and suffix length when available. Verification codes are not returned.
+
+        ```python
+        # For an uncertain request at 10:00 UTC, include the preceding 120 seconds.
+        # Iteration follows pagination. Do not filter by the last-used channel.
+        for verification in client.verify.verifications.list(
+            phone_number="+14155552671",
+            created_after="2026-12-15T09:58:00Z",
+            created_before="2026-12-15T10:01:00Z",
+            limit=100,
+        ):
+            if any(entry.channel == "flash_call" for entry in verification.channels or []):
+                print(verification.id, verification.status, verification.metadata)
+        # Correlate candidates with saved metadata or events. An empty or ambiguous
+        # result does not prove no call occurred. Reads can lag recent changes.
+        ```
+        """
+        query = {
+            "limit": limit,
+            "starting_after": starting_after,
+            "ending_before": ending_before,
+            "status": status,
+            "phone_number": phone_number,
+            "channel": channel,
+            "created_after": created_after,
+            "created_before": created_before,
+        }
+        return SyncPage(self._client, "/v1/verify/verifications", query, Verification, options)
+
+    def get(
+        self,
+        verification_id: str,
+        *,
+        options: RequestOptions | None = None,
+    ) -> Verification:
+        """Read a verification's current status by the ID returned at creation. Use this to recover a lost check response or inspect a pending Flash Call. Resolved verifications are returned normally. This operation does not place a call, send a passcode or reveal the verification code. It can persist expiry for a lapsed pending session, changing a later check to not found. A first 404 or stale state can reflect replica lag: retry reads with bounded backoff and reconcile with events or the saved key before deciding on another call.
+
+        ```python
+        verification = client.verify.verifications.get("vrf_01krdgeqcxet5s7t44vh8rt9mg")
+        print(verification.status, verification.flash_call)
+        ```
+        """
+        return self._get(
+            f"/v1/verify/verifications/{quote(verification_id, safe='')}",
+            {},
+            Verification,
+            options,
+        )
+
     def create(
         self,
         *,
@@ -153,6 +230,68 @@ class VerifyVerifications(Resource):
 
 
 class AsyncVerifyVerifications(AsyncResource):
+    def list(
+        self,
+        *,
+        limit: int | None = None,
+        starting_after: str | None = None,
+        ending_before: str | None = None,
+        status: str | None = None,
+        phone_number: str | None = None,
+        channel: str | None = None,
+        created_after: str | None = None,
+        created_before: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> AsyncPage[Verification]:
+        """List this workspace's verifications, newest first. Filter by phone number, status, last-used channel or creation time. Flash results include the caller prefix and suffix length when available. Verification codes are not returned.
+
+        ```python
+        # For an uncertain request at 10:00 UTC, include the preceding 120 seconds.
+        # Iteration follows pagination. Do not filter by the last-used channel.
+        async for verification in client.verify.verifications.list(
+            phone_number="+14155552671",
+            created_after="2026-12-15T09:58:00Z",
+            created_before="2026-12-15T10:01:00Z",
+            limit=100,
+        ):
+            if any(entry.channel == "flash_call" for entry in verification.channels or []):
+                print(verification.id, verification.status, verification.metadata)
+        # Correlate candidates with saved metadata or events. An empty or ambiguous
+        # result does not prove no call occurred. Reads can lag recent changes.
+        ```
+        """
+        query = {
+            "limit": limit,
+            "starting_after": starting_after,
+            "ending_before": ending_before,
+            "status": status,
+            "phone_number": phone_number,
+            "channel": channel,
+            "created_after": created_after,
+            "created_before": created_before,
+        }
+        return AsyncPage(self._client, "/v1/verify/verifications", query, Verification, options)
+
+    async def get(
+        self,
+        verification_id: str,
+        *,
+        options: RequestOptions | None = None,
+    ) -> Verification:
+        """Read a verification's current status by the ID returned at creation. Use this to recover a lost check response or inspect a pending Flash Call. Resolved verifications are returned normally. This operation does not place a call, send a passcode or reveal the verification code. It can persist expiry for a lapsed pending session, changing a later check to not found. A first 404 or stale state can reflect replica lag: retry reads with bounded backoff and reconcile with events or the saved key before deciding on another call.
+
+        ```python
+        verification = await client.verify.verifications.get("vrf_01krdgeqcxet5s7t44vh8rt9mg")
+        print(verification.status, verification.flash_call)
+        ```
+        """
+        return await self._get(
+            f"/v1/verify/verifications/{quote(verification_id, safe='')}",
+            {},
+            Verification,
+            options,
+        )
+
     async def create(
         self,
         *,

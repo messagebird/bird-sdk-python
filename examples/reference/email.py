@@ -458,7 +458,7 @@ def insights_email_competitive_explore_industries_brands_list() -> None:
 
 def insights_email_competitive_explore_estimate() -> None:
     # Requires competitive:read permission in the target workspace.
-    estimate = client.email.competitive.explore.estimate(
+    estimate = client.email.competitive.explore.estimate_read(
         operation="measure", domain="e.jcrew.com", metrics=["volume", "placement"]
     )
     if estimate.blocked_by:
@@ -472,6 +472,33 @@ def insights_email_competitive_explore_domains_measures_get() -> None:
     # Charged one unit per metric: price it first with explore.estimate.
     measures = client.email.competitive.explore.domains.measures.get("e.jcrew.com", metrics=["volume", "placement"])
     print(measures.volume, measures.placement)
+
+
+def insights_email_competitive_explore_domains_overlap_get() -> None:
+    # Requires competitive:read permission in the target workspace.
+    # Charged one unit per named domain the panel answers for: price it first with explore.estimate.
+    overlap = client.email.competitive.explore.domains.overlap.get("mail.jcrew.com", with_=["email.oldnavy.com", "e.loft.com"])
+    for row in overlap.data:
+        print(row.domain, row.overlap_rate)
+    print("not compared:", overlap.missing)
+
+
+def insights_email_competitive_explore_domains_competing_audiences_get() -> None:
+    # Requires competitive:read permission in the target workspace.
+    # Charged one unit: price it first with explore.estimate.
+    audiences = client.email.competitive.explore.domains.competing_audiences.get("mail.jcrew.com")
+    for row in audiences.data:
+        print(row.domain, row.overlap_rate)
+
+
+def insights_email_competitive_explore_research() -> None:
+    # Requires competitive:read permission in the target workspace.
+    # Charged one unit for the whole list: price it first with explore.estimate_read with operation domain_research and the same domains.
+    research = client.email.competitive.explore.research(domains=["mail.jcrew.com", "e.jcrew.com", "news.unknown-sender.com"])
+    # An average per day, repeated for every domain of a brand: never add rows.
+    for row in research.data:
+        for brand in row.brands:
+            print(row.domain, brand.name, brand.projected_volume_average)
 
 
 def insights_email_competitive_explore_domains_campaigns_list() -> None:

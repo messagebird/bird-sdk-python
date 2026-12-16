@@ -50,11 +50,11 @@ def test_both_round_trip_to_the_wire_value() -> None:
 
 
 def test_known_values_are_enumerable() -> None:
-    channels = ["email", "sms", "whatsapp", "telegram", "voice"]
+    channels = ["email", "sms", "whatsapp", "telegram", "voice", "flash_call"]
     assert [c.value for c in VerificationChannel] == channels
     # A separate generated enum, because ``last_channel`` declares its values
     # inline rather than through the shared ``$ref``. The two drift silently:
-    # a channel a caller may request but never sees reported reads as a bug.
+    # a channel used for delivery must also be reportable in verification reads.
     assert [c.value for c in VerificationLastChannel] == channels
 
 

@@ -303,3 +303,11 @@ Requests can include caller provenance and **configured model (self-reported)** 
 Browse assets, organize folders, and inspect permitted references with the media-library resources. Upload files through the [HTTP API or CLI](https://bird.com/docs/guides/media-library), then use their IDs with the SDK. Deleting a library entry leaves its public URL serving.
 
 See the [media-library example](https://github.com/messagebird/bird-sdk-python/blob/main/examples/quickstart-media-library.py).
+
+## Flash Call
+
+Flash Call verifies a phone number from the incoming caller number. Bird enables it per organization. Read Flash settings first, create one call, then check the recipient's digits. Preserve leading zeroes and keep the verification ID to recover a lost check response. Flash Call does not automatically switch to SMS or another passcode channel.
+
+See [the Flash Call guide](https://bird.com/docs/guides/verify/flash-calls) for access, destination selection, spending limits, and the create/check flow.
+
+Run the [Flash Call example](examples/quickstart-verify-flash-call.py) with `BIRD_API_KEY`, `BIRD_FLASH_PHONE` set to your own test number, and `BIRD_FLASH_IDEMPOTENCY_KEY` set to a unique key for this call. Retain that key and the time of the first creation request. Reuse the key with the same phone number only within three hours of that first request. Later retries or lost responses do not restart the window. After that deadline, even the same key can place another billable call: reconcile the original outcome by recipient and creation time before creating another call. Use a new key only for a deliberately requested new call. Run it again within the verification window with `BIRD_FLASH_CODE` set to the received caller number or suffix.

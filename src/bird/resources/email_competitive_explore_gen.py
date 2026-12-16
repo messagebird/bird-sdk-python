@@ -6,9 +6,13 @@ from collections.abc import Sequence
 from typing import TypedDict
 
 from bird._generated import (
+    EmailCompetitiveExploreDomainResearch,
     EmailCompetitiveExploreEntities,
     EmailCompetitiveExploreEstimate,
+    EmailCompetitiveExploreEstimateRequest,
+    EmailCompetitiveExploreResearchRequest,
 )
+from bird._models import to_wire
 from bird._resource import AsyncResource, Resource
 from bird._types import RequestOptions
 
@@ -21,6 +25,16 @@ class EmailCompetitiveExploreSearchParams(_EmailCompetitiveExploreSearchParamsRe
     """Query params for ``client.email.competitive.explore.search``. Keys on the base class are required."""
 
     pass
+
+
+class _EmailCompetitiveExploreResearchRequired(TypedDict):
+    domains: Sequence[str]
+
+
+class EmailCompetitiveExploreResearchParams(_EmailCompetitiveExploreResearchRequired, total=False):
+    """Params for ``client.email.competitive.explore.research``. ``domains`` is required."""
+
+    refresh: bool
 
 
 class _EmailCompetitiveExploreEstimateParamsRequired(TypedDict):
@@ -46,6 +60,35 @@ class EmailCompetitiveExploreEstimateParams(_EmailCompetitiveExploreEstimatePara
     industry_id: str
     esp_id: str
     only_commercial: bool
+    with_: Sequence[str]
+    domains: Sequence[str]
+
+
+class _EmailCompetitiveExploreEstimateReadRequired(TypedDict):
+    operation: str
+
+
+class EmailCompetitiveExploreEstimateReadParams(_EmailCompetitiveExploreEstimateReadRequired, total=False):
+    """Params for ``client.email.competitive.explore.estimate_read``. ``operation`` is required."""
+
+    domain: str
+    metrics: Sequence[str]
+    ip: str
+    start_ip: str
+    last_block: int
+    from_: str
+    to: str
+    campaign_id: str
+    subject: str
+    body: str
+    brand_id: str
+    sending_domain: str
+    from_address: str
+    industry_id: str
+    esp_id: str
+    only_commercial: bool
+    with_: Sequence[str]
+    domains: Sequence[str]
 
 
 class EmailCompetitiveExploreBase(Resource):
@@ -55,7 +98,7 @@ class EmailCompetitiveExploreBase(Resource):
         q: str | None = None,
         options: RequestOptions | None = None,
     ) -> EmailCompetitiveExploreEntities:
-        """Free. Search the panel's catalog by name for brands, companies, email service providers and industries, up to 100 of each, to research senders the workspace does not watch. Look a brand up with `email.competitive.explore.brands.get` for the domains it sends from, or list a company's or an industry's brands with `email.competitive.explore.companies.brands.list` or `email.competitive.explore.industries.brands.list`; all three lookups are free too. To watch a brand instead, `email.competitive.brands.search` returns at most eight watchable matches. Every Explore operation needs the workspace's company declared; `E24011` means it is not. Read `email.competitive.declaration.suggestions` and declare a suggested company. When the suggestions are empty because the workspace has no verified sending domains, ask the person to confirm that their company is not in the panel, and only on that confirmation declare `not_in_panel`.
+        """Free. Search the panel's catalog by name for brands, companies, email service providers and industries, up to 100 of each, to research senders the workspace does not watch. Look a brand up with `email.competitive.explore.brands.get` for the domains it sends from, or list a company's or an industry's brands with `email.competitive.explore.companies.brands.list` or `email.competitive.explore.industries.brands.list`; all three lookups are free too. To watch a brand instead, `email.competitive.brands.search` returns at most eight watchable matches. Explore reads of a domain's data are charged from the wallet: ask the person before spending more than 1 in the wallet currency, and price a run with the Explore estimate first. Every Explore operation needs the workspace's company declared; `E24011` means it is not. Read `email.competitive.declaration.suggestions` and declare a suggested company. When the suggestions are empty because the workspace has no verified sending domains, ask the person to confirm that their company is not in the panel, and only on that confirmation declare `not_in_panel`.
 
         ```python
         # Requires competitive:read permission in the target workspace.
@@ -70,6 +113,40 @@ class EmailCompetitiveExploreBase(Resource):
                 "q": q,
             },
             EmailCompetitiveExploreEntities,
+            options,
+        )
+
+    def research(
+        self,
+        *,
+        domains: Sequence[str],
+        refresh: bool | None = None,
+        options: RequestOptions | None = None,
+    ) -> EmailCompetitiveExploreDomainResearch:
+        """Charges one unit per list (up to 100 domains), even for partial panel coverage; no exploration day. Estimate with `email.competitive.explore.estimate_read` (`operation=domain_research`, same `domains`). Ask before spending more than 1 in wallet currency. Domain order does not affect replay matching. Paid answers are retained for 24 hours: a match replays free (`replayed=true`, zero `cost` when known). Without a match, even a non-refresh repeat can buy again while the original finishes; this is not a status query. Repeat only if another charge is authorized. A new purchase has `replayed=false`; null `cost` means unknown. `fetched_at` shows age. For fresh results, use CLI/SDK with retries set to zero before `refresh=true`; refresh can charge again with the same idempotency key. Hosted MCP retries internally with no caller control: leave `refresh` off. `projected_volume_average` is the brand's average daily projected volume over 30 days. Never sum rows: domains repeat their brand's figure. Empty `esps` does not mean no provider; `in_panel: false` means unknown to the panel. Own domains are excluded (`own_results_excluded`); watched domains are accepted. For one domain's volume over a chosen window, use `email.competitive.explore.domains.measures.get`. Refusals are free. `E24011`: use `email.competitive.declaration.set`. Without verified sending domains, suggestions are empty; confirm the company is absent from the panel before declaring `not_in_panel`. `E24014`: all domains are the workspace's own. `E24016`: none are known to the panel. `E03000`: ask for a wallet top-up. `E24007` (HTTP 402): an organization admin must raise the caller's monthly cap or reset it in the wallet currency.
+
+        ```python
+        # Requires competitive:read permission in the target workspace.
+        # Charged one unit for the whole list: price it first with explore.estimate_read with operation domain_research and the same domains.
+        research = client.email.competitive.explore.research(domains=["mail.jcrew.com", "e.jcrew.com", "news.unknown-sender.com"])
+        # An average per day, repeated for every domain of a brand: never add rows.
+        for row in research.data:
+            for brand in row.brands:
+                print(row.domain, brand.name, brand.projected_volume_average)
+        ```
+        """
+        body = to_wire(
+            EmailCompetitiveExploreResearchRequest,
+            {
+                "domains": domains,
+                "refresh": refresh,
+            },
+        )
+        return self._write(
+            "POST",
+            "/v1/email/competitive/explore/domain-research",
+            body,
+            EmailCompetitiveExploreDomainResearch,
             options,
         )
 
@@ -93,21 +170,11 @@ class EmailCompetitiveExploreBase(Resource):
         industry_id: str | None = None,
         esp_id: str | None = None,
         only_commercial: bool | None = None,
+        with_: Sequence[str] | None = None,
+        domains: Sequence[str] | None = None,
         options: RequestOptions | None = None,
     ) -> EmailCompetitiveExploreEstimate:
-        """Free. Before an Explore read, use `operation` and the same parameters the read takes, with any `from` and `to`: for `measure`, `domain` and `metrics`; for `domain_campaigns`, `domain`, priced as one page; for `campaign`, `campaign_id` only; for a campaign search, its filters, priced as one page, as `body_search` with `body` and `campaign_search` without; for `ip`, `ip`; for `ip_range_total` and `ip_range_scan`, `start_ip` and `last_block`. It reads nothing from the panel but a `brand_id` search's free lookup of the brand's top domain. `price.gross_amount` (tax included) is the expected wallet debit and what spend caps count; the read's `cost` is its `price.net_amount`. Ask the person before spending more than 1 in the wallet currency; on `no_price` say the read has no published price and suggest contacting sales. `blocked_by` names what would refuse the read now. `exploration_days_used`: the `exploration.targets` entry marked `blocked` has no day left this month, and days reset on the 1st (UTC). Offer to watch the domain's brand (`email.competitive.watchlist.brands.create`) only when `email.competitive.explore.brands.get` lists this domain first, since a watched brand tracks only that domain. For `insufficient_funds` the wallet needs topping up. `spend_cap_reached` means an organization admin must raise the caller's cap, or set it again when it is in another currency than the wallet. It refuses as the read would: `E24011` (declare the workspace's company with `email.competitive.declaration.set`; with no verified sending domains, ask the person to confirm their company is not in the panel and declare `not_in_panel`), `E24013`, `E24014` and `E24015`, a `campaign_id` no campaign can have (zero, or too large) with `E24004`, and `E24016` for a searched brand with no sending domain. It cannot see any other `E24016`, nor an opened campaign's `E24004` for an identifier the panel does not hold, `E24013`, `E24014` or `E24015`, which only the read finds. IP reads count no exploration day, so their `targets` are empty.
-
-        ```python
-        # Requires competitive:read permission in the target workspace.
-        estimate = client.email.competitive.explore.estimate(
-            operation="measure", domain="e.jcrew.com", metrics=["volume", "placement"]
-        )
-        if estimate.blocked_by:
-            print("the run would be refused:", estimate.blocked_by)
-        if estimate.price:
-            print(estimate.price.gross_amount)
-        ```
-        """
+        """Free. Call before a charged Explore read with `operation`, which each read's description names, and the parameters that read takes, without `refresh` or paging. A list or search is priced as one page; a search with `body` is `body_search`, otherwise `campaign_search`. An overlap is priced as if the panel answers for every named domain, so the read can cost less. It reads nothing from the panel, except a `brand_id` search's free lookup of the brand's top sending domain. `price.gross_amount` (tax included) is the expected wallet debit and what spend caps count; the read's `cost` is its `price.net_amount`. Ask the person before spending more than 1 in the wallet currency, and on `no_price` say the read has no published price and suggest contacting sales. `blocked_by` names what would refuse the read now. `exploration_days_used`: the `exploration.targets` entry marked `blocked` has no day left this month, and days reset on the 1st (UTC). Offer to watch the domain's brand (`email.competitive.watchlist.brands.create`) only when `email.competitive.explore.brands.get` lists this domain first, since a watched brand tracks only that domain, and never for `overlap` or `competing_audiences`, which refuse watched domains. For `insufficient_funds` the wallet needs topping up. `spend_cap_reached` means an organization admin must raise the caller's cap, or set it again when it is in another currency than the wallet. It refuses as the read would: `E24011` (declare the workspace's company with `email.competitive.declaration.set`; with no verified sending domains, ask the person to confirm their company is not in the panel and declare `not_in_panel`), `E24013`, `E24014`, `E24015`, `E24004` for a `campaign_id` no campaign can have (zero, or too large), and `E24016` for a searched brand with no sending domain. Any other `E24016`, and an opened campaign's `E24004`, `E24013`, `E24014` or `E24015`, only the read finds. IP reads and domain research count no exploration day, so their `targets` are empty."""
         return self._get(
             "/v1/email/competitive/explore/estimate",
             {
@@ -128,7 +195,78 @@ class EmailCompetitiveExploreBase(Resource):
                 "industry_id": industry_id,
                 "esp_id": esp_id,
                 "only_commercial": only_commercial,
+                "with": None if not with_ else ",".join(with_),
+                "domains": None if not domains else ",".join(domains),
             },
+            EmailCompetitiveExploreEstimate,
+            options,
+        )
+
+    def estimate_read(
+        self,
+        *,
+        operation: str,
+        domain: str | None = None,
+        metrics: Sequence[str] | None = None,
+        ip: str | None = None,
+        start_ip: str | None = None,
+        last_block: int | None = None,
+        from_: str | None = None,
+        to: str | None = None,
+        campaign_id: str | None = None,
+        subject: str | None = None,
+        body: str | None = None,
+        brand_id: str | None = None,
+        sending_domain: str | None = None,
+        from_address: str | None = None,
+        industry_id: str | None = None,
+        esp_id: str | None = None,
+        only_commercial: bool | None = None,
+        with_: Sequence[str] | None = None,
+        domains: Sequence[str] | None = None,
+        options: RequestOptions | None = None,
+    ) -> EmailCompetitiveExploreEstimate:
+        """Free. Call before a charged Explore read with `operation`, which each read's description names, and the parameters that read takes, without `refresh` or paging. A list or search is priced as one page; a search with `body` is `body_search`, otherwise `campaign_search`. An overlap is priced as if the panel answers for every named domain, so the read can cost less. It reads nothing from the panel, except a `brand_id` search's free lookup of the brand's top sending domain. `price.gross_amount` (tax included) is the expected wallet debit and what spend caps count; the read's `cost` is its `price.net_amount`. Ask the person before spending more than 1 in the wallet currency, and on `no_price` say the read has no published price and suggest contacting sales. `blocked_by` names what would refuse the read now. `exploration_days_used`: the `exploration.targets` entry marked `blocked` has no day left this month, and days reset on the 1st (UTC). Offer to watch the domain's brand (`email.competitive.watchlist.brands.create`) only when `email.competitive.explore.brands.get` lists this domain first, since a watched brand tracks only that domain, and never for `overlap` or `competing_audiences`, which refuse watched domains. For `insufficient_funds` the wallet needs topping up. `spend_cap_reached` means an organization admin must raise the caller's cap, or reset it if it is in another currency. It refuses as the read would: `E24011` (declare the workspace's company with `email.competitive.declaration.set`; with no verified sending domains, ask the person to confirm their company is not in the panel and declare `not_in_panel`), `E24013`, `E24014`, `E24015`, `E24004` for a `campaign_id` no campaign can have (zero, or too large), and `E24016` for a searched brand with no sending domain. Any other `E24016`, and an opened campaign's `E24004`, `E24013`, `E24014` or `E24015`, only the read finds. IP reads and domain research count no exploration day, so their `targets` are empty.
+
+        ```python
+        # Requires competitive:read permission in the target workspace.
+        estimate = client.email.competitive.explore.estimate_read(
+            operation="measure", domain="e.jcrew.com", metrics=["volume", "placement"]
+        )
+        if estimate.blocked_by:
+            print("the run would be refused:", estimate.blocked_by)
+        if estimate.price:
+            print(estimate.price.gross_amount)
+        ```
+        """
+        _payload = to_wire(
+            EmailCompetitiveExploreEstimateRequest,
+            {
+                "operation": operation,
+                "domain": domain,
+                "metrics": metrics,
+                "ip": ip,
+                "start_ip": start_ip,
+                "last_block": last_block,
+                "from": from_,
+                "to": to,
+                "campaign_id": campaign_id,
+                "subject": subject,
+                "body": body,
+                "brand_id": brand_id,
+                "sending_domain": sending_domain,
+                "from_address": from_address,
+                "industry_id": industry_id,
+                "esp_id": esp_id,
+                "only_commercial": only_commercial,
+                "with": with_,
+                "domains": domains,
+            },
+        )
+        return self._write(
+            "POST",
+            "/v1/email/competitive/explore/estimate",
+            _payload,
             EmailCompetitiveExploreEstimate,
             options,
         )
@@ -141,7 +279,7 @@ class AsyncEmailCompetitiveExploreBase(AsyncResource):
         q: str | None = None,
         options: RequestOptions | None = None,
     ) -> EmailCompetitiveExploreEntities:
-        """Free. Search the panel's catalog by name for brands, companies, email service providers and industries, up to 100 of each, to research senders the workspace does not watch. Look a brand up with `email.competitive.explore.brands.get` for the domains it sends from, or list a company's or an industry's brands with `email.competitive.explore.companies.brands.list` or `email.competitive.explore.industries.brands.list`; all three lookups are free too. To watch a brand instead, `email.competitive.brands.search` returns at most eight watchable matches. Every Explore operation needs the workspace's company declared; `E24011` means it is not. Read `email.competitive.declaration.suggestions` and declare a suggested company. When the suggestions are empty because the workspace has no verified sending domains, ask the person to confirm that their company is not in the panel, and only on that confirmation declare `not_in_panel`.
+        """Free. Search the panel's catalog by name for brands, companies, email service providers and industries, up to 100 of each, to research senders the workspace does not watch. Look a brand up with `email.competitive.explore.brands.get` for the domains it sends from, or list a company's or an industry's brands with `email.competitive.explore.companies.brands.list` or `email.competitive.explore.industries.brands.list`; all three lookups are free too. To watch a brand instead, `email.competitive.brands.search` returns at most eight watchable matches. Explore reads of a domain's data are charged from the wallet: ask the person before spending more than 1 in the wallet currency, and price a run with the Explore estimate first. Every Explore operation needs the workspace's company declared; `E24011` means it is not. Read `email.competitive.declaration.suggestions` and declare a suggested company. When the suggestions are empty because the workspace has no verified sending domains, ask the person to confirm that their company is not in the panel, and only on that confirmation declare `not_in_panel`.
 
         ```python
         # Requires competitive:read permission in the target workspace.
@@ -156,6 +294,40 @@ class AsyncEmailCompetitiveExploreBase(AsyncResource):
                 "q": q,
             },
             EmailCompetitiveExploreEntities,
+            options,
+        )
+
+    async def research(
+        self,
+        *,
+        domains: Sequence[str],
+        refresh: bool | None = None,
+        options: RequestOptions | None = None,
+    ) -> EmailCompetitiveExploreDomainResearch:
+        """Charges one unit per list (up to 100 domains), even for partial panel coverage; no exploration day. Estimate with `email.competitive.explore.estimate_read` (`operation=domain_research`, same `domains`). Ask before spending more than 1 in wallet currency. Domain order does not affect replay matching. Paid answers are retained for 24 hours: a match replays free (`replayed=true`, zero `cost` when known). Without a match, even a non-refresh repeat can buy again while the original finishes; this is not a status query. Repeat only if another charge is authorized. A new purchase has `replayed=false`; null `cost` means unknown. `fetched_at` shows age. For fresh results, use CLI/SDK with retries set to zero before `refresh=true`; refresh can charge again with the same idempotency key. Hosted MCP retries internally with no caller control: leave `refresh` off. `projected_volume_average` is the brand's average daily projected volume over 30 days. Never sum rows: domains repeat their brand's figure. Empty `esps` does not mean no provider; `in_panel: false` means unknown to the panel. Own domains are excluded (`own_results_excluded`); watched domains are accepted. For one domain's volume over a chosen window, use `email.competitive.explore.domains.measures.get`. Refusals are free. `E24011`: use `email.competitive.declaration.set`. Without verified sending domains, suggestions are empty; confirm the company is absent from the panel before declaring `not_in_panel`. `E24014`: all domains are the workspace's own. `E24016`: none are known to the panel. `E03000`: ask for a wallet top-up. `E24007` (HTTP 402): an organization admin must raise the caller's monthly cap or reset it in the wallet currency.
+
+        ```python
+        # Requires competitive:read permission in the target workspace.
+        # Charged one unit for the whole list: price it first with explore.estimate_read with operation domain_research and the same domains.
+        research = await client.email.competitive.explore.research(domains=["mail.jcrew.com", "e.jcrew.com", "news.unknown-sender.com"])
+        # An average per day, repeated for every domain of a brand: never add rows.
+        for row in research.data:
+            for brand in row.brands:
+                print(row.domain, brand.name, brand.projected_volume_average)
+        ```
+        """
+        body = to_wire(
+            EmailCompetitiveExploreResearchRequest,
+            {
+                "domains": domains,
+                "refresh": refresh,
+            },
+        )
+        return await self._write(
+            "POST",
+            "/v1/email/competitive/explore/domain-research",
+            body,
+            EmailCompetitiveExploreDomainResearch,
             options,
         )
 
@@ -179,21 +351,11 @@ class AsyncEmailCompetitiveExploreBase(AsyncResource):
         industry_id: str | None = None,
         esp_id: str | None = None,
         only_commercial: bool | None = None,
+        with_: Sequence[str] | None = None,
+        domains: Sequence[str] | None = None,
         options: RequestOptions | None = None,
     ) -> EmailCompetitiveExploreEstimate:
-        """Free. Before an Explore read, use `operation` and the same parameters the read takes, with any `from` and `to`: for `measure`, `domain` and `metrics`; for `domain_campaigns`, `domain`, priced as one page; for `campaign`, `campaign_id` only; for a campaign search, its filters, priced as one page, as `body_search` with `body` and `campaign_search` without; for `ip`, `ip`; for `ip_range_total` and `ip_range_scan`, `start_ip` and `last_block`. It reads nothing from the panel but a `brand_id` search's free lookup of the brand's top domain. `price.gross_amount` (tax included) is the expected wallet debit and what spend caps count; the read's `cost` is its `price.net_amount`. Ask the person before spending more than 1 in the wallet currency; on `no_price` say the read has no published price and suggest contacting sales. `blocked_by` names what would refuse the read now. `exploration_days_used`: the `exploration.targets` entry marked `blocked` has no day left this month, and days reset on the 1st (UTC). Offer to watch the domain's brand (`email.competitive.watchlist.brands.create`) only when `email.competitive.explore.brands.get` lists this domain first, since a watched brand tracks only that domain. For `insufficient_funds` the wallet needs topping up. `spend_cap_reached` means an organization admin must raise the caller's cap, or set it again when it is in another currency than the wallet. It refuses as the read would: `E24011` (declare the workspace's company with `email.competitive.declaration.set`; with no verified sending domains, ask the person to confirm their company is not in the panel and declare `not_in_panel`), `E24013`, `E24014` and `E24015`, a `campaign_id` no campaign can have (zero, or too large) with `E24004`, and `E24016` for a searched brand with no sending domain. It cannot see any other `E24016`, nor an opened campaign's `E24004` for an identifier the panel does not hold, `E24013`, `E24014` or `E24015`, which only the read finds. IP reads count no exploration day, so their `targets` are empty.
-
-        ```python
-        # Requires competitive:read permission in the target workspace.
-        estimate = await client.email.competitive.explore.estimate(
-            operation="measure", domain="e.jcrew.com", metrics=["volume", "placement"]
-        )
-        if estimate.blocked_by:
-            print("the run would be refused:", estimate.blocked_by)
-        if estimate.price:
-            print(estimate.price.gross_amount)
-        ```
-        """
+        """Free. Call before a charged Explore read with `operation`, which each read's description names, and the parameters that read takes, without `refresh` or paging. A list or search is priced as one page; a search with `body` is `body_search`, otherwise `campaign_search`. An overlap is priced as if the panel answers for every named domain, so the read can cost less. It reads nothing from the panel, except a `brand_id` search's free lookup of the brand's top sending domain. `price.gross_amount` (tax included) is the expected wallet debit and what spend caps count; the read's `cost` is its `price.net_amount`. Ask the person before spending more than 1 in the wallet currency, and on `no_price` say the read has no published price and suggest contacting sales. `blocked_by` names what would refuse the read now. `exploration_days_used`: the `exploration.targets` entry marked `blocked` has no day left this month, and days reset on the 1st (UTC). Offer to watch the domain's brand (`email.competitive.watchlist.brands.create`) only when `email.competitive.explore.brands.get` lists this domain first, since a watched brand tracks only that domain, and never for `overlap` or `competing_audiences`, which refuse watched domains. For `insufficient_funds` the wallet needs topping up. `spend_cap_reached` means an organization admin must raise the caller's cap, or set it again when it is in another currency than the wallet. It refuses as the read would: `E24011` (declare the workspace's company with `email.competitive.declaration.set`; with no verified sending domains, ask the person to confirm their company is not in the panel and declare `not_in_panel`), `E24013`, `E24014`, `E24015`, `E24004` for a `campaign_id` no campaign can have (zero, or too large), and `E24016` for a searched brand with no sending domain. Any other `E24016`, and an opened campaign's `E24004`, `E24013`, `E24014` or `E24015`, only the read finds. IP reads and domain research count no exploration day, so their `targets` are empty."""
         return await self._get(
             "/v1/email/competitive/explore/estimate",
             {
@@ -214,7 +376,78 @@ class AsyncEmailCompetitiveExploreBase(AsyncResource):
                 "industry_id": industry_id,
                 "esp_id": esp_id,
                 "only_commercial": only_commercial,
+                "with": None if not with_ else ",".join(with_),
+                "domains": None if not domains else ",".join(domains),
             },
+            EmailCompetitiveExploreEstimate,
+            options,
+        )
+
+    async def estimate_read(
+        self,
+        *,
+        operation: str,
+        domain: str | None = None,
+        metrics: Sequence[str] | None = None,
+        ip: str | None = None,
+        start_ip: str | None = None,
+        last_block: int | None = None,
+        from_: str | None = None,
+        to: str | None = None,
+        campaign_id: str | None = None,
+        subject: str | None = None,
+        body: str | None = None,
+        brand_id: str | None = None,
+        sending_domain: str | None = None,
+        from_address: str | None = None,
+        industry_id: str | None = None,
+        esp_id: str | None = None,
+        only_commercial: bool | None = None,
+        with_: Sequence[str] | None = None,
+        domains: Sequence[str] | None = None,
+        options: RequestOptions | None = None,
+    ) -> EmailCompetitiveExploreEstimate:
+        """Free. Call before a charged Explore read with `operation`, which each read's description names, and the parameters that read takes, without `refresh` or paging. A list or search is priced as one page; a search with `body` is `body_search`, otherwise `campaign_search`. An overlap is priced as if the panel answers for every named domain, so the read can cost less. It reads nothing from the panel, except a `brand_id` search's free lookup of the brand's top sending domain. `price.gross_amount` (tax included) is the expected wallet debit and what spend caps count; the read's `cost` is its `price.net_amount`. Ask the person before spending more than 1 in the wallet currency, and on `no_price` say the read has no published price and suggest contacting sales. `blocked_by` names what would refuse the read now. `exploration_days_used`: the `exploration.targets` entry marked `blocked` has no day left this month, and days reset on the 1st (UTC). Offer to watch the domain's brand (`email.competitive.watchlist.brands.create`) only when `email.competitive.explore.brands.get` lists this domain first, since a watched brand tracks only that domain, and never for `overlap` or `competing_audiences`, which refuse watched domains. For `insufficient_funds` the wallet needs topping up. `spend_cap_reached` means an organization admin must raise the caller's cap, or reset it if it is in another currency. It refuses as the read would: `E24011` (declare the workspace's company with `email.competitive.declaration.set`; with no verified sending domains, ask the person to confirm their company is not in the panel and declare `not_in_panel`), `E24013`, `E24014`, `E24015`, `E24004` for a `campaign_id` no campaign can have (zero, or too large), and `E24016` for a searched brand with no sending domain. Any other `E24016`, and an opened campaign's `E24004`, `E24013`, `E24014` or `E24015`, only the read finds. IP reads and domain research count no exploration day, so their `targets` are empty.
+
+        ```python
+        # Requires competitive:read permission in the target workspace.
+        estimate = await client.email.competitive.explore.estimate_read(
+            operation="measure", domain="e.jcrew.com", metrics=["volume", "placement"]
+        )
+        if estimate.blocked_by:
+            print("the run would be refused:", estimate.blocked_by)
+        if estimate.price:
+            print(estimate.price.gross_amount)
+        ```
+        """
+        _payload = to_wire(
+            EmailCompetitiveExploreEstimateRequest,
+            {
+                "operation": operation,
+                "domain": domain,
+                "metrics": metrics,
+                "ip": ip,
+                "start_ip": start_ip,
+                "last_block": last_block,
+                "from": from_,
+                "to": to,
+                "campaign_id": campaign_id,
+                "subject": subject,
+                "body": body,
+                "brand_id": brand_id,
+                "sending_domain": sending_domain,
+                "from_address": from_address,
+                "industry_id": industry_id,
+                "esp_id": esp_id,
+                "only_commercial": only_commercial,
+                "with": with_,
+                "domains": domains,
+            },
+        )
+        return await self._write(
+            "POST",
+            "/v1/email/competitive/explore/estimate",
+            _payload,
             EmailCompetitiveExploreEstimate,
             options,
         )

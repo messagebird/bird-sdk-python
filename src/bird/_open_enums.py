@@ -852,6 +852,17 @@ class VerificationChannel:
     """Values of VerificationChannel known at this SDK version (open enum)."""
 
     EMAIL: Final = "email"
+    FLASH_CALL: Final = "flash_call"
+    SMS: Final = "sms"
+    TELEGRAM: Final = "telegram"
+    VOICE: Final = "voice"
+    WHATSAPP: Final = "whatsapp"
+
+
+class VerificationPasscodeChannel:
+    """Values of VerificationPasscodeChannel known at this SDK version (open enum)."""
+
+    EMAIL: Final = "email"
     SMS: Final = "sms"
     TELEGRAM: Final = "telegram"
     VOICE: Final = "voice"
@@ -1394,6 +1405,7 @@ __all__ = [
     "TemplateLanguageStatus",
     "VerificationAttemptFailureReason",
     "VerificationChannel",
+    "VerificationPasscodeChannel",
     "VerificationTerminalReason",
     "VoiceLegMediaEncryption",
     "VoiceLegNoRouteCause",

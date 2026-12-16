@@ -215,10 +215,6 @@ class UserID(RootModel[str]):
     root: str
 
 
-class OrganizationID(RootModel[str]):
-    root: str
-
-
 class EmailBlockID(RootModel[str]):
     root: str
 
@@ -280,6 +276,10 @@ class CurrencyCode(RootModel[str]):
 
 
 class ProductID(RootModel[str]):
+    root: str
+
+
+class OrganizationID(RootModel[str]):
     root: str
 
 
@@ -3123,6 +3123,7 @@ class VerificationChannel(StrEnum):
     whatsapp = "whatsapp"
     telegram = "telegram"
     voice = "voice"
+    flash_call = "flash_call"
 
 
 class VerificationTerminalReason(StrEnum):
@@ -10172,6 +10173,27 @@ class EmailLookupBatchResponse(BaseModel):
     )]
 
 
+class FlashCallTo(BaseModel):
+    "The phone number to call. It also identifies the Flash Call: a check must supply the same number."
+    model_config = ConfigDict(extra="allow")
+    phone_number: Annotated[str, Field(
+        description="The recipient's phone number in E.164 format, with the leading `+` and country code (for example `+15551234567`). A number in any other format is rejected as an invalid recipient (`422`).",
+        examples=["+15551234567"],
+        min_length=1,
+    )]
+
+
+class FlashCallCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    to: Annotated[FlashCallTo, Field(
+        description="The phone number to call. It also identifies the Flash Call: a check must supply the same number.",
+    )]
+    metadata: Annotated[Optional[Dict[str, Any]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Optional key/value pairs to attach to the verification, for example a correlation id. Returned on the verification. Use strings for identifiers, especially integers above 9007199254740991: JavaScript numbers and the Go SDK's default map decoding can round larger integers.",
+    )] = None
+
+
 class VerificationID(RootModel[str]):
     root: str
 
@@ -10196,7 +10218,25 @@ class VerificationTo(BaseModel):
 class VerificationChannelEntry(BaseModel):
     model_config = ConfigDict(extra="allow")
     channel: Annotated[Annotated[Union[VerificationChannel, str], Field(union_mode="left_to_right")], Field(
-        description="The channel a passcode is delivered over. Open enum: new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.",
+        description="The channel used for a verification. Flash Call uses separate create and check operations. Open enum: new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.",
+    )]
+
+
+class VerificationFlashCall(BaseModel):
+    "The prompt for the verification's accepted call. Submit the incoming caller number, or the digits after `caller_prefix`, to check the verification. It never contains the full caller number."
+    model_config = ConfigDict(extra="allow")
+    caller_prefix: Annotated[str, Field(
+        description="The E.164 prefix before the code in the incoming caller number.",
+        examples=["+3185027"],
+        max_length=12,
+        min_length=3,
+        pattern="^\\+[1-9][0-9]+$",
+    )]
+    code_length: Annotated[int, Field(
+        description="The number of digits after the prefix, which the check compares.",
+        examples=[4],
+        ge=4,
+        le=6,
     )]
 
 
@@ -10221,6 +10261,7 @@ class VerificationLastChannel(StrEnum):
     whatsapp = "whatsapp"
     telegram = "telegram"
     voice = "voice"
+    flash_call = "flash_call"
 
 
 class Verification(BaseModel):
@@ -10231,7 +10272,7 @@ class Verification(BaseModel):
         pattern="^vrf_[0-9a-hjkmnp-tv-z]{26}$",
     )]
     status: Annotated[VerificationStatus, Field(
-        description="The verification's current state:\n\n- `pending`: Awaiting a correct passcode.\n- `verified`: A correct passcode was submitted.\n- `failed`: The verification cannot be completed. Either too many\n  incorrect passcodes were submitted, or no planned channel could\n  deliver one. Read `reason` to tell those apart.\n- `expired`: The validity window elapsed before a correct passcode.\n- `canceled`: The verification was canceled before completion.\n- `blocked`: A fraud or abuse control stopped the verification.",
+        description="The verification's current state:\n\n- `pending`: Awaiting a correct passcode or Flash Call code.\n- `verified`: A correct code was submitted.\n- `failed`: The verification cannot be completed. Either too many\n  incorrect codes were submitted, or no planned channel could\n  complete delivery. Read `reason` to tell those apart.\n- `expired`: The validity window elapsed before a correct code.\n- `canceled`: The verification was canceled before completion.\n- `blocked`: A fraud or abuse control stopped the verification.",
         min_length=1,
     )]
     reason: Annotated[Optional[Annotated[Union[VerificationTerminalReason, str], Field(union_mode="left_to_right")]], Field(
@@ -10241,18 +10282,22 @@ class Verification(BaseModel):
         description="The recipient to verify. Provide an `email`, a `phone_number`, or both; at least one is required. The addresses also identify the verification: a check must supply exactly the set used on the create call, so a verification created with both addresses is not found by either one alone.",
     )]
     channels: Annotated[List[VerificationChannelEntry], Field(
-        description="The channels this verification uses to deliver the passcode, in attempt order: the first entry is tried first and later entries are fallbacks. An email recipient is verified over email; a phone recipient is verified over the phone channels enabled for its destination country, in the order that country's configuration sets.",
+        description="The channels this verification uses to deliver the passcode, in attempt order: the first entry is tried first and later entries are fallbacks. An email recipient is verified over email; a phone recipient is verified over the phone channels enabled for its destination country, in the order that country's configuration sets. Flash Call verifications contain only `flash_call` and do not use fallbacks.",
         min_length=1,
     )]
+    flash_call: Annotated[Optional[VerificationFlashCall], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Absent before the Flash Call is accepted for placement, then present for the rest of the verification, including after it completes.",
+    )] = None
     last_channel: Annotated[Optional[Annotated[Union[VerificationLastChannel, str], Field(union_mode="left_to_right")]], Field(
-        description="The channel the most recent passcode was sent on, or `null` before the first send. Open enum; new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.",
+        description="The channel used by the most recent send, or `null` before the first send. Includes Flash Calls. Open enum; new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.",
     )] = None
     metadata: Annotated[Optional[Dict[str, Any]], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="The key/value pairs attached when the verification was created.",
     )] = None
     expires_at: Annotated[str, Field(
-        description="When the verification expires if no correct passcode is submitted first. After this time its status reports `expired`.",
+        description="When the verification expires if no correct code is submitted first. After this time its status reports `expired`.",
         min_length=1,
     )]
     verified_at: Annotated[Optional[str], Field(
@@ -10260,6 +10305,80 @@ class Verification(BaseModel):
     )] = None
     created_at: Annotated[str, Field(examples=["2026-05-20T09:14:52Z"], min_length=1)]
     updated_at: Annotated[str, Field(examples=["2026-05-25T16:42:01Z"], min_length=1)]
+
+
+class VerificationFlashCallSetupSpendLimitStatus(StrEnum):
+    ready = "ready"
+    wallet_required = "wallet_required"
+    conversion_unavailable = "conversion_unavailable"
+
+
+class VerificationFlashCallSetup(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    wallet_currency_code: Annotated[Optional[str], Field(
+        description="Wallet currency for setting a workspace limit, including when spending is unlimited. Null until a wallet currency is available.",
+        examples=["EUR"],
+        max_length=3,
+        min_length=3,
+        pattern="^[A-Z]{3}$",
+    )] = None
+    enabled: Annotated[bool, Field(
+        description="Whether Bird has enabled Flash Call for your organization.",
+    )]
+    countries: Annotated[List[str], Field(
+        description="Available destination countries, after country policy, coverage and workspace restrictions.",
+    )]
+    spend_limit: Annotated[Optional[Money], Field(
+        description="Gross spending limit for this workspace in its wallet currency. Null with spend_limit_status ready means unlimited. Otherwise null means the wallet currency or a required conversion is unavailable. A zero maximum confirms a zero limit without converting the saved amount. A zero limit prevents new calls.",
+    )]
+    spend_window_seconds: Annotated[Literal[86400], Field(
+        description="Rolling period to which the spending limit applies, in seconds.",
+    )]
+    available_countries: Annotated[List[str], Field(
+        description="Countries currently available from Bird before applying this workspace's Flash-only selection.",
+    )]
+    allowed_countries: Annotated[Optional[List[str]], Field(
+        description="Saved Flash-only selection. Null allows all available countries; an empty list prevents new calls. Saved countries remain listed if Bird later pauses them.",
+    )]
+    default_spend_limit: Annotated[Optional[Money], Field(
+        description="Bird's default rolling 24-hour workspace spending limit in the wallet currency. Unlimited by default. Null means unlimited when wallet_currency_code is available, or that the wallet currency is unavailable.",
+    )]
+    max_spend_limit: Annotated[Optional[Money], Field(
+        description="Maximum rolling 24-hour workspace spending limit permitted by Bird in the wallet currency. Unlimited by default. Null means unlimited when wallet_currency_code is available, or that the wallet currency is unavailable.",
+    )]
+    workspace_spend_limit: Annotated[Optional[Money], Field(
+        description="Saved workspace limit expressed in the current wallet currency. Null when no override is saved or its currency conversion is unavailable or unnecessary because the maximum is zero. Any finite max_spend_limit caps the effective spend_limit.",
+    )]
+    saved_workspace_spend_limit: Annotated[Optional[Money], Field(
+        description="Original saved workspace limit in the currency used when it was set. Null uses Bird's default. Remains available if conversion into the current wallet currency fails.",
+    )]
+    spend_limit_status: Annotated[VerificationFlashCallSetupSpendLimitStatus, Field(
+        description="Whether the effective spending limit is confirmed. ready includes a confirmed zero limit and unlimited spending (spend_limit is null). wallet_required means the wallet currency is unavailable. conversion_unavailable means the saved limit could not be converted to the wallet currency. Refresh setup to try again. This may be a lookup timeout and does not establish that call admission will fail. Call admission independently requires a wallet and any needed currency conversion.",
+    )]
+
+
+class VerificationFlashCallSetupUpdate(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    allowed_countries: Annotated[Optional[List[str]], Field(
+        description="Flash-only destination countries. Omit to keep the selection, null allows all available countries, and an empty list prevents new calls. Bird's availability restrictions always apply.",
+    )] = None
+    workspace_spend_limit: Annotated[Optional[Money], Field(
+        description="Rolling 24-hour workspace limit in the wallet currency, from zero up to any finite max_spend_limit, with at most six decimal places. Omit to keep the saved limit; null restores Bird's default, which is unlimited unless Bird has assigned a limit. Changes do not reset usage or end calls in progress.",
+    )] = None
+
+
+class FlashCallCheckRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    to: Annotated[FlashCallTo, Field(
+        description="The phone number to call. It also identifies the Flash Call: a check must supply the same number.",
+    )]
+    code: Annotated[str, Field(
+        description="The incoming caller number, or the digits after `flash_call.caller_prefix` that the recipient typed. Send the full number in any format your app reads it in, such as `+31 85 027 9551`, `0031850279551` or `850279551`: spaces, dots, dashes, brackets and a leading `+` are ignored, and the last `flash_call.code_length` digits are compared. A value with fewer digits than that returns `422`. An incorrect value is a normal `200` outcome with `success: false`. It does not return an error.",
+        examples=["+31850279551"],
+        max_length=32,
+        min_length=4,
+        pattern="^\\+?[0-9 ().-]+$",
+    )]
 
 
 class VerificationCheckResultReason(StrEnum):
@@ -10271,11 +10390,11 @@ class VerificationCheckResultReason(StrEnum):
 class VerificationCheckResult(BaseModel):
     model_config = ConfigDict(extra="allow")
     success: Annotated[bool, Field(
-        description="Whether the submitted passcode verified this verification. `true` means the passcode was correct and the verification is now complete; `false` means it did not verify, and `reason` says why. A verification that has already reached a final state is no longer checkable and returns `404`.",
+        description="Whether the submitted code verified this verification. `true` means the code was correct and the verification is now complete; `false` means it did not verify, and `reason` says why. A verification that has already reached a final state is no longer checkable and returns `404`.",
         examples=[False],
     )]
     reason: Annotated[Optional[Annotated[Union[VerificationCheckResultReason, str], Field(union_mode="left_to_right")]], Field(
-        description="Why the check did not succeed:\n\n- `incorrect_code`: The passcode was wrong and attempts remain.\n- `expired`: The validity window elapsed.\n- `attempts_exhausted`: Too many incorrect attempts were submitted.\n\n`null` when `success` is `true`. Treat unrecognized values as reasons added\nlater.",
+        description="Why the check did not succeed:\n\n- `incorrect_code`: The code was wrong and attempts remain.\n- `expired`: The validity window elapsed.\n- `attempts_exhausted`: Too many incorrect attempts were submitted.\n\n`null` when `success` is `true`. Treat unrecognized values as reasons added\nlater.",
     )] = None
     verification: Verification
     attempts_remaining: Annotated[Optional[int], Field(
@@ -10283,6 +10402,39 @@ class VerificationCheckResult(BaseModel):
         examples=[2],
         ge=0,
     )] = None
+
+
+class VerificationStatusFilter(StrEnum):
+    pending = "pending"
+    verified = "verified"
+    failed = "failed"
+    expired = "expired"
+
+
+class VerificationList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: Annotated[List[Verification], Field(
+        description="Page of verification objects.",
+    )]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class VerificationPasscodeChannel(StrEnum):
+    email = "email"
+    sms = "sms"
+    whatsapp = "whatsapp"
+    telegram = "telegram"
+    voice = "voice"
 
 
 class VerificationOptions(BaseModel):
@@ -10294,9 +10446,9 @@ class VerificationOptions(BaseModel):
         ge=4,
         le=8,
     )] = None
-    channels: Annotated[Optional[List[Annotated[Union[VerificationChannel, str], Field(union_mode="left_to_right")]]], Field(
+    channels: Annotated[Optional[List[Annotated[Union[VerificationPasscodeChannel, str], Field(union_mode="left_to_right")]]], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Reorder or narrow the delivery channels for this request. List channel names in the order to try them; a channel you omit is not used for this request, and a channel not already enabled for the recipient is ignored. A list that leaves no usable channel fails the request with `422`. Omit the field to use the configured order.",
+        description="Reorder or narrow the delivery channels for this request. List channel names in the order to try them; a channel you omit is not used for this request, and a channel not already enabled for the recipient is ignored. A list that leaves no usable channel fails the request with `422`. Omit the field to use the configured order. Flash Call uses separate create and check operations. Including `flash_call` here returns `422 E13044`.",
     )] = None
     language: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -10720,6 +10872,10 @@ class WhatsAppAddress(BaseModel):
         description="Present only on a message received from a WhatsApp user, on `from`; never on an outbound send's `to`, where the profile is not known. Absent when the message carries no profile, and on a message received before this workspace started recording them.",
         min_length=1,
     )] = None
+
+
+class WhatsAppTemplateVersionID(RootModel[str]):
+    root: str
 
 
 class WhatsAppFileID(RootModel[str]):
@@ -13597,10 +13753,6 @@ class WhatsAppTemplateLanguageState(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
         description="Why the submission did not complete. Present when `status` is `submit_failed`. Also present when WhatsApp refused a change to `optimization_spec` or `message_send_ttl_seconds`; the language keeps sending on the maximum price and time-to-live WhatsApp already held. Absent otherwise, including on a rejection, whose reason is in `rejection`.",
     )] = None
-
-
-class WhatsAppTemplateVersionID(RootModel[str]):
-    root: str
 
 
 class WhatsAppTemplate(BaseModel):
@@ -24890,6 +25042,187 @@ class EmailCompetitiveExploreCampaignList(BaseModel):
     )]
 
 
+class EmailCompetitiveExploreAudienceRow(BaseModel):
+    "How much of the subject domain's audience also receives a domain's email, among the panel's members."
+    model_config = ConfigDict(extra="allow")
+    domain: Annotated[str, Field(
+        description="The compared domain, lowercased.",
+        examples=["email.oldnavy.com"],
+        min_length=1,
+    )]
+    overlap_rate: Annotated[float, Field(
+        description="The fraction of the subject's panel recipients who also receive this domain's email (0.32 means 32%).",
+        examples=[0.317],
+        ge=0,
+        le=1,
+    )]
+    recipient_count: Annotated[int, Field(
+        description="Panel members who receive email from both domains. A count of the panel's sample, not projected to the mailbox population.",
+        examples=[84],
+        ge=0,
+    )]
+    read_rate: Annotated[Optional[float], Field(
+        description="The fraction of this domain's panel email that was read; null when the panel reports none. A panel read rate is not an open rate.",
+        examples=[0.21],
+        ge=0,
+        le=1,
+    )]
+
+
+class EmailCompetitiveExploreOverlap(BaseModel):
+    "When a competitive answer was read from the panel, whether it is one returned again, and what the request cost."
+    model_config = ConfigDict(extra="allow")
+    domain: Annotated[str, Field(
+        description="The subject domain, lowercased and without a trailing dot.",
+        examples=["mail.jcrew.com"],
+        min_length=1,
+    )]
+    recipient_count: Annotated[int, Field(
+        description="Panel members who receive the subject domain's email, the base each `overlap_rate` is a fraction of. A count of the panel's sample, not projected.",
+        examples=[265],
+        ge=0,
+    )]
+    data: Annotated[List[EmailCompetitiveExploreAudienceRow], Field(
+        description="One row per named domain the panel compared, strongest overlap first.",
+        max_length=20,
+    )]
+    missing: Annotated[List[str], Field(
+        description="Named domains the panel did not answer for, sorted. They were not charged and counted no exploration day. The panel does not say why, so one listed here may be a domain it has never seen or one it could not compare.",
+        max_length=20,
+    )]
+    fetched_at: Annotated[str, Field(
+        description="When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.",
+        examples=["2026-11-30T09:00:00Z"],
+        min_length=1,
+    )]
+    replayed: Annotated[bool, Field(
+        description="Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.",
+        examples=[False],
+    )]
+    cost: Annotated[Optional[EmailCompetitiveCost], Field(
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
+    )]
+
+
+class EmailCompetitiveExploreCompetingAudiences(BaseModel):
+    "When a competitive answer was read from the panel, whether it is one returned again, and what the request cost."
+    model_config = ConfigDict(extra="allow")
+    domain: Annotated[str, Field(
+        description="The subject domain, lowercased and without a trailing dot.",
+        examples=["mail.jcrew.com"],
+        min_length=1,
+    )]
+    recipient_count: Annotated[int, Field(
+        description="Panel members who receive the subject domain's email, the base each `overlap_rate` is a fraction of. A count of the panel's sample, not projected.",
+        examples=[265],
+        ge=0,
+    )]
+    data: Annotated[List[EmailCompetitiveExploreAudienceRow], Field(
+        description="The competing domains, strongest overlap first. Domains the workspace watches are included; its own domains are left out. Empty when no domain shares 10% of the audience, which is still a charged answer.",
+        max_length=100,
+    )]
+    own_results_excluded: Annotated[bool, Field(
+        description="Whether domains of the workspace's own were left out. The answer is charged either way. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.",
+        examples=[False],
+    )]
+    fetched_at: Annotated[str, Field(
+        description="When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.",
+        examples=["2026-11-30T09:00:00Z"],
+        min_length=1,
+    )]
+    replayed: Annotated[bool, Field(
+        description="Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.",
+        examples=[False],
+    )]
+    cost: Annotated[Optional[EmailCompetitiveCost], Field(
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
+    )]
+
+
+class EmailCompetitiveExploreResearchRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    domains: Annotated[List[str], Field(
+        description="The domains to research, at most 100. Case, order and a trailing dot are ignored, and a domain named twice is researched once. The whole list is charged as one unit.",
+        max_length=100,
+        min_length=1,
+    )]
+    refresh: Annotated[Optional[bool], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Whether to read the panel again rather than return the answer this workspace got for the same request in the last 24 hours. A returned answer is free; a fresh one is charged again, including in the dashboard.",
+        examples=[False],
+    )] = None
+
+
+class EmailCompetitiveExploreResearchBrand(BaseModel):
+    "The panel brand a researched domain belongs to, with the brand's volume and email service providers. Every figure is the whole brand's."
+    model_config = ConfigDict(extra="allow")
+    brand_id: Annotated[str, Field(
+        description="Identifier of the brand in the panel's catalog, used to add it to the watchlist. It is a string for the same reason a campaign id is: the values are wide enough that a client storing every number as a floating point value would round them, and a rounded identifier matches no brand at all.",
+        examples=["81531"],
+        max_length=19,
+        min_length=1,
+        pattern="^[0-9]+$",
+    )]
+    name: Annotated[str, Field(
+        description="The brand's name.",
+        examples=["J. Crew"],
+        min_length=1,
+    )]
+    projected_volume_average: Annotated[int, Field(
+        description="The brand's average daily projected email volume over the last 30 days: an average, not a total, and not comparable with the volume Measure reports. Every domain of one brand repeats the same figure, so never add rows together. It covers the whole brand, which can include the workspace's own sending when it shares the brand.",
+        examples=[7600439],
+        ge=0,
+    )]
+    esps: Annotated[List[EmailCompetitiveExploreEspRef], Field(
+        description="The email service providers the panel has detected for the brand. Often empty even for a brand that sends through one, so an empty list does not mean none.",
+    )]
+
+
+class EmailCompetitiveExploreResearchRow(BaseModel):
+    "One researched domain."
+    model_config = ConfigDict(extra="allow")
+    domain: Annotated[str, Field(
+        description="The domain, lowercased and without a trailing dot.",
+        examples=["mail.jcrew.com"],
+        min_length=1,
+    )]
+    in_panel: Annotated[bool, Field(
+        description="Whether the panel knows the domain. A domain it does not know has no brands and is still part of the charged answer.",
+        examples=[True],
+    )]
+    brands: Annotated[List[EmailCompetitiveExploreResearchBrand], Field(
+        description="The brands the panel files the domain under, usually one.",
+    )]
+
+
+class EmailCompetitiveExploreDomainResearch(BaseModel):
+    "When a competitive answer was read from the panel, whether it is one returned again, and what the request cost."
+    model_config = ConfigDict(extra="allow")
+    period: Annotated[EmailCompetitiveExplorePeriod, Field(
+        description="The window an Explore answer covers, as UTC dates, both inclusive.",
+    )]
+    data: Annotated[List[EmailCompetitiveExploreResearchRow], Field(
+        description="One row per researched domain, sorted by domain. Domains of the workspace's own are left out.",
+        max_length=100,
+    )]
+    own_results_excluded: Annotated[bool, Field(
+        description="Whether own domains were left out of the delivered answer, including domains excluded when a saved answer was first fetched. Replay does not fetch rows omitted earlier. The answer is charged either way. Own sending is outside Competitive Insights; Inbox Insights covers the workspace's verified sending domains.",
+        examples=[False],
+    )]
+    fetched_at: Annotated[str, Field(
+        description="When Bird read this answer from the panel. On a returned answer this is the original read, up to 24 hours ago.",
+        examples=["2026-11-30T09:00:00Z"],
+        min_length=1,
+    )]
+    replayed: Annotated[bool, Field(
+        description="Whether this is the answer the workspace got for the same request in the last 24 hours, returned again for free. Pass `refresh=true` to read the panel again.",
+        examples=[False],
+    )]
+    cost: Annotated[Optional[EmailCompetitiveCost], Field(
+        description="What this request was charged, net of tax, in the organization's wallet currency. Zero when it was free: covered by included requests, returned again within 24 hours, cut short by a panel failure, or a watched-brand read viewed in the dashboard (Explore reads are charged in the dashboard too). An answer with no data is charged like any other. `null` when the amount could not be read: Billing could not report the amount of a charge it made, or the wallet currency of a free request could not be read.",
+    )]
+
+
 class EmailCompetitiveExploreSearchText(RootModel[str]):
     root: str
 
@@ -25015,6 +25348,9 @@ class EmailCompetitiveExploreOperation(StrEnum):
     ip = "ip"
     ip_range_total = "ip_range_total"
     ip_range_scan = "ip_range_scan"
+    overlap = "overlap"
+    competing_audiences = "competing_audiences"
+    domain_research = "domain_research"
 
 
 class EmailCompetitiveExploreIpv4(RootModel[str]):
@@ -25077,7 +25413,7 @@ class EmailCompetitiveExploreEstimate(BaseModel):
     "Advisory cost of one fresh Explore read, and whether anything would refuse it now. It reserves nothing and does not authorize the read: the wallet, spend caps and day usage can change before it runs. Repeating a read within 24 hours returns the saved answer for free, which this estimate does not consider."
     model_config = ConfigDict(extra="allow")
     operation: Annotated[EmailCompetitiveExploreOperation, Field(
-        description="A charged Explore read: `measure` reads a domain's figures (`email.competitive.explore.domains.measures.get`), `domain_campaigns` one page of a domain's campaigns (`email.competitive.explore.domains.campaigns.list`), `campaign` opens one campaign (`email.competitive.explore.campaigns.get`), `campaign_search` and `body_search` read one page of a campaign search (`email.competitive.explore.campaigns.search`) without and with `body`, `ip` one IPv4 address (`email.competitive.explore.ips.get`), `ip_range_total` a range's total volume (`email.competitive.explore.ip_ranges.total.get`) and `ip_range_scan` a range address by address (`email.competitive.explore.ip_ranges.ips.list`).",
+        description="A charged Explore read: `measure` reads a domain's figures (`email.competitive.explore.domains.measures.get`), `domain_campaigns` one page of a domain's campaigns (`email.competitive.explore.domains.campaigns.list`), `campaign` opens one campaign (`email.competitive.explore.campaigns.get`), `campaign_search` and `body_search` read one page of a campaign search (`email.competitive.explore.campaigns.search`) without and with `body`, `ip` one IPv4 address (`email.competitive.explore.ips.get`), `ip_range_total` a range's total volume (`email.competitive.explore.ip_ranges.total.get`), `ip_range_scan` a range address by address (`email.competitive.explore.ip_ranges.ips.list`), `overlap` compares a domain's audience with named domains (`email.competitive.explore.domains.overlap.get`), `competing_audiences` lists the domains whose audiences overlap most with a domain's (`email.competitive.explore.domains.competing_audiences.get`), and `domain_research` researches multiple domains (`email.competitive.explore.research`).",
     )]
     product: Annotated[str, Field(
         description="The product the read is charged as, as it appears on usage and invoices.",
@@ -25100,7 +25436,7 @@ class EmailCompetitiveExploreEstimate(BaseModel):
         description="Estimated charge in the organization's wallet currency, priced as the read's own charge would be, with tax calculated separately.",
     )] = None
     blocked_by: Annotated[Optional[EmailCompetitiveExploreBlockedBy], Field(
-        description="What would refuse the run now, the first in the order the run checks them; `null` when\nnothing would:\n\n- `exploration_days_used`: a target has used its days this month (`E24012`), and they\n  reset on the 1st (UTC). Watching the domain's brand removes the limit only when the\n  brand lookup lists this domain first, since a watched brand tracks only that domain;\n  for any other of its domains, wait for the reset.\n- `insufficient_funds`: the wallet cannot pay (`E03000`). Top it up.\n- `spend_cap_reached`: the caller's monthly spend cap would be passed (`E24007`). An\n  organization admin must raise it, or set it again when it is in another currency\n  than the wallet.",
+        description="What would refuse the run now, the first in the order the run checks them; `null` when\nnothing would:\n\n- `exploration_days_used`: a target has used its days this month (`E24012`), and they\n  reset on the 1st (UTC). Watching the domain's brand removes the limit only when the\n  brand lookup lists this domain first, since a watched brand tracks only that domain;\n  for any other of its domains, wait for the reset. Watching cannot unblock audience\n  overlap or competing audiences, which refuse watched domains; wait for the reset\n  or compare other domains instead.\n- `insufficient_funds`: the wallet cannot pay (`E03000`). Top it up.\n- `spend_cap_reached`: the caller's monthly spend cap would be passed (`E24007`). An\n  organization admin must raise it, or set it again when it is in another currency\n  than the wallet.",
     )]
     exploration: Annotated[EmailCompetitiveExploration, Field(
         description="The organization's Explore plan limits and the days the run would use.",
@@ -25110,6 +25446,138 @@ class EmailCompetitiveExploreEstimate(BaseModel):
         examples=["2026-11-30T09:00:00Z"],
         min_length=1,
     )]
+
+
+class EmailCompetitiveExploreEstimateRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    operation: Annotated[EmailCompetitiveExploreOperation, Field(
+        description="A charged Explore read: `measure` reads a domain's figures (`email.competitive.explore.domains.measures.get`), `domain_campaigns` one page of a domain's campaigns (`email.competitive.explore.domains.campaigns.list`), `campaign` opens one campaign (`email.competitive.explore.campaigns.get`), `campaign_search` and `body_search` read one page of a campaign search (`email.competitive.explore.campaigns.search`) without and with `body`, `ip` one IPv4 address (`email.competitive.explore.ips.get`), `ip_range_total` a range's total volume (`email.competitive.explore.ip_ranges.total.get`), `ip_range_scan` a range address by address (`email.competitive.explore.ip_ranges.ips.list`), `overlap` compares a domain's audience with named domains (`email.competitive.explore.domains.overlap.get`), `competing_audiences` lists the domains whose audiences overlap most with a domain's (`email.competitive.explore.domains.competing_audiences.get`), and `domain_research` researches multiple domains (`email.competitive.explore.research`).",
+    )]
+    domain: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A sending domain to research, such as `e.jcrew.com`. Case and a trailing dot are ignored. The day limit counts its registrable domain (`jcrew.com`), so every subdomain of one registrable domain shares its days.",
+        examples=["e.jcrew.com"],
+        max_length=253,
+        min_length=1,
+    )] = None
+    metrics: Annotated[Optional[List[EmailCompetitiveExploreMetric]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The figures `measure` would read. Required for `measure`.",
+        max_length=5,
+        min_length=1,
+    )] = None
+    ip: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A public IPv4 address in dotted decimal, such as `13.110.210.245`. IPv6 is not supported. Private, loopback, link-local, shared (CGNAT), multicast, documentation, benchmarking and other reserved addresses are refused, because the panel never sees mail from them.",
+        examples=["13.110.210.245"],
+        max_length=15,
+        min_length=7,
+    )] = None
+    start_ip: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A public IPv4 address in dotted decimal, such as `13.110.210.245`. IPv6 is not supported. Private, loopback, link-local, shared (CGNAT), multicast, documentation, benchmarking and other reserved addresses are refused, because the panel never sees mail from them.",
+        examples=["13.110.210.245"],
+        max_length=15,
+        min_length=7,
+    )] = None
+    last_block: Annotated[Optional[int], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The last octet of the range's final address. Required for `ip_range_total` and `ip_range_scan`.",
+        ge=0,
+        le=255,
+    )] = None
+    from_: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        alias="from",
+        description="First UTC day of the window, inclusive, in YYYY-MM-DD. Defaults to 30 days before `to`. It must be on or before `to` and no earlier than the plan's Explore history reaches back from today (`E24013`, with the limit in the error's details).",
+        examples=["2026-11-01"],
+    )] = None
+    to: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Last UTC day of the window, inclusive, in YYYY-MM-DD. Defaults to today, and can be at most today.",
+        examples=["2026-11-30"],
+    )] = None
+    campaign_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Identifier of a campaign in the panel, from an Explore campaign list. It is a string for the same reason a brand id is: the values are wide enough that a client storing every number as a floating point value would round them.",
+        examples=["3914827265"],
+        max_length=19,
+        min_length=1,
+        pattern="^[0-9]+$",
+    )] = None
+    subject: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Words to search campaigns for, matched without regard to case. Leading and trailing spaces are ignored.",
+        examples=["winter sale"],
+        max_length=200,
+        min_length=1,
+        pattern="\\S",
+    )] = None
+    body: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Words to search campaigns for, matched without regard to case. Leading and trailing spaces are ignored.",
+        examples=["winter sale"],
+        max_length=200,
+        min_length=1,
+        pattern="\\S",
+    )] = None
+    brand_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Identifier of the brand in the panel's catalog, used to add it to the watchlist. It is a string for the same reason a campaign id is: the values are wide enough that a client storing every number as a floating point value would round them, and a rounded identifier matches no brand at all.",
+        examples=["81531"],
+        max_length=19,
+        min_length=1,
+        pattern="^[0-9]+$",
+    )] = None
+    sending_domain: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A sending domain to research, such as `e.jcrew.com`. Case and a trailing dot are ignored. The day limit counts its registrable domain (`jcrew.com`), so every subdomain of one registrable domain shares its days.",
+        examples=["e.jcrew.com"],
+        max_length=253,
+        min_length=1,
+    )] = None
+    from_address: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="A sender's from address, such as `news@e.jcrew.com`. Case in its domain part is ignored. The day limit counts the registrable domain of its domain part (`jcrew.com`).",
+        examples=["news@e.jcrew.com"],
+        max_length=254,
+        min_length=3,
+        pattern="^[^@\\s]+@[^@\\s]+$",
+    )] = None
+    industry_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Identifier of an industry in the panel's catalog. It is a string for the same reason a brand id is: the values are wide enough that a client storing every number as a floating point value would round them.",
+        examples=["8"],
+        max_length=19,
+        min_length=1,
+        pattern="^[0-9]+$",
+    )] = None
+    esp_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Identifier of an email service provider in the panel's catalog. It is a string for the same reason a brand id is: the values are wide enough that a client storing every number as a floating point value would round them.",
+        examples=["3307"],
+        max_length=19,
+        min_length=1,
+        pattern="^[0-9]+$",
+    )] = None
+    only_commercial: Annotated[Optional[bool], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Whether a search would keep commercial email only.",
+        examples=[True],
+    )] = None
+    with_: Annotated[Optional[List[str]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        alias="with",
+        description="The domains `overlap` would compare `domain` with. Required for `overlap`.",
+        max_length=20,
+        min_length=1,
+    )] = None
+    domains: Annotated[Optional[List[str]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The domains `domain_research` would research. Required for `domain_research`.",
+        max_length=100,
+        min_length=1,
+    )] = None
 
 
 class EmailCompetitiveExploreIpPlacementRow(BaseModel):
@@ -31807,7 +32275,7 @@ class EventVerifyAttemptDeliveredData(BaseModel):
         description="The metadata object provided when the verification was created, echoed on every event for the session so you can correlate events with your own records. Null when the verification carried no metadata.",
     )]
     channel: Annotated[Annotated[Union[VerificationChannel, str], Field(union_mode="left_to_right")], Field(
-        description="The channel a passcode is delivered over. Open enum: new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.",
+        description="The channel used for a verification. Flash Call uses separate create and check operations. Open enum: new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.",
     )]
     address: Annotated[str, Field(
         description="The single address this attempt was dispatched to, an E.164 phone number or an email address.",
@@ -31867,8 +32335,12 @@ class EventVerifyAttemptSentData(BaseModel):
         description="The metadata object provided when the verification was created, echoed on every event for the session so you can correlate events with your own records. Null when the verification carried no metadata.",
     )]
     channel: Annotated[Annotated[Union[VerificationChannel, str], Field(union_mode="left_to_right")], Field(
-        description="The channel a passcode is delivered over. Open enum: new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.",
+        description="The channel used for a verification. Flash Call uses separate create and check operations. Open enum: new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.",
     )]
+    flash_call: Annotated[Optional[VerificationFlashCall], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Present for an accepted Flash Call attempt. Relay the caller prefix and suffix length to the recipient if the create response did not include them. Flash Call does not automatically switch to another channel.",
+    )] = None
     address: Annotated[str, Field(
         description="The single address this attempt was dispatched to, an E.164 phone number or an email address.",
         examples=["+14155550100"],
@@ -31876,11 +32348,11 @@ class EventVerifyAttemptSentData(BaseModel):
     )]
     from_: Annotated[Optional[str], Field(
         alias="from",
-        description="The sender the passcode was sent from: a phone number, alphanumeric sender ID, short code, or email address. Null when the channel exposes no sender.",
+        description="The sender the passcode was sent from: a phone number, alphanumeric sender ID, short code, or email address. Null when the channel exposes no sender. Always null for Flash Call; its full caller number contains the code and is never exposed. Read flash_call for the redacted prompt.",
         examples=["29999"],
     )]
     sent_at: Annotated[str, Field(
-        description="Time the passcode was dispatched.",
+        description="Time the passcode was dispatched or the Flash Call was accepted for placement.",
         examples=["2026-07-24T12:00:01Z"],
         min_length=1,
     )]
@@ -31924,7 +32396,7 @@ class EventVerifyAttemptUndeliveredData(BaseModel):
         description="The metadata object provided when the verification was created, echoed on every event for the session so you can correlate events with your own records. Null when the verification carried no metadata.",
     )]
     channel: Annotated[Annotated[Union[VerificationChannel, str], Field(union_mode="left_to_right")], Field(
-        description="The channel a passcode is delivered over. Open enum: new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.",
+        description="The channel used for a verification. Flash Call uses separate create and check operations. Open enum: new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.",
     )]
     address: Annotated[str, Field(
         description="The single address this attempt was dispatched to, an E.164 phone number or an email address.",
@@ -31987,7 +32459,7 @@ class EventVerifyVerificationCreatedData(BaseModel):
         description="The metadata object provided when the verification was created, echoed on every event for the session so you can correlate events with your own records. Null when the verification carried no metadata.",
     )]
     channel: Annotated[Annotated[Union[VerificationChannel, str], Field(union_mode="left_to_right")], Field(
-        description="The channel a passcode is delivered over. Open enum: new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.",
+        description="The channel used for a verification. Flash Call uses separate create and check operations. Open enum: new channels may be added over time, so treat any unrecognized value as a future channel rather than an error.",
     )]
     status: Annotated[Annotated[Union[EventVerifyVerificationCreatedDataStatus, str], Field(union_mode="left_to_right")], Field(
         description="The verification's state at creation, always `pending`. Open enum for forward compatibility.",

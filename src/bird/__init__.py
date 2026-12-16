@@ -239,6 +239,7 @@ from bird._generated import (
     PhoneNumberLookup,
     Verification,
     VerificationCheckResult,
+    VerificationFlashCallSetup,
     BillingWallet,
     BillingWalletList,
     ComplianceIdentity,
@@ -427,9 +428,14 @@ from bird._generated import (
 )
 from bird.resources.sms_templates_gen import SmsTemplateListParams
 from bird.resources.sms_templates_versions_gen import SmsTemplatesVersionsListParams
+from bird.resources.verify_flash_calls_gen import (
+    VerifyFlashCallsCheckParams,
+    VerifyFlashCallsCreateParams,
+)
 from bird.resources.verify_verifications_gen import (
     VerifyVerificationsCheckParams,
     VerifyVerificationsCreateParams,
+    VerifyVerificationsListParams,
     VerifyVerificationsNextChannelParams,
 )
 from bird.resources.voice_calls_gen import CreateVoiceCallSequenceRequest, VoiceCallsCreateParams
@@ -806,6 +812,7 @@ from bird._open_enums import (
     VoiceVerifiedNumberStatus,
     VerificationAttemptFailureReason,
     VerificationChannel,
+    VerificationPasscodeChannel,
     VerificationTerminalReason,
     VoiceLegMediaEncryption,
     VoiceLegNoRouteCause,
@@ -1593,9 +1600,13 @@ __all__ = [
     "WorkspaceRateLimitList",
     "VerifyVerificationsCreateParams",
     "VerifyVerificationsCheckParams",
+    "VerifyVerificationsListParams",
     "VerifyVerificationsNextChannelParams",
+    "VerifyFlashCallsCreateParams",
+    "VerifyFlashCallsCheckParams",
     "Verification",
     "VerificationCheckResult",
+    "VerificationFlashCallSetup",
     "CreateVoiceCallSequenceRequest",
     "VoiceCallsCreateParams",
     "VoiceCall",
@@ -1686,6 +1697,7 @@ __all__ = [
     "VoiceVerifiedNumberStatus",
     "VerificationAttemptFailureReason",
     "VerificationChannel",
+    "VerificationPasscodeChannel",
     "VerificationTerminalReason",
     "VoiceLegMediaEncryption",
     "VoiceLegNoRouteCause",
