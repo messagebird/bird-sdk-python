@@ -91,7 +91,7 @@ def test_non_retryable_422_raises_parsed_validation_error() -> None:
                     "type": "validation_error",
                     "code": "E1",
                     "message": "bad",
-                    "details": [{"param": "to", "message": "x"}],
+                    "details": [{"param": "to", "message": "x", "code": "recipient_file_empty"}, {"param": "subject", "message": "y"}],
                 }
             },
         )
@@ -100,6 +100,8 @@ def test_non_retryable_422_raises_parsed_validation_error() -> None:
         client().request("POST", "/v1/email/messages", body={})
     assert exc.value.code == "E1"
     assert exc.value.details[0].param == "to"
+    assert exc.value.details[0].code == "recipient_file_empty"
+    assert exc.value.details[1].code is None
 
 
 @respx.mock

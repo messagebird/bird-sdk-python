@@ -57,7 +57,7 @@ class VerifyFlashCallsSettings(Resource):
         workspace_spend_limit: Money | None | Omit = omit,
         options: RequestOptions | None = None,
     ) -> VerificationFlashCallSetup:
-        """Update the workspace Flash destinations or spending limit up to Bird's maximum for this customer. Omitted fields stay unchanged. Set a field to null to inherit Bird's settings. An empty country list or a zero limit blocks new Flash Calls after propagation, which can take about one minute. New calls can still be admitted and billed during that window, even after a successful save or GET. Stop new submissions first if an immediate pause is needed. Usage already accumulated and admitted calls are unchanged. Requires verify_management:write; verify:write alone cannot edit settings. Setup reads require verify:read. The example selects US destinations without changing the saved spending limit.
+        """Update the workspace Flash destinations or spending limit up to Bird's maximum for this customer. Omitted fields stay unchanged. Set a field to null to inherit Bird's settings. Clearing the spending limit can restore unlimited spending. An empty country list or a zero limit blocks new Flash Calls after propagation, which can take about one minute. New calls can still be admitted and billed during that window, even after a successful save or GET. Stop new submissions first if an immediate pause is needed. Usage already accumulated and admitted calls are unchanged. Requires verify_management:write; verify:write alone cannot edit settings. Setup reads require verify:read. The example selects US destinations without changing the saved spending limit.
 
         ```python
         # Use a key with verify_management:write. Omit the limit to keep it.
@@ -107,7 +107,7 @@ class AsyncVerifyFlashCallsSettings(AsyncResource):
         workspace_spend_limit: Money | None | Omit = omit,
         options: RequestOptions | None = None,
     ) -> VerificationFlashCallSetup:
-        """Update the workspace Flash destinations or spending limit up to Bird's maximum for this customer. Omitted fields stay unchanged. Set a field to null to inherit Bird's settings. An empty country list or a zero limit blocks new Flash Calls after propagation, which can take about one minute. New calls can still be admitted and billed during that window, even after a successful save or GET. Stop new submissions first if an immediate pause is needed. Usage already accumulated and admitted calls are unchanged. Requires verify_management:write; verify:write alone cannot edit settings. Setup reads require verify:read. The example selects US destinations without changing the saved spending limit.
+        """Update the workspace Flash destinations or spending limit up to Bird's maximum for this customer. Omitted fields stay unchanged. Set a field to null to inherit Bird's settings. Clearing the spending limit can restore unlimited spending. An empty country list or a zero limit blocks new Flash Calls after propagation, which can take about one minute. New calls can still be admitted and billed during that window, even after a successful save or GET. Stop new submissions first if an immediate pause is needed. Usage already accumulated and admitted calls are unchanged. Requires verify_management:write; verify:write alone cannot edit settings. Setup reads require verify:read. The example selects US destinations without changing the saved spending limit.
 
         ```python
         # Use a key with verify_management:write. Omit the limit to keep it.

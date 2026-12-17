@@ -55,6 +55,8 @@ class ErrorDetail:
 
     param: str
     message: str
+    code: str | None = None
+    """A stable problem code, present when one field can be refused for several reasons."""
 
 
 @dataclass(frozen=True)
@@ -306,7 +308,7 @@ def from_response(status_code: int, body: bytes | str, headers: Mapping[str, str
         return RateLimitError(message, **common)
     if type_ == ErrorType.validation:
         details = [
-            ErrorDetail(param=d.get("param", ""), message=d.get("message", ""))
+            ErrorDetail(param=d.get("param", ""), message=d.get("message", ""), code=d.get("code"))
             for d in data.get("details", [])
             if isinstance(d, dict)
         ]
