@@ -21,6 +21,9 @@ def broadcasts_create() -> None:
             "discount": 20,
             "featured": False,
         },
+        parameter_bindings={
+            "full_name": "{{ bird.contact.first_name }} {{ bird.contact.last_name }}",
+        },
     )
     print(broadcast.id, broadcast.status)
 

@@ -87,23 +87,35 @@ def _given(value: Any) -> bool:
     return value is not None and not isinstance(value, Omit)
 
 
-def _overrides_wire(overrides: Mapping[str, Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
+def _overrides_wire(overrides: Mapping[str, Mapping[str, Any]], field: str = "parameter_overrides") -> dict[str, dict[str, Any]]:
     # A complete replacement map: a null language here would otherwise become a destructive
     # {} clear, so both levels must already be mappings. Scalar None inside one stays null.
     if not isinstance(overrides, Mapping) or not all(isinstance(values, Mapping) for values in overrides.values()):
-        raise BirdError("template.parameter_overrides must map each language to a JSON object")
+        raise BirdError(f"template.{field} must map each language to a JSON object")
     return {language: dict(values) for language, values in overrides.items()}
 
 
 def _create_template(
     template: str | None, language: str | None, parameters: Mapping[str, Any] | None | Omit,
     parameter_overrides: Mapping[str, Mapping[str, Any]] | None | Omit = omit,
+    parameter_bindings: Mapping[str, str] | None | Omit = omit,
+    parameter_binding_overrides: Mapping[str, Mapping[str, str]] | None | Omit = omit,
 ) -> dict[str, Any] | None:
     # The language is one of the template's own languages, so it travels inside
     # the template reference rather than beside it.
     if template is None:
-        if _given(parameters) or _given(parameter_overrides):
-            raise ValueError("parameters needs a template")
+        if _given(parameters):
+            raise ValueError("parameters needs a template: the values fill the template they belong to")
+        if _given(parameter_overrides):
+            raise ValueError(
+                "parameter_overrides needs a template: the overrides fill the languages of the template they belong to"
+            )
+        if _given(parameter_bindings):
+            raise ValueError("parameter_bindings needs a template: the values fill the template they belong to")
+        if _given(parameter_binding_overrides):
+            raise ValueError(
+                "parameter_binding_overrides needs a template: the overrides fill the languages of the template they belong to"
+            )
         if language is not None:
             raise ValueError("language needs a template: the language is chosen from the template it belongs to")
         return None
@@ -133,11 +145,15 @@ def _create_body(
     parameter_overrides: Mapping[str, Mapping[str, Any]] | None | Omit = omit,
     brand_id: str | None | Omit = omit,
     automatic_seeding: Mapping[str, Any] | None | Omit = omit,
+    parameter_bindings: Mapping[str, str] | None | Omit = omit,
+    parameter_binding_overrides: Mapping[str, Mapping[str, str]] | None | Omit = omit,
 ) -> dict[str, Any]:
     fields: dict[str, Any] = {
         "from": from_,
         "audience_id": audience_id,
-        "template": _create_template(template, language, parameters, parameter_overrides),
+        "template": _create_template(
+            template, language, parameters, parameter_overrides, parameter_bindings, parameter_binding_overrides
+        ),
         "reply_to": reply_to,
         "headers": headers,
         "tags": tags,
@@ -166,6 +182,14 @@ def _create_body(
         body["template"]["parameters"] = dict(parameters)
     if parameter_overrides is not None and not isinstance(parameter_overrides, Omit):
         body["template"]["parameter_overrides"] = _overrides_wire(parameter_overrides)
+    if parameter_bindings is not None and not isinstance(parameter_bindings, Omit):
+        if not isinstance(parameter_bindings, Mapping):
+            raise BirdError("template.parameter_bindings must be a JSON object")
+        body["template"]["parameter_bindings"] = dict(parameter_bindings)
+    if parameter_binding_overrides is not None and not isinstance(parameter_binding_overrides, Omit):
+        body["template"]["parameter_binding_overrides"] = _overrides_wire(
+            parameter_binding_overrides, "parameter_binding_overrides"
+        )
     return body
 
 
@@ -230,13 +254,14 @@ def _parameter_operation_body(
     contact_id: str | Omit = omit,
     brand_id: str | None | Omit = omit,
 ) -> dict[str, Any]:
-    if isinstance(template, Mapping) and "parameters" in template:
-        if not isinstance(template["parameters"], Mapping):
-            raise BirdError("template.parameters must be a non-null JSON object")
-    if isinstance(template, Mapping) and "parameter_overrides" in template:
-        overrides = template["parameter_overrides"]
-        if not isinstance(overrides, Mapping) or not all(isinstance(v, Mapping) for v in overrides.values()):
-            raise BirdError("template.parameter_overrides must map each language to a JSON object")
+    for field in ("parameters", "parameter_bindings"):
+        if isinstance(template, Mapping) and field in template and not isinstance(template[field], Mapping):
+            raise BirdError(f"template.{field} must be a non-null JSON object")
+    for field in ("parameter_overrides", "parameter_binding_overrides"):
+        if isinstance(template, Mapping) and field in template:
+            overrides = template[field]
+            if not isinstance(overrides, Mapping) or not all(isinstance(v, Mapping) for v in overrides.values()):
+                raise BirdError(f"template.{field} must map each language to a JSON object")
     body: dict[str, Any] = {}
     for key, value in (("template", template), ("from", from_), ("reply_to", reply_to), ("headers", headers), ("contact_id", contact_id), ("brand_id", brand_id)):
         if not isinstance(value, Omit):
@@ -269,6 +294,8 @@ class Broadcasts(BroadcastsBase):
         language: str | None = None,
         parameters: Mapping[str, Any] | None | Omit = omit,
         parameter_overrides: Mapping[str, Mapping[str, Any]] | None | Omit = omit,
+        parameter_bindings: Mapping[str, str] | None | Omit = omit,
+        parameter_binding_overrides: Mapping[str, Mapping[str, str]] | None | Omit = omit,
         send: bool | None = None,
         scheduled_at: str | datetime | None = None,
         automatic_seeding: Mapping[str, Any] | None | Omit = omit,
@@ -282,6 +309,13 @@ class Broadcasts(BroadcastsBase):
         the template's languages for the whole audience and needs ``template``;
         it has to be an exact match for a language on the published version, so
         ``fr-CA`` does not select ``fr``.
+
+        ``parameter_bindings`` fills inputs for each recipient from their
+        contact fields, such as ``"{{ bird.contact.first_name }}"``, instead of
+        a fixed value in ``parameters``; ``parameter_binding_overrides`` does
+        the same per language. Both need ``template``, and ``{}`` sends an
+        empty object. A non-empty ``parameter_binding_overrides`` entry for the
+        template's default language is kept but not used.
 
         ``brand_id`` selects the Brand. Omitted or ``None`` uses
         the workspace default Brand at first scheduling or sending.
@@ -304,7 +338,7 @@ class Broadcasts(BroadcastsBase):
             from_, audience_id, template, reply_to, headers, tags, metadata,
             track_opens, track_clicks, ip_pool_id, category, send, scheduled_at,
             self._defaults, language, parameters, parameter_overrides, brand_id,
-            automatic_seeding,
+            automatic_seeding, parameter_bindings, parameter_binding_overrides,
         )
         return self._write("POST", "/v1/email/broadcasts", body, EmailBroadcast, options)
 
@@ -398,7 +432,8 @@ class Broadcasts(BroadcastsBase):
         """Check the broadcast's saved inputs, or the ones given here, against
         the template's current published version without saving anything or
         evaluating recipients. ``template`` takes the same ``language``,
-        ``parameters`` and ``parameter_overrides`` an update would; omitted
+        ``parameters``, ``parameter_overrides``, ``parameter_bindings`` and
+        ``parameter_binding_overrides`` an update would; omitted
         arguments use what the broadcast already has. ``brand_id`` changes only
         this operation. ``None`` selects the workspace default Brand.
         After ``brand_unavailable``, preview again with an available ID or ``None``
@@ -524,6 +559,8 @@ class AsyncBroadcasts(AsyncBroadcastsBase):
         language: str | None = None,
         parameters: Mapping[str, Any] | None | Omit = omit,
         parameter_overrides: Mapping[str, Mapping[str, Any]] | None | Omit = omit,
+        parameter_bindings: Mapping[str, str] | None | Omit = omit,
+        parameter_binding_overrides: Mapping[str, Mapping[str, str]] | None | Omit = omit,
         send: bool | None = None,
         scheduled_at: str | datetime | None = None,
         automatic_seeding: Mapping[str, Any] | None | Omit = omit,
@@ -534,7 +571,7 @@ class AsyncBroadcasts(AsyncBroadcastsBase):
             from_, audience_id, template, reply_to, headers, tags, metadata,
             track_opens, track_clicks, ip_pool_id, category, send, scheduled_at,
             self._defaults, language, parameters, parameter_overrides, brand_id,
-            automatic_seeding,
+            automatic_seeding, parameter_bindings, parameter_binding_overrides,
         )
         return await self._write("POST", "/v1/email/broadcasts", body, EmailBroadcast, options)
 

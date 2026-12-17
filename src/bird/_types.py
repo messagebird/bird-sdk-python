@@ -311,6 +311,8 @@ class BroadcastCreateParams(TypedDict, total=False):
     language: str
     parameters: Mapping[str, Any] | None | Omit
     parameter_overrides: Mapping[str, Mapping[str, Any]] | None | Omit
+    parameter_bindings: Mapping[str, str] | None | Omit
+    parameter_binding_overrides: Mapping[str, Mapping[str, str]] | None | Omit
     reply_to: Sequence[EmailAddressInput]
     headers: Mapping[str, str]
     tags: Sequence[Mapping[str, str]]

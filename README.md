@@ -201,6 +201,19 @@ Manage endpoints with `client.webhooks.create(url=..., events=[...])`, `list`, `
 
 `client.broadcasts.update` accepts a typed `EmailBroadcastTemplateUpdate` object (imported from `bird`) in `template`, such as `template=EmailBroadcastTemplateUpdate(id="emt_…", language="en")`. Pass an empty `EmailBroadcastTemplateUpdate()` to send `{"template":{}}`, pass `None` to clear the template on a draft broadcast (scheduled broadcasts must keep a template), or omit the argument to keep the existing template.
 
+`parameter_bindings` fills a template input for each recipient from their contact fields instead of a fixed value, and `parameter_binding_overrides` does the same per language. An empty `{}` clears that whole map. A non-empty `parameter_binding_overrides` entry for the template's default language is kept but not used.
+
+```python
+from bird import EmailBroadcastTemplateUpdate
+
+client.broadcasts.update(
+    "eb_01krdgeqcxet5s7t44vh8rt9mg",
+    template=EmailBroadcastTemplateUpdate(
+        parameter_bindings={"full_name": "{{ bird.contact.first_name }} {{ bird.contact.last_name }}"},
+    ),
+)
+```
+
 For nullable fields, `None` sends explicit JSON `null`, including inside objects and lists. Optional non-nullable keyword parameters treat `None` as omission. Import `omit` with `from bird import omit` to omit a nullable keyword argument; inside a dictionary, leave the key absent. Passing `None` for a non-nullable nested field raises `BirdError` before sending.
 
 ## Errors

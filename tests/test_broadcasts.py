@@ -235,6 +235,15 @@ def test_create_refuses_a_null_or_non_object_override_map(overrides: Any) -> Non
      {"template": {"parameters": {"greeting": None, "count": 9007199254740995}}}),
     (EmailBroadcastTemplateUpdate(parameter_overrides={"it": {"greeting": None}, "es": {}}),
      {"template": {"parameter_overrides": {"it": {"greeting": None}, "es": {}}}}),
+    (EmailBroadcastTemplateUpdate(parameter_bindings={}, parameter_binding_overrides={}),
+     {"template": {"parameter_bindings": {}, "parameter_binding_overrides": {}}}),
+    (EmailBroadcastTemplateUpdate(
+        parameter_bindings={"full_name": "{{ bird.contact.first_name }} {{ bird.contact.last_name }}"},
+        parameter_binding_overrides={"es": {"full_name": "{{ bird.contact.first_name }}"}, "fr": {}},
+    ), {"template": {
+        "parameter_bindings": {"full_name": "{{ bird.contact.first_name }} {{ bird.contact.last_name }}"},
+        "parameter_binding_overrides": {"es": {"full_name": "{{ bird.contact.first_name }}"}, "fr": {}},
+    }}),
 ])
 @respx.mock
 @pytest.mark.asyncio
@@ -251,7 +260,7 @@ async def test_update_typed_template_states_sync_and_async(template: Any, body: 
         assert json.loads(call.request.content) == body
 
 
-@pytest.mark.parametrize("field", ["id", "parameters", "parameter_overrides"])
+@pytest.mark.parametrize("field", ["id", "parameters", "parameter_overrides", "parameter_bindings", "parameter_binding_overrides"])
 @respx.mock
 @pytest.mark.asyncio
 async def test_update_rejects_nested_nonnullable_nulls(field: str) -> None:
@@ -295,8 +304,14 @@ async def test_update_removed_flat_template_keywords(field: str, value: Any) -> 
     assert not route.called
 
 
+@pytest.mark.parametrize("field, value", [
+    ("parameters", None),
+    ("parameter_bindings", None),
+    ("parameter_binding_overrides", None),
+    ("parameter_binding_overrides", {"es": None}),
+])
 @pytest.mark.asyncio
-async def test_parameter_operations_refuse_null_parameters_before_sending() -> None:
+async def test_parameter_operations_refuse_null_parameters_before_sending(field: str, value: Any) -> None:
     with respx.mock:
         route = respx.post(url__regex=rf"{BASE}/v1/email/broadcasts/{ID1}/(validate|preview|test)").mock(
             side_effect=AssertionError("invalid body reached transport")
@@ -304,12 +319,12 @@ async def test_parameter_operations_refuse_null_parameters_before_sending() -> N
         async with AsyncBird(api_key="bk_eu1_secret") as asynchronous:
             synchronous = client()
             for operation in ("validate", "preview", "test"):
-                fields: dict[str, Any] = {"template": {"parameters": None}}
+                fields: dict[str, Any] = {"template": {field: value}}
                 if operation == "test":
                     fields.update(to="member@acme.com", preview_fingerprint="preview")
-                with pytest.raises(BirdError, match="template.parameters"):
+                with pytest.raises(BirdError, match=rf"template\.{field}"):
                     getattr(synchronous.broadcasts, operation)(ID1, **fields)
-                with pytest.raises(BirdError, match="template.parameters"):
+                with pytest.raises(BirdError, match=rf"template\.{field}"):
                     await getattr(asynchronous.broadcasts, operation)(ID1, **fields)
                 assert not route.called
             synchronous.close()
@@ -364,3 +379,89 @@ async def test_preview_sends_validation_only_when_given() -> None:
     bodies = [json.loads(call.request.content or b"{}") for call in route.calls]
     assert "validation" not in bodies[0]
     assert [body.get("validation") for body in bodies[1:]] == ["relaxed", "relaxed"]
+
+
+_BINDINGS = {"full_name": "{{ bird.contact.first_name }} {{ bird.contact.last_name }}"}
+
+
+@respx.mock
+@pytest.mark.asyncio
+async def test_create_sends_parameter_bindings_inside_the_template_sync_and_async() -> None:
+    route = respx.post(f"{BASE}/v1/email/broadcasts").mock(return_value=httpx.Response(200, json=_broadcast()))
+    with client() as synchronous:
+        synchronous.broadcasts.create(
+            template="emt_01krdgeqcxet5s7t44vh8rt9mg",
+            parameter_bindings=_BINDINGS,
+            parameter_binding_overrides={"es": {"full_name": "{{ bird.contact.first_name }}"}, "fr": {}},
+        )
+        synchronous.broadcasts.create(
+            template="emt_01krdgeqcxet5s7t44vh8rt9mg", parameter_bindings={}, parameter_binding_overrides={},
+        )
+    async with AsyncBird(api_key="bk_eu1_secret") as asynchronous:
+        await asynchronous.broadcasts.create(template="emt_01krdgeqcxet5s7t44vh8rt9mg", parameter_bindings={})
+    bodies = [json.loads(call.request.content)["template"] for call in route.calls]
+    assert bodies == [
+        {
+            "id": "emt_01krdgeqcxet5s7t44vh8rt9mg",
+            "parameter_bindings": _BINDINGS,
+            "parameter_binding_overrides": {"es": {"full_name": "{{ bird.contact.first_name }}"}, "fr": {}},
+        },
+        {"id": "emt_01krdgeqcxet5s7t44vh8rt9mg", "parameter_bindings": {}, "parameter_binding_overrides": {}},
+        {"id": "emt_01krdgeqcxet5s7t44vh8rt9mg", "parameter_bindings": {}},
+    ]
+
+
+@pytest.mark.parametrize(("kwargs", "message"), [
+    ({"parameter_bindings": {}}, "^parameter_bindings needs a template"),
+    ({"parameter_bindings": _BINDINGS}, "^parameter_bindings needs a template"),
+    ({"parameter_binding_overrides": {}}, "^parameter_binding_overrides needs a template"),
+    ({"parameters": {}}, "^parameters needs a template"),
+    ({"parameter_overrides": {}, "parameter_binding_overrides": {}}, "^parameter_overrides needs a template"),
+])
+def test_create_refuses_parameter_bindings_without_a_template(kwargs: dict[str, Any], message: str) -> None:
+    with respx.mock:
+        route = respx.route(url__regex=rf"{BASE}/v1/email/broadcasts.*")
+        with pytest.raises(ValueError, match=message):
+            client().broadcasts.create(audience_id="adn_01krdgeqcxet5s7t44vh8rt9mg", **kwargs)
+        assert not route.called
+
+
+@respx.mock
+def test_parameter_operations_send_parameter_bindings_as_objects() -> None:
+    responses = {
+        "validate": {"resolution": _preview()["resolution"], "problems": [], "ready_for_admission": True, "unused_parameters": []},
+        "preview": _preview(),
+        "test": {
+            "id": "em_01krdgeqcxet5s7t44vh8rt9mg", "from": {"email": "sender@example.com"},
+            "to": [{"email": "member@example.com"}], "subject": "Member test", "category": "transactional",
+            "status": "accepted", "track_opens": False, "track_clicks": False,
+            "created_at": "2026-10-03T12:34:56.123Z", "accepted_count": 1,
+            "processed_count": 0, "delivered_count": 0, "bounced_count": 0, "complained_count": 0,
+            "deferred_count": 0, "rejected_count": 0, "open_count": 0, "click_count": 0,
+        },
+    }
+    route = respx.post(url__regex=rf"{BASE}/v1/email/broadcasts/{ID1}/(validate|preview|test)").mock(
+        side_effect=lambda request: httpx.Response(200, json=responses[request.url.path.rsplit("/", 1)[-1]])
+    )
+    template = {"parameter_bindings": {}, "parameter_binding_overrides": {"es": _BINDINGS, "fr": {}}}
+    broadcasts = client().broadcasts
+    broadcasts.validate(ID1, template=template)
+    broadcasts.preview(ID1, template=template)
+    broadcasts.test(
+        ID1, template=template, to="member@example.com", preview_fingerprint="p",
+        options={"idempotency_key": "bindings"},
+    )
+    assert len(route.calls) == 3
+    for call in route.calls:
+        assert json.loads(call.request.content)["template"] == template
+
+
+def test_broadcast_reads_parameter_bindings() -> None:
+    broadcast = EmailBroadcast.model_validate({**_broadcast(), "template": {
+        "id": "emt_01krdgeqcxet5s7t44vh8rt9mg",
+        "parameter_bindings": _BINDINGS,
+        "parameter_binding_overrides": {"es": {"full_name": "{{ bird.contact.last_name }}"}},
+    }})
+    assert broadcast.template is not None
+    assert broadcast.template.parameter_bindings == _BINDINGS
+    assert broadcast.template.parameter_binding_overrides == {"es": {"full_name": "{{ bird.contact.last_name }}"}}
