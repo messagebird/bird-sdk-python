@@ -13,6 +13,8 @@ from bird.resources.voice_session_credentials_gen import (
     VoiceSessionCredentials,
 )
 from bird.resources.voice_trunks import AsyncVoiceTrunks, VoiceTrunks
+from bird.resources.voice_sip_users_gen import AsyncVoiceSipUsers, VoiceSipUsers
+from bird.resources.voice_registrations_gen import AsyncVoiceRegistrations, VoiceRegistrations
 
 
 class Voice:
@@ -26,6 +28,8 @@ class Voice:
         self.session_credentials = VoiceSessionCredentials(client)
         self.calls = VoiceCalls(client)
         self.ring_groups = VoiceRingGroups(client)
+        self.sip_users = VoiceSipUsers(client)
+        self.registrations = VoiceRegistrations(client)
 
 
 class AsyncVoice:
@@ -39,3 +43,5 @@ class AsyncVoice:
         self.session_credentials = AsyncVoiceSessionCredentials(client)
         self.calls = AsyncVoiceCalls(client)
         self.ring_groups = AsyncVoiceRingGroups(client)
+        self.sip_users = AsyncVoiceSipUsers(client)
+        self.registrations = AsyncVoiceRegistrations(client)

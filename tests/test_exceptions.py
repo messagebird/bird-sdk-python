@@ -15,6 +15,7 @@ import pytest
 
 from bird._exceptions import (
     ErrorType,
+    IncompletePeriodContext,
     NextAction,
     QuotaContext,
     ValidationError,
@@ -40,6 +41,7 @@ WIRE_TO_ATTR = {
     "next": "next",
     "rate_limit": "rate_limit",
     "quota": "quota",
+    "incomplete_period": "incomplete_period",
 }
 
 
@@ -186,6 +188,37 @@ def test_from_response_surfaces_quota_context() -> None:
     bare = from_response(422, json.dumps({"error": {"type": "validation_error", "code": "E06009", "message": "x"}}), {})
     assert isinstance(bare, ValidationError)
     assert bare.quota is None
+
+
+def test_from_response_surfaces_incomplete_period_context() -> None:
+    """The incomplete tag-stats period is read from the body and is absent when none
+    was sent."""
+    body = {
+        "error": {
+            "type": "validation_error",
+            "code": "E01038",
+            "message": "x",
+            "incomplete_period": {
+                "tag_name": "campaign",
+                "from": "2026-05-01T00:00:00Z",
+                "to": "2026-05-02T00:00:00Z",
+                "reason": "value_limit_exceeded",
+                "window": "current",
+            },
+        }
+    }
+    err = from_response(422, json.dumps(body), {})
+    assert isinstance(err, ValidationError)
+    assert err.incomplete_period == IncompletePeriodContext(
+        from_="2026-05-01T00:00:00Z",
+        to="2026-05-02T00:00:00Z",
+        reason="value_limit_exceeded",
+        window="current",
+        tag_name="campaign",
+    )
+    bare = from_response(422, json.dumps({"error": {"type": "validation_error", "code": "E01038", "message": "x"}}), {})
+    assert isinstance(bare, ValidationError)
+    assert bare.incomplete_period is None
 
 
 def _wire_error_types() -> set[str]:

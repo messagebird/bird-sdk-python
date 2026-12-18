@@ -266,6 +266,9 @@ from bird._generated import (
     VoiceRingGroupList,
     VoiceRingGroupMember,
     VoiceRingGroupMemberList,
+    VoiceSIPUser,
+    VoiceSIPUserCredential,
+    VoiceRegistration,
     VoiceNumber,
     VoiceVerifiedNumber,
     VoiceDestinationList,
@@ -567,6 +570,16 @@ from bird.resources.voice_ring_groups_gen import (
 from bird.resources.voice_ring_groups_members_gen import (
     VoiceRingGroupsMembersCreateParams,
 )
+from bird.resources.voice_sip_users_gen import (
+    VoiceSipUsersListParams,
+    VoiceSipUsersCreateParams,
+    VoiceSipUsersUpdateParams,
+    VoiceSipUsersIssueCredentialParams,
+)
+from bird.resources.voice_registrations_gen import (
+    VoiceRegistrationsListParams,
+    VoiceRegistrationsUpdateParams,
+)
 from bird._event_types import WebhookEventType
 from bird.resources.amb_business_accounts_submissions_gen import (
     AmbBusinessAccountsSubmissionsCreateParams,
@@ -819,6 +832,7 @@ from bird._open_enums import (
     VoiceLegRejectionReason,
     VoiceLegTranscriptSource,
     VoicePartyEndpointType,
+    VoiceRegistrationNotAcceptingReason,
     WhatsAppBusinessAccountMarketingMessagesStatus,
     WhatsAppBusinessAccountReviewStatus,
     WhatsAppBusinessAccountStatus,
@@ -875,6 +889,7 @@ from bird._exceptions import (
     NextAction,
     RateLimitContext,
     QuotaContext,
+    IncompletePeriodContext,
     RateLimitError,
     ValidationError,
     WebhookVerificationError,
@@ -1645,6 +1660,15 @@ __all__ = [
     "VoiceRingGroupList",
     "VoiceRingGroupMember",
     "VoiceRingGroupMemberList",
+    "VoiceSipUsersListParams",
+    "VoiceSipUsersCreateParams",
+    "VoiceSipUsersUpdateParams",
+    "VoiceSipUsersIssueCredentialParams",
+    "VoiceSIPUser",
+    "VoiceSIPUserCredential",
+    "VoiceRegistrationsListParams",
+    "VoiceRegistrationsUpdateParams",
+    "VoiceRegistration",
     "VoiceNumber",
     "VoiceVerifiedNumber",
     "VoiceDestinationList",
@@ -1704,6 +1728,7 @@ __all__ = [
     "VoiceLegRejectionReason",
     "VoiceLegTranscriptSource",
     "VoicePartyEndpointType",
+    "VoiceRegistrationNotAcceptingReason",
     "WhatsAppBusinessAccountMarketingMessagesStatus",
     "WhatsAppBusinessAccountReviewStatus",
     "WhatsAppBusinessAccountStatus",
@@ -1760,5 +1785,6 @@ __all__ = [
     "NextAction",
     "RateLimitContext",
     "QuotaContext",
+    "IncompletePeriodContext",
     "__version__",
 ]

@@ -209,3 +209,71 @@ def voice_call_transcript() -> None:
     transcript = client.voice.calls.transcript("vcs_01krdgeqcxet5s7t44vh8rt9mg")
     for cue in transcript.cues:
         print(cue.text)
+
+
+def voice_sip_users_list() -> None:
+    for user in client.voice.sip_users.list(external_id="agent-1042"):
+        print(user.id, user.external_id, user.enabled)
+
+
+def voice_sip_users_get() -> None:
+    user = client.voice.sip_users.get("vsu_01krdgeqcxet5s7t44vh8rt9mg")
+    print(user.external_id, user.enabled, user.credential_version)
+
+
+def voice_sip_users_create() -> None:
+    user = client.voice.sip_users.create(
+        external_id="agent-1042",
+        display_name="Ada Lovelace",
+        routing_data={"team": "support", "priority": 2},
+    )
+    print(user.id, user.external_id)
+
+
+def voice_sip_users_update() -> None:
+    # Disabling refuses registration and removes the user's current registrations.
+    user = client.voice.sip_users.update("vsu_01krdgeqcxet5s7t44vh8rt9mg", enabled=False)
+    print(user.id, user.enabled)
+
+
+def voice_sip_users_delete() -> None:
+    # Remove the user from its ring groups in the dashboard first.
+    client.voice.sip_users.delete("vsu_01krdgeqcxet5s7t44vh8rt9mg")
+
+
+def voice_sip_users_issue_credential() -> None:
+    # A static credential is for a phone: enter username, password and domain,
+    # and leave its Auth ID blank.
+    credential = client.voice.sip_users.issue_credential(
+        "vsu_01krdgeqcxet5s7t44vh8rt9mg",
+        type="static",
+        trunk_id="spt_01kxp5bb9qf878642atrf0xy5r",
+    )
+    # The password is returned once: hand it to the phone's owner privately, never in logs.
+    print(credential.username, credential.domain)
+
+
+def voice_sip_users_revoke_credentials() -> None:
+    # Every static password stops working; issue a new one for the user's phones.
+    user = client.voice.sip_users.revoke_credentials("vsu_01krdgeqcxet5s7t44vh8rt9mg")
+    print(user.credential_version, user.not_before)
+
+
+def voice_registrations_list() -> None:
+    registrations = client.voice.registrations.list(sip_user_id="vsu_01krdgeqcxet5s7t44vh8rt9mg")
+    for registration in registrations:
+        print(registration.root.id, registration.root.type, registration.root.connected)
+
+
+def voice_registrations_get() -> None:
+    registration = client.voice.registrations.get("vur_01krdgeqcxet5s7t44vh8rt9mg")
+    print(registration.root.type, registration.root.connected, registration.root.expires_at)
+
+
+def voice_registrations_update() -> None:
+    # Only a signed-in user can change their own browser-phone registration;
+    # an API key acts for no user and gets 403 Forbidden.
+    registration = client.voice.registrations.update(
+        "vur_01krdgeqcxet5s7t44vh8rt9mg", accepting_calls=False
+    )
+    print(registration.root.type, registration.root.connected)

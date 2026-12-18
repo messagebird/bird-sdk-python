@@ -45,7 +45,7 @@ class EmailCompetitiveWatchlistBrandsBase(Resource):
         brand_id: str,
         options: RequestOptions | None = None,
     ) -> EmailCompetitiveWatchlistBrand:
-        """Add a brand using the panel brand_id returned by brand search. Watching a brand is a monthly rental charged to the organization's wallet unless the plan includes it, so a person confirms the addition before it runs. The response id identifies the watchlist entry for reads and removal. Adding a removed (held) brand again before its paid month ends keeps it at no charge; adding a paused brand again buys it, charging the wallet. A `held` response means a declaration made the brand the workspace's own during the addition: the month stays charged and the brand will not renew. Reuse an idempotency key when retrying the same addition.
+        """Add one panel brand by brand_id. CLI and MCP require browser confirmation. Direct API and SDK requests can charge the organization's wallet immediately for the first month unless the plan includes the brand. Removing a brand stops renewal without refunding the current month. The response id identifies the watchlist entry for reads and removal. Adding a removed (held) brand again before its paid month ends keeps it at no charge; adding a paused brand again buys it, charging the wallet. A `held` response means a declaration made the brand the workspace's own during the addition: the month stays charged and the brand will not renew. Reuse an idempotency key when retrying the same addition.
 
         ```python
         # Requires competitive:write permission in the target workspace.
@@ -161,7 +161,7 @@ class AsyncEmailCompetitiveWatchlistBrandsBase(AsyncResource):
         brand_id: str,
         options: RequestOptions | None = None,
     ) -> EmailCompetitiveWatchlistBrand:
-        """Add a brand using the panel brand_id returned by brand search. Watching a brand is a monthly rental charged to the organization's wallet unless the plan includes it, so a person confirms the addition before it runs. The response id identifies the watchlist entry for reads and removal. Adding a removed (held) brand again before its paid month ends keeps it at no charge; adding a paused brand again buys it, charging the wallet. A `held` response means a declaration made the brand the workspace's own during the addition: the month stays charged and the brand will not renew. Reuse an idempotency key when retrying the same addition.
+        """Add one panel brand by brand_id. CLI and MCP require browser confirmation. Direct API and SDK requests can charge the organization's wallet immediately for the first month unless the plan includes the brand. Removing a brand stops renewal without refunding the current month. The response id identifies the watchlist entry for reads and removal. Adding a removed (held) brand again before its paid month ends keeps it at no charge; adding a paused brand again buys it, charging the wallet. A `held` response means a declaration made the brand the workspace's own during the addition: the month stays charged and the brand will not renew. Reuse an idempotency key when retrying the same addition.
 
         ```python
         # Requires competitive:write permission in the target workspace.

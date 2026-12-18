@@ -936,6 +936,13 @@ class VoicePartyEndpointType:
     WEBHOOK: Final = "webhook"
 
 
+class VoiceRegistrationNotAcceptingReason:
+    """Values of VoiceRegistrationNotAcceptingReason known at this SDK version (open enum)."""
+
+    BUSY: Final = "busy"
+    NOT_RESPONDING: Final = "not_responding"
+
+
 class VoiceVerifiedNumberStatus:
     """Values of VoiceVerifiedNumberStatus known at this SDK version (open enum)."""
 
@@ -1414,6 +1421,7 @@ __all__ = [
     "VoiceLegRejectionReason",
     "VoiceLegTranscriptSource",
     "VoicePartyEndpointType",
+    "VoiceRegistrationNotAcceptingReason",
     "VoiceVerifiedNumberStatus",
     "WhatsAppBusinessAccountMarketingMessagesStatus",
     "WhatsAppBusinessAccountReviewStatus",

@@ -2659,57 +2659,77 @@ async def _ex_383() -> None:
 
 
 async def _ex_384() -> None:
+    registration = client.voice.registrations.get("vur_01krdgeqcxet5s7t44vh8rt9mg")
+    print(registration.root.type, registration.root.connected, registration.root.expires_at)
+
+
+async def _ex_385() -> None:
+    registrations = client.voice.registrations.list(sip_user_id="vsu_01krdgeqcxet5s7t44vh8rt9mg")
+    for registration in registrations:
+        print(registration.root.id, registration.root.type, registration.root.connected)
+
+
+async def _ex_386() -> None:
+    # Only a signed-in user can change their own browser-phone registration;
+    # an API key acts for no user and gets 403 Forbidden.
+    registration = client.voice.registrations.update(
+        "vur_01krdgeqcxet5s7t44vh8rt9mg", accepting_calls=False
+    )
+    print(registration.root.type, registration.root.connected)
+
+
+async def _ex_387() -> None:
     group = client.voice.ring_groups.create(name="Support")
     print(group.id, group.name)
 
 
-async def _ex_385() -> None:
+async def _ex_388() -> None:
     client.voice.ring_groups.delete("RING_GROUP_ID")
 
 
-async def _ex_386() -> None:
+async def _ex_389() -> None:
     group = client.voice.ring_groups.get("RING_GROUP_ID")
     print(group.id, group.name, group.online_member_count)
 
 
-async def _ex_387() -> None:
+async def _ex_390() -> None:
     groups = client.voice.ring_groups.list()
     for group in groups.data:
         print(group.id, group.name, group.online_member_count)
 
 
-async def _ex_388() -> None:
+async def _ex_391() -> None:
     member = client.voice.ring_groups.members.create("RING_GROUP_ID", user_id="USER_ID")
     print(member.root.user_id)
 
 
-async def _ex_389() -> None:
+async def _ex_392() -> None:
     client.voice.ring_groups.members.delete("RING_GROUP_ID", "USER_ID")
 
 
-async def _ex_390() -> None:
+async def _ex_393() -> None:
     members = client.voice.ring_groups.members.list("RING_GROUP_ID")
     for member in members.data:
         print(member.root.user_id)
 
 
-async def _ex_391() -> None:
+async def _ex_394() -> None:
     group = client.voice.ring_groups.update("RING_GROUP_ID", name="Tier 2 support")
     print(group.id, group.name)
 
 
-async def _ex_392() -> None:
+async def _ex_395() -> None:
     credential = client.voice.session_credentials.create()
     # The password is returned once. Until expires_at it can place billed calls.
     print(credential.username, credential.realm, credential.expires_at)
 
 
-async def _ex_393() -> None:
+async def _ex_396() -> None:
     settings = client.voice.settings.get()
     print(settings.inbound_configuration.route.root.type)
 
 
-async def _ex_394() -> None:
+async def _ex_397() -> None:
     settings = client.voice.settings.update(
         inbound_configuration=VoiceSettingsInboundConfigurationPut(
             route=VoiceCallRouteWritable(
@@ -2720,18 +2740,66 @@ async def _ex_394() -> None:
     print(settings.inbound_configuration.route.root.type)
 
 
-async def _ex_395() -> None:
+async def _ex_398() -> None:
+    user = client.voice.sip_users.create(
+        external_id="agent-1042",
+        display_name="Ada Lovelace",
+        routing_data={"team": "support", "priority": 2},
+    )
+    print(user.id, user.external_id)
+
+
+async def _ex_399() -> None:
+    # Remove the user from its ring groups in the dashboard first.
+    client.voice.sip_users.delete("vsu_01krdgeqcxet5s7t44vh8rt9mg")
+
+
+async def _ex_400() -> None:
+    user = client.voice.sip_users.get("vsu_01krdgeqcxet5s7t44vh8rt9mg")
+    print(user.external_id, user.enabled, user.credential_version)
+
+
+async def _ex_401() -> None:
+    # A static credential is for a phone: enter username, password and domain,
+    # and leave its Auth ID blank.
+    credential = client.voice.sip_users.issue_credential(
+        "vsu_01krdgeqcxet5s7t44vh8rt9mg",
+        type="static",
+        trunk_id="spt_01kxp5bb9qf878642atrf0xy5r",
+    )
+    # The password is returned once: hand it to the phone's owner privately, never in logs.
+    print(credential.username, credential.domain)
+
+
+async def _ex_402() -> None:
+    for user in client.voice.sip_users.list(external_id="agent-1042"):
+        print(user.id, user.external_id, user.enabled)
+
+
+async def _ex_403() -> None:
+    # Every static password stops working; issue a new one for the user's phones.
+    user = client.voice.sip_users.revoke_credentials("vsu_01krdgeqcxet5s7t44vh8rt9mg")
+    print(user.credential_version, user.not_before)
+
+
+async def _ex_404() -> None:
+    # Disabling refuses registration and removes the user's current registrations.
+    user = client.voice.sip_users.update("vsu_01krdgeqcxet5s7t44vh8rt9mg", enabled=False)
+    print(user.id, user.enabled)
+
+
+async def _ex_405() -> None:
     trunk = client.voice.trunks.create(
         name="Lisbon office", sip_trunking_enabled=True, did_delivery_enabled=True
     )
     print(trunk.id, trunk.domain)
 
 
-async def _ex_396() -> None:
+async def _ex_406() -> None:
     client.voice.trunks.delete("trunk-id")
 
 
-async def _ex_397() -> None:
+async def _ex_407() -> None:
     gateway = client.voice.trunks.gateways.create(
         "TRUNK_ID",
         sip_uri="sip:pbx.example.com:5060",
@@ -2741,38 +2809,38 @@ async def _ex_397() -> None:
     print(gateway.id, gateway.priority)
 
 
-async def _ex_398() -> None:
+async def _ex_408() -> None:
     client.voice.trunks.gateways.delete("TRUNK_ID", "GATEWAY_ID")
 
 
-async def _ex_399() -> None:
+async def _ex_409() -> None:
     gateway = client.voice.trunks.gateways.get("TRUNK_ID", "GATEWAY_ID")
     print(gateway.id, gateway.priority)
 
 
-async def _ex_400() -> None:
+async def _ex_410() -> None:
     gateways = client.voice.trunks.gateways.list("TRUNK_ID")
     for gateway in gateways.data:
         print(gateway.id, gateway.priority)
 
 
-async def _ex_401() -> None:
+async def _ex_411() -> None:
     gateway = client.voice.trunks.gateways.update("TRUNK_ID", "GATEWAY_ID", priority=10)
     print(gateway.id, gateway.priority)
 
 
-async def _ex_402() -> None:
+async def _ex_412() -> None:
     trunk = client.voice.trunks.get("trunk-id")
     print(trunk.name, trunk.did_delivery_enabled, trunk.sip_trunking_enabled)
 
 
-async def _ex_403() -> None:
+async def _ex_413() -> None:
     for trunk in client.voice.trunks.list():
         # A trunk with no allow list and no session credentials admits nothing.
         print(trunk.id, trunk.domain, trunk.did_delivery_enabled)
 
 
-async def _ex_404() -> None:
+async def _ex_414() -> None:
     trunk = client.voice.trunks.update(
         "spt_01krdgeqcxet5s7t44vh8rt9mg",
         # Each list replaces the previous one, so send what you want to end up with.
@@ -2781,42 +2849,42 @@ async def _ex_404() -> None:
     print(trunk.ip_acls)
 
 
-async def _ex_405() -> None:
+async def _ex_415() -> None:
     # This places a verification call to the number that reads out a code.
     verified_number = client.voice.verified_numbers.create(phone_number="+14155551234", name="Support line")
     print(verified_number.id, verified_number.status)
 
 
-async def _ex_406() -> None:
+async def _ex_416() -> None:
     client.voice.verified_numbers.delete("vvn_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_407() -> None:
+async def _ex_417() -> None:
     verified_number = client.voice.verified_numbers.get("vvn_01krdgeqcxet5s7t44vh8rt9mg")
     print(verified_number.phone_number, verified_number.status, verified_number.verified_at)
 
 
-async def _ex_408() -> None:
+async def _ex_418() -> None:
     for verified_number in client.voice.verified_numbers.list():
         print(verified_number.id, verified_number.phone_number, verified_number.status)
 
 
-async def _ex_409() -> None:
+async def _ex_419() -> None:
     verified_number = client.voice.verified_numbers.update("vvn_01krdgeqcxet5s7t44vh8rt9mg", name="Sales line")
     print(verified_number.name)
 
 
-async def _ex_410() -> None:
+async def _ex_420() -> None:
     verified_number = client.voice.verified_numbers.verify("vvn_01krdgeqcxet5s7t44vh8rt9mg", code="123456")
     print(verified_number.id, verified_number.status)
 
 
-async def _ex_411() -> None:
+async def _ex_421() -> None:
     for attempt in client.webhooks.attempts("whk_01krdgeqcxet5s7t44vh8rt9mg"):
         print(attempt.status, attempt.response_status_code)
 
 
-async def _ex_412() -> None:
+async def _ex_422() -> None:
     created = client.webhooks.create(
         url="https://acme.com/hooks/bird",
         events=["email.delivered", "email.bounced"],
@@ -2825,31 +2893,31 @@ async def _ex_412() -> None:
     print(created.id, created.secret)
 
 
-async def _ex_413() -> None:
+async def _ex_423() -> None:
     client.webhooks.delete("whk_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_414() -> None:
+async def _ex_424() -> None:
     endpoint = client.webhooks.get("whk_01krdgeqcxet5s7t44vh8rt9mg")
     print(endpoint.url, endpoint.events)
 
 
-async def _ex_415() -> None:
+async def _ex_425() -> None:
     for endpoint in client.webhooks.list():
         print(endpoint.id, endpoint.url, endpoint.status)
 
 
-async def _ex_416() -> None:
+async def _ex_426() -> None:
     since = datetime.now(timezone.utc) - timedelta(hours=6)
     client.webhooks.replay("whk_01krdgeqcxet5s7t44vh8rt9mg", since=since.isoformat())
 
 
-async def _ex_417() -> None:
+async def _ex_427() -> None:
     rotated = client.webhooks.rotate_secret("whk_01krdgeqcxet5s7t44vh8rt9mg")
     print(rotated.secret)
 
 
-async def _ex_418() -> None:
+async def _ex_428() -> None:
     result = client.webhooks.test(
         "whk_01krdgeqcxet5s7t44vh8rt9mg",
         event_type="email.delivered",
@@ -2857,14 +2925,14 @@ async def _ex_418() -> None:
     print(result.status)
 
 
-async def _ex_419() -> None:
+async def _ex_429() -> None:
     # Pass the RAW request body (bytes) and the request headers.
     event = client.webhooks.unwrap(request.body, request.headers)
     if event.root.type == "email.delivered":
         print(event.root.data.email_id)
 
 
-async def _ex_420() -> None:
+async def _ex_430() -> None:
     endpoint = client.webhooks.update(
         "whk_01krdgeqcxet5s7t44vh8rt9mg",
         events=["email.delivered"],
@@ -2872,7 +2940,7 @@ async def _ex_420() -> None:
     print(endpoint.events)
 
 
-async def _ex_421() -> None:
+async def _ex_431() -> None:
     # The agent decides whether and how to tell the contact. The answer reads
     # accepted; read it back to see whether the agent acted on it.
     notification = client.whatsapp.agents.notifications.create(
@@ -2885,14 +2953,14 @@ async def _ex_421() -> None:
     print(notification.id, notification.status)
 
 
-async def _ex_422() -> None:
+async def _ex_432() -> None:
     # A notification still on its way to WhatsApp is not readable yet, so a read
     # straight after create can raise a not-found error.
     notification = client.whatsapp.agents.notifications.get("waan_01krdgeqcxet5s7t44vh8rt9m7")
     print(notification.status, notification.skipped_reason or notification.error)
 
 
-async def _ex_423() -> None:
+async def _ex_433() -> None:
     notifications = client.whatsapp.agents.notifications.list(
         from_="+13124495648", status="skipped"
     )
@@ -2900,23 +2968,23 @@ async def _ex_423() -> None:
         print(notification.name, notification.skipped_reason)
 
 
-async def _ex_424() -> None:
+async def _ex_434() -> None:
     account = client.whatsapp.business_accounts.get("waa_01krdgeqcxet5s7t44vh8rt9mg")
     print(account.account_review_status, account.business_verification_status)
 
 
-async def _ex_425() -> None:
+async def _ex_435() -> None:
     for account in client.whatsapp.business_accounts.list():
         print(account.id, account.name, account.status)
 
 
-async def _ex_426() -> None:
+async def _ex_436() -> None:
     # A rejected, withdrawn or expired permission is not found.
     permission = client.whatsapp.calling_permissions.get("wacp_01kc3m9z7ffqsv5d0c4cwg8xhn")
     print(permission.to.phone_number or permission.to.bsuid, permission.expires_at or "permanent")
 
 
-async def _ex_427() -> None:
+async def _ex_437() -> None:
     # A live permission means the contact agreed to calls from that number. An empty page
     # only means none matches this identifier: try their other one (phone number or BSUID)
     # before asking again.
@@ -2928,19 +2996,19 @@ async def _ex_427() -> None:
         print(permission.id, "permanent" if permission.is_permanent else permission.expires_at)
 
 
-async def _ex_428() -> None:
+async def _ex_438() -> None:
     conversation = client.whatsapp.conversations.get("wacv_01krdgeqcxet5s7t44vh8rt9mg")
     print(conversation.control, conversation.assigned_to, conversation.labels)
 
 
-async def _ex_429() -> None:
+async def _ex_439() -> None:
     message = client.whatsapp.conversations.get_message(
         "wacv_01krdgeqcxet5s7t44vh8rt9mg", "wam_01krdgeqcxet5s7t44vh8rt9mg"
     )
     print(message.direction, message.status)
 
 
-async def _ex_430() -> None:
+async def _ex_440() -> None:
     conversations = client.whatsapp.conversations.list(
         inbox_status="open", control="bird", assigned_to="unassigned"
     )
@@ -2948,19 +3016,19 @@ async def _ex_430() -> None:
         print(conversation.id, conversation.unread_count)
 
 
-async def _ex_431() -> None:
+async def _ex_441() -> None:
     events = client.whatsapp.conversations.list_events("wacv_01krdgeqcxet5s7t44vh8rt9mg")
     for event in events.data or []:
         print(event.created_at, event.type, event.summary)
 
 
-async def _ex_432() -> None:
+async def _ex_442() -> None:
     messages = client.whatsapp.conversations.list_messages("wacv_01krdgeqcxet5s7t44vh8rt9mg", direction="inbound")
     for message in messages.data or []:
         print(message.id, message.created_at)
 
 
-async def _ex_433() -> None:
+async def _ex_443() -> None:
     # labels replaces the whole set, so send every label to keep.
     conversation = client.whatsapp.conversations.update(
         "wacv_01krdgeqcxet5s7t44vh8rt9mg",
@@ -2971,7 +3039,7 @@ async def _ex_433() -> None:
     print(conversation.inbox_status)
 
 
-async def _ex_434() -> None:
+async def _ex_444() -> None:
     with open("invoice-4821.pdf", "rb") as f:
         file = client.whatsapp.files.create(
             from_="+13124495648",
@@ -2982,23 +3050,23 @@ async def _ex_434() -> None:
     print(file.id, file.expires_at)
 
 
-async def _ex_435() -> None:
+async def _ex_445() -> None:
     content = client.whatsapp.files.download("waf_01kyb2m4xq7whs0d8n3prv6tez")
     print(content.filename, content.content_type, len(content.data))
 
 
-async def _ex_436() -> None:
+async def _ex_446() -> None:
     file = client.whatsapp.files.get("waf_01kyb2m4xq7whs0d8n3prv6tez")
     # Only a message from file.from_ can send it, until expires_at.
     print(file.name, file.mime_type, file.size, file.expires_at)
 
 
-async def _ex_437() -> None:
+async def _ex_447() -> None:
     msg = client.whatsapp.get("wa_abc123")
     print(msg.id, msg.status)
 
 
-async def _ex_438() -> None:
+async def _ex_448() -> None:
     group = client.whatsapp.groups.create(
         whatsapp_number_id="wan_01krdgeqcxet5s7t44vh8rt9mg",
         subject="Norwood Fleet — Tuesday route",
@@ -3006,23 +3074,23 @@ async def _ex_438() -> None:
     print(group.id, group.status)  # pending; read it back for the invite link
 
 
-async def _ex_439() -> None:
+async def _ex_449() -> None:
     group = client.whatsapp.groups.delete("wag_01krdgeqcxet5s7t44vh8rt9mg")
     if group.last_operation:
         print(group.last_operation.status)  # pending until WhatsApp confirms it
 
 
-async def _ex_440() -> None:
+async def _ex_450() -> None:
     group = client.whatsapp.groups.get("wag_01krdgeqcxet5s7t44vh8rt9mg")
     print(group.status, group.invite_link)
 
 
-async def _ex_441() -> None:
+async def _ex_451() -> None:
     link = client.whatsapp.groups.invite_link.rotate("wag_01krdgeqcxet5s7t44vh8rt9mg")
     print(link.invite_link)  # every earlier link has stopped working
 
 
-async def _ex_442() -> None:
+async def _ex_452() -> None:
     result = client.whatsapp.groups.join_requests.approve(
         "wag_01krdgeqcxet5s7t44vh8rt9mg",
         join_request_ids=["wgj_01krdgeqcxet5s7t44vh8rt9mg"],
@@ -3030,12 +3098,12 @@ async def _ex_442() -> None:
     print(len(result.decided), len(result.failed))
 
 
-async def _ex_443() -> None:
+async def _ex_453() -> None:
     for request in client.whatsapp.groups.join_requests.list("wag_01krdgeqcxet5s7t44vh8rt9mg"):
         print(request.id, request.bsuid)
 
 
-async def _ex_444() -> None:
+async def _ex_454() -> None:
     result = client.whatsapp.groups.join_requests.reject(
         "wag_01krdgeqcxet5s7t44vh8rt9mg",
         join_request_ids=["wgj_01krdgeqcxet5s7t44vh8rt9mg"],
@@ -3044,12 +3112,12 @@ async def _ex_444() -> None:
         print(failure.join_request_id, failure.error.description)
 
 
-async def _ex_445() -> None:
+async def _ex_455() -> None:
     for group in client.whatsapp.groups.list():
         print(group.id, group.subject, group.participant_count)
 
 
-async def _ex_446() -> None:
+async def _ex_456() -> None:
     group = client.whatsapp.groups.participants.remove(
         "wag_01krdgeqcxet5s7t44vh8rt9mg",
         "BR.1566655121691972",
@@ -3057,7 +3125,7 @@ async def _ex_446() -> None:
     print(len(group.participants or []))
 
 
-async def _ex_447() -> None:
+async def _ex_457() -> None:
     pin = client.whatsapp.groups.pins.create(
         "wag_01krdgeqcxet5s7t44vh8rt9mg",
         message_id="wam_01kya19eknftrs2s6p82asmvnh",
@@ -3065,7 +3133,7 @@ async def _ex_447() -> None:
     print(pin.pinned_until)
 
 
-async def _ex_448() -> None:
+async def _ex_458() -> None:
     group = client.whatsapp.groups.pins.delete(
         "wag_01krdgeqcxet5s7t44vh8rt9mg",
         "wam_01kya19eknftrs2s6p82asmvnh",
@@ -3073,7 +3141,7 @@ async def _ex_448() -> None:
     print(len(group.pinned_messages or []))
 
 
-async def _ex_449() -> None:
+async def _ex_459() -> None:
     group = client.whatsapp.groups.update(
         "wag_01krdgeqcxet5s7t44vh8rt9mg",
         subject="Norwood Fleet — Wednesday route",
@@ -3081,7 +3149,7 @@ async def _ex_449() -> None:
     print(group.last_operation)  # pending until WhatsApp reports back
 
 
-async def _ex_450() -> None:
+async def _ex_460() -> None:
     rule = client.whatsapp.keyword_rules.create(
         operation="opt_out",
         country="US",  # the SENDER's country, from their own number
@@ -3091,24 +3159,24 @@ async def _ex_450() -> None:
     print(rule.id, rule.effective_keywords)
 
 
-async def _ex_451() -> None:
+async def _ex_461() -> None:
     # The next rule in the ladder answers the scope, which is another rule of yours if you hold a less specific one.
     client.whatsapp.keyword_rules.delete("wkr_01m2kj8x4te9p0rr7e5w2n1abc")
 
 
-async def _ex_452() -> None:
+async def _ex_462() -> None:
     # Bird's rules and yours share the wkr_ id space; scope tells them apart.
     rule = client.whatsapp.keyword_rules.get("wkr_01m2kj8x4te9p0rr7e5w2n1abc")
     print(rule.scope, rule.reply)
 
 
-async def _ex_453() -> None:
+async def _ex_463() -> None:
     rules = client.whatsapp.keyword_rules.list(operation="opt_out")
     for rule in rules.data or []:
         print(rule.scope, rule.effective_keywords)
 
 
-async def _ex_454() -> None:
+async def _ex_464() -> None:
     # Omitting keywords leaves the set alone; an empty list clears your additions
     # back to Bird's.
     rule = client.whatsapp.keyword_rules.update(
@@ -3117,30 +3185,30 @@ async def _ex_454() -> None:
     print(rule.effective_keywords)
 
 
-async def _ex_455() -> None:
+async def _ex_465() -> None:
     for msg in client.whatsapp.list(status=["delivered"]):
         print(msg.id, msg.status)
 
 
-async def _ex_456() -> None:
+async def _ex_466() -> None:
     events = client.whatsapp.list_events("wa_abc123")
     for event in events.data:
         print(event.type, event.occurred_at)
 
 
-async def _ex_457() -> None:
+async def _ex_467() -> None:
     ack = client.whatsapp.mark_read("wam_01krdgeqcxet5s7t44vh8rt9mg", typing_indicator=True)
     print(ack.typing_indicator)
 
 
-async def _ex_458() -> None:
+async def _ex_468() -> None:
     media = client.whatsapp.messages.media(
         "wam_01kya19eknftrs2s6p82asmvnh", "waf_01kyb2m4xq7whs0d8n3prv6tez"
     )
     print(media.content_type, media.content_length)
 
 
-async def _ex_459() -> None:
+async def _ex_469() -> None:
     number = client.whatsapp.numbers.create(
         number_id="nda_01krdgeqcxet5s7t44vh8rt9mg", name="Support US"
     )
@@ -3148,52 +3216,52 @@ async def _ex_459() -> None:
     print(number.id, number.status)
 
 
-async def _ex_460() -> None:
+async def _ex_470() -> None:
     client.whatsapp.numbers.delete("wan_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_461() -> None:
+async def _ex_471() -> None:
     number = client.whatsapp.numbers.get("wan_01krdgeqcxet5s7t44vh8rt9mg")
     print(number.status, number.quality_rating, number.messaging_limit)
 
 
-async def _ex_462() -> None:
+async def _ex_472() -> None:
     for number in client.whatsapp.numbers.list(status=["connected"]):
         print(number.id, number.phone_number, number.status)
 
 
-async def _ex_463() -> None:
+async def _ex_473() -> None:
     for event in client.whatsapp.numbers.list_events("wan_01krdgeqcxet5s7t44vh8rt9mg"):
         print(event.created_at, event.type, event.summary)
 
 
-async def _ex_464() -> None:
+async def _ex_474() -> None:
     profile = client.whatsapp.numbers.profile.get("wan_01krdgeqcxet5s7t44vh8rt9mg")
     print(profile.display_name, profile.description)
 
 
-async def _ex_465() -> None:
+async def _ex_475() -> None:
     number = client.whatsapp.numbers.update(
         "wan_01krdgeqcxet5s7t44vh8rt9mg", name="Support US", conversations_enabled=True
     )
     print(number.name, number.conversations_enabled)
 
 
-async def _ex_466() -> None:
+async def _ex_476() -> None:
     for event in client.whatsapp.reaction.list_events("wam_01krdgeqcxet5s7t44vh8rt9mg"):
         print(event.id, event.emoji, event.status)
 
 
-async def _ex_467() -> None:
+async def _ex_477() -> None:
     client.whatsapp.reaction.remove("wam_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_468() -> None:
+async def _ex_478() -> None:
     reaction = client.whatsapp.reaction.set("wam_01krdgeqcxet5s7t44vh8rt9mg", emoji="\U0001f44d")
     print(reaction.id, reaction.emoji)
 
 
-async def _ex_469() -> None:
+async def _ex_479() -> None:
     msg = client.whatsapp.send(
         to="+15551234567",
         template="bird_otp",
@@ -3203,81 +3271,81 @@ async def _ex_469() -> None:
     print(msg.id, msg.status)
 
 
-async def _ex_470() -> None:
+async def _ex_480() -> None:
     stats = client.whatsapp.stats.by_country(from_="2026-08-01", to="2026-08-31")
     for row in stats.data or []:
         print(row.country, row.delivery)
 
 
-async def _ex_471() -> None:
+async def _ex_481() -> None:
     stats = client.whatsapp.stats.by_error_code(from_="2026-08-01", to="2026-08-31")
     for row in stats.data or []:
         print(row.error_code, row.count)
 
 
-async def _ex_472() -> None:
+async def _ex_482() -> None:
     stats = client.whatsapp.stats.by_phone_number(from_="2026-08-01", to="2026-08-31")
     for row in stats.data or []:
         print(row.phone_number, row.delivery)
 
 
-async def _ex_473() -> None:
+async def _ex_483() -> None:
     stats = client.whatsapp.stats.by_tag(from_="2026-08-01", to="2026-08-31")
     for row in stats.data or []:
         print(row.tag, row.delivery)
 
 
-async def _ex_474() -> None:
+async def _ex_484() -> None:
     stats = client.whatsapp.stats.by_template(from_="2026-08-01", to="2026-08-31")
     for row in stats.data or []:
         print(row.template_id, row.delivery)
 
 
-async def _ex_475() -> None:
+async def _ex_485() -> None:
     stats = client.whatsapp.stats.by_template_category(from_="2026-08-01", to="2026-08-31")
     for row in stats.data or []:
         print(row.category, row.delivery)
 
 
-async def _ex_476() -> None:
+async def _ex_486() -> None:
     stats = client.whatsapp.stats.daily(from_="2026-08-01", to="2026-08-31")
     for point in stats.data or []:
         print(point.bucket, point.delivery)
 
 
-async def _ex_477() -> None:
+async def _ex_487() -> None:
     stats = client.whatsapp.stats.hourly(from_="2026-08-30T00:00:00Z", to="2026-08-31T00:00:00Z")
     for point in stats.data or []:
         print(point.bucket, point.delivery)
 
 
-async def _ex_478() -> None:
+async def _ex_488() -> None:
     # A "post" referral counts in by_post instead.
     stats = client.whatsapp.stats.inbound.by_ad(from_="2026-11-04", to="2026-12-04")
     for row in stats.data or []:
         print(row.ad_id, row.headline, row.received)
 
 
-async def _ex_479() -> None:
+async def _ex_489() -> None:
     stats = client.whatsapp.stats.inbound.by_phone_number(from_="2026-05-01", to="2026-05-31")
     for row in stats.data or []:
         print(row.phone_number, row.received)
 
 
-async def _ex_480() -> None:
+async def _ex_490() -> None:
     # Only referrals with source_type "post" count. Ads are in the by-ad breakdown.
     stats = client.whatsapp.stats.inbound.by_post(from_="2026-11-04", to="2026-12-04")
     for row in stats.data or []:
         print(row.post_id, row.headline, row.received)
 
 
-async def _ex_481() -> None:
+async def _ex_491() -> None:
     stats = client.whatsapp.stats.inbound.daily(from_="2026-05-01", to="2026-05-31")
     for point in stats.data or []:
         print(point.bucket, point.received)
 
 
-async def _ex_482() -> None:
+async def _ex_492() -> None:
     stats = client.whatsapp.stats.inbound.hourly(
         from_="2026-05-30T00:00:00Z", to="2026-05-31T00:00:00Z"
     )
@@ -3285,19 +3353,19 @@ async def _ex_482() -> None:
         print(point.bucket, point.received)
 
 
-async def _ex_483() -> None:
+async def _ex_493() -> None:
     summary = client.whatsapp.stats.inbound.summary(from_="2026-05-01", to="2026-05-31")
     print(summary.received)
 
 
-async def _ex_484() -> None:
+async def _ex_494() -> None:
     summary = client.whatsapp.stats.summary(
         from_="2026-08-01", to="2026-08-31", timezone="Europe/Amsterdam"
     )
     print(summary.delivery, summary.latency)
 
 
-async def _ex_485() -> None:
+async def _ex_495() -> None:
     # Omit waba to block the address for the whole workspace, whichever account
     # sends. With it, your other accounts keep reaching them, and the same
     # address for two accounts is two records.
@@ -3308,26 +3376,26 @@ async def _ex_485() -> None:
     print(suppression.id, suppression.applies_to)
 
 
-async def _ex_486() -> None:
+async def _ex_496() -> None:
     # Resolves a record that has already ended, which the list leaves out.
     suppression = client.whatsapp.suppressions.get("was_01krdgeqcxet5s7t44vh8rt9mg")
     print(suppression.reason, suppression.ended_at or "still in force")
 
 
-async def _ex_487() -> None:
+async def _ex_497() -> None:
     # address matches one complete address exactly; a partial number returns nothing.
     suppressions = client.whatsapp.suppressions.list(address="+15550001234")
     for suppression in suppressions.data or []:
         print(suppression.address, suppression.waba or "every account")
 
 
-async def _ex_488() -> None:
+async def _ex_498() -> None:
     # Only a manual suppression can be ended; a recipient's own opt-out is
     # theirs to reverse. The record is kept and still reads back by id.
     client.whatsapp.suppressions.remove("was_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_489() -> None:
+async def _ex_499() -> None:
     template = client.whatsapp.templates.create(
         waba="102290129340398",
         slug="order_update",
@@ -3351,63 +3419,63 @@ async def _ex_489() -> None:
     print(template.id, template.draft_version_id)
 
 
-async def _ex_490() -> None:
+async def _ex_500() -> None:
     client.whatsapp.templates.delete("order_update")
 
 
-async def _ex_491() -> None:
+async def _ex_501() -> None:
     copy = client.whatsapp.templates.duplicate("bird_otp", waba="102290129340398", slug="acme_otp")
     print(copy.slug, copy.draft_version_id)
 
 
-async def _ex_492() -> None:
+async def _ex_502() -> None:
     tpl = client.whatsapp.templates.get("bird_otp")
     print(tpl.default_language, tpl.available_languages)
 
 
-async def _ex_493() -> None:
+async def _ex_503() -> None:
     for tpl in client.whatsapp.templates.list():
         print(tpl.slug, tpl.status)
 
 
-async def _ex_494() -> None:
+async def _ex_504() -> None:
     for event in client.whatsapp.templates.list_events("order_update", language="en-US"):
         print(event.created_at, event.type, event.summary)
 
 
-async def _ex_495() -> None:
+async def _ex_505() -> None:
     template = client.whatsapp.templates.update("order_update", name="Order shipped")
     print(template.slug, template.name)
 
 
-async def _ex_496() -> None:
+async def _ex_506() -> None:
     draft = client.whatsapp.templates.versions.create("order_update")
     print(draft.id)
 
 
-async def _ex_497() -> None:
+async def _ex_507() -> None:
     client.whatsapp.templates.versions.delete("order_update", "wav_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_498() -> None:
+async def _ex_508() -> None:
     version = client.whatsapp.templates.versions.get("bird_otp", "wav_01ky4x8e4genzb7way45txfkm1")
     print(version.id, list(version.languages))
 
 
-async def _ex_499() -> None:
+async def _ex_509() -> None:
     client.whatsapp.templates.versions.languages.delete(
         "order_update", "wav_01krdgeqcxet5s7t44vh8rt9mg", "es"
     )
 
 
-async def _ex_500() -> None:
+async def _ex_510() -> None:
     restored = client.whatsapp.templates.versions.languages.discard(
         "order_update", "wav_01krdgeqcxet5s7t44vh8rt9mg", "en"
     )
     print(restored.language, restored.revision)
 
 
-async def _ex_501() -> None:
+async def _ex_511() -> None:
     language = client.whatsapp.templates.versions.languages.get(
         "bird_otp", "wav_01ky4x8e4genzb7way45txfkm1", "nl-BE"
     )
@@ -3415,7 +3483,7 @@ async def _ex_501() -> None:
         print(component.type)
 
 
-async def _ex_502() -> None:
+async def _ex_512() -> None:
     languages = client.whatsapp.templates.versions.languages.list(
         "bird_otp", "wav_01ky4x8e4genzb7way45txfkm1"
     )
@@ -3423,7 +3491,7 @@ async def _ex_502() -> None:
         print(language.language, language.status)
 
 
-async def _ex_503() -> None:
+async def _ex_513() -> None:
     saved = client.whatsapp.templates.versions.languages.set(
         "order_update",
         "wav_01krdgeqcxet5s7t44vh8rt9mg",
@@ -3439,12 +3507,12 @@ async def _ex_503() -> None:
     print(saved.language, saved.revision)
 
 
-async def _ex_504() -> None:
+async def _ex_514() -> None:
     for version in client.whatsapp.templates.versions.list("bird_otp"):
         print(version.id, version.version_number)
 
 
-async def _ex_505() -> None:
+async def _ex_515() -> None:
     draft_id = "wav_01krdgeqcxet5s7t44vh8rt9mg"
     check = client.whatsapp.templates.versions.submit("order_update", draft_id, validate_only=True)
     for problem in check.errors:
@@ -3454,18 +3522,18 @@ async def _ex_505() -> None:
         print(submitted.version.id if submitted.version else None)
 
 
-async def _ex_506() -> None:
+async def _ex_516() -> None:
     workspace = client.workspace.get()
     print(workspace.id, workspace.name)
 
 
-async def _ex_507() -> None:
+async def _ex_517() -> None:
     quotas = client.workspace.quotas.list()
     for quota in quotas.data:
         print(quota.key, quota.limit, quota.organization_limit)
 
 
-async def _ex_508() -> None:
+async def _ex_518() -> None:
     # Workspace limits matter with several workspaces, or one that kept a limit after a deletion.
     limits = client.workspace.rate_limits.list()
     for policy in limits.data:

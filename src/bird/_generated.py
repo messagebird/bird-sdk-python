@@ -118,6 +118,45 @@ class QuotaErrorContext(BaseModel):
     )] = None
 
 
+class IncompletePeriodReason(StrEnum):
+    value_limit_exceeded = "value_limit_exceeded"
+    pair_budget_exceeded = "pair_budget_exceeded"
+    window_incomplete = "window_incomplete"
+
+
+class IncompletePeriodWindow(StrEnum):
+    current = "current"
+    previous_comparison = "previous_comparison"
+
+
+class IncompletePeriodErrorContext(BaseModel):
+    "Time range and cause for an `E01038` refusal when requested tag statistics span buckets affected by monthly tag cardinality caps or an ingestion gap."
+    model_config = ConfigDict(extra="allow")
+    tag_name: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Tag name whose statistics were incomplete in the window. Omitted when the incomplete window is not scoped to a single tag name.",
+        examples=["order_id"],
+        min_length=1,
+    )] = None
+    from_: Annotated[str, Field(
+        alias="from",
+        description="Inclusive UTC start of the incomplete sub-range inside the requested window.",
+        examples=["2026-11-30T08:00:00Z"],
+        min_length=1,
+    )]
+    to: Annotated[str, Field(
+        description="Exclusive UTC end of the incomplete sub-range inside the requested window.",
+        examples=["2026-11-30T09:00:00Z"],
+        min_length=1,
+    )]
+    reason: Annotated[IncompletePeriodReason, Field(
+        description="Why per-value tag statistics are unavailable across `[from, to)`: `value_limit_exceeded` when distinct values for `tag_name` exceeded its monthly share, `pair_budget_exceeded` when the workspace exhausted its monthly `(tag_name, tag_value)` pair budget before admitting `tag_name`, or `window_incomplete` when an ingestion gap or cold restore prevented exact per-value verification.",
+    )]
+    window: Annotated[IncompletePeriodWindow, Field(
+        description="Which period failed completeness verification: `current` for the primary `[from, to]` request window, or `previous_comparison` when `compare=previous_period` was requested and only the prior comparison window was incomplete.",
+    )]
+
+
 class ErrorBodyType(StrEnum):
     auth_error = "auth_error"
     bad_request_error = "bad_request_error"
@@ -195,6 +234,10 @@ class ErrorBody(BaseModel):
     quota: Annotated[Optional[QuotaErrorContext], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="The quota limit that refused a resource change. A change in a workspace is checked against its organization's limit and its workspace's limit, whether set manually or derived from the organization's automatic allocation; the organization limit is reported when both refuse. When scope is workspace, follow the response remediation instead of the error code's organization-wide recovery guidance. An organization administrator can adjust the workspace limit or the automatic allocation; the shared organization limit still applies. Bird sets the mTLS limits, so for those, contact your Bird representative.",
+    )] = None
+    incomplete_period: Annotated[Optional[IncompletePeriodErrorContext], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Time range and cause for an `E01038` refusal when requested tag statistics span buckets affected by monthly tag cardinality caps or an ingestion gap.",
     )] = None
 
 
@@ -1227,10 +1270,10 @@ class EmailStatsTagsResponse(BaseModel):
         description="The date range this response was actually computed against. Echoed back so clients can render the period without tracking it themselves and so cached responses can be keyed by what was queried.",
     )]
     data: Annotated[List[EmailTagStatsPoint], Field(
-        description="Tag breakdown rows, ranked by the `sort` metric (default `processed`) descending. Empty when no tagged sends occurred in the period.",
+        description="Retained tag breakdown rows, ranked by the `sort` metric (default `processed`) descending. Empty when no retained tagged sends appear in the period; a missing pair does not prove zero activity because monthly tag cardinality limits may omit high-cardinality values.",
     )]
     total: Annotated[int, Field(
-        description="Total number of distinct tags (name and value pairs) with activity in the period, regardless of `limit`. Pass `next_cursor` as `starting_after` to request the next page.",
+        description="Total number of distinct retained tag pairs (`name` and `value`) with activity in the period before pagination, regardless of `limit`. Subject to monthly tag cardinality limits, so high-cardinality values beyond the cap are not included. Pass `next_cursor` as `starting_after` to request the next page.",
         examples=[173],
         ge=0,
     )]
@@ -1926,10 +1969,10 @@ class SMSStatsByTagResponse(BaseModel):
         description="The window the server actually computed against. The summary serves two window grains: calendar days (bounds are YYYY-MM-DD) and hours (bounds are RFC 3339 instants on the hour). The grain of `from` and `to` mirrors the grain of the request's bounds.",
     )]
     data: Annotated[List[SMSTagStatsPoint], Field(
-        description="Tag breakdown rows, ranked by the `sort` metric (default `accepted`) descending. Empty when no tagged messages were sent in the period.",
+        description="Retained tag breakdown rows, ranked by the `sort` metric (default `accepted`) descending. Empty when no retained tagged messages appear in the period; a missing pair does not prove zero activity because monthly tag cardinality limits may omit high-cardinality values.",
     )]
     total: Annotated[int, Field(
-        description="Total number of distinct tags with activity in the period, regardless of `limit`. When it exceeds the number of rows returned, the ranking was capped; raise `limit` (up to 200) or narrow the window to see more.",
+        description="Total number of distinct retained tag pairs with activity in the period before `limit`, subject to monthly tag cardinality limits. When it exceeds the number of rows returned, the ranking was capped; raise `limit` (up to 200) or narrow the window to see more.",
         examples=[18],
         ge=0,
     )]
@@ -2435,10 +2478,10 @@ class WhatsAppStatsByTagResponse(BaseModel):
         description="The window the server actually computed against. The summary serves two window grains: calendar days (bounds are YYYY-MM-DD) and hours (bounds are RFC 3339 instants on the hour). The grain of `from` and `to` mirrors the grain of the request's bounds.",
     )]
     data: Annotated[List[WhatsAppTagStatsPoint], Field(
-        description="Tag rows ranked by accepted volume descending.",
+        description="Retained tag rows ranked by accepted volume descending. A missing pair does not prove zero activity because monthly tag cardinality limits may omit high-cardinality values.",
     )]
     total: Annotated[int, Field(
-        description="Total distinct tags with activity in the period, regardless of `limit`.",
+        description="Total distinct retained tag pairs with activity in the period before `limit`, subject to monthly tag cardinality limits.",
         examples=[12],
         ge=0,
     )]
@@ -2881,10 +2924,10 @@ class AMBStatsByTagResponse(BaseModel):
         description="Which timestamp a statistics response buckets its rows and totals by:\n\n- `accepted_time`: attributed to when Bird accepted the outbound message for sending. The outbound send statistics use this, so a later event for the same message, such as a send failure, still counts against the day or hour its message was accepted.\n- `event_time`: attributed to when the event itself occurred. Inbound message statistics, conversation statistics and the staff per-business failure counts use this, since there is no earlier outbound event to anchor them to.\n\nA response never mixes the two axes: every row and total in one payload shares the same attribution.",
     )]
     data: Annotated[List[AMBTagStatsPoint], Field(
-        description="Tag rows ranked by accepted volume descending.",
+        description="Retained tag rows ranked by accepted volume descending. A missing pair does not prove zero activity because monthly tag cardinality limits may omit high-cardinality values.",
     )]
     total: Annotated[int, Field(
-        description="Total distinct tags with activity in the period, regardless of `limit`.",
+        description="Total distinct retained tag pairs with activity in the period before `limit`, subject to monthly tag cardinality limits.",
         examples=[9],
         ge=0,
     )]
@@ -34035,6 +34078,10 @@ class VoicePartyEndpoint(BaseModel):
     )] = None
 
 
+class VoiceSIPUserID(RootModel[str]):
+    root: str
+
+
 class VoiceParty(BaseModel):
     model_config = ConfigDict(extra="allow")
     endpoint: Annotated[Optional[VoicePartyEndpoint], Field(
@@ -36822,6 +36869,378 @@ class VoiceRingGroupMemberCreate(BaseModel):
         examples=["usr_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^usr_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+
+
+class VoiceRingGroupSummary(BaseModel):
+    "A ring group's ID, name and online member count."
+    model_config = ConfigDict(extra="allow")
+    id: Annotated[str, Field(
+        examples=["vrg_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^vrg_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    name: Annotated[str, Field(
+        description="The ring group's name.",
+        examples=["Support"],
+        max_length=100,
+        min_length=1,
+    )]
+    online_member_count: Annotated[int, Field(
+        description="How many of the group's members are connected to the browser phone and accepting calls, read live, as the ring group's own `online_member_count` counts them.",
+        examples=[3],
+        ge=0,
+    )]
+
+
+class VoiceRegistrationDevice(BaseModel):
+    "The device that holds the registration. Calls ring only that device."
+    model_config = ConfigDict(extra="allow")
+    label: Annotated[Optional[str], Field(
+        description="The device's browser and operating system. Null when the browser did not name them.",
+        examples=["Chrome on macOS"],
+    )]
+
+
+class VoiceRegistrationNotAcceptingReason(StrEnum):
+    busy = "busy"
+    not_responding = "not_responding"
+
+
+class VoiceUserRegistration(BaseModel):
+    "The fields every kind of registration has."
+    model_config = ConfigDict(extra="allow")
+    id: Annotated[str, Field(
+        examples=["vur_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^vur_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    connected: Annotated[bool, Field(
+        description="Whether the registration is live. False once `expires_at` passes without the device refreshing it; calls do not ring it then.",
+        examples=[True],
+    )]
+    ring_groups: Annotated[List[VoiceRingGroupSummary], Field(
+        description="The ring groups the registration's user or SIP user is a member of, in the ring group list's order: the default group first while a user's registration is connected, then the others, oldest first. The default group never rings SIP users.",
+    )]
+    created_at: Annotated[str, Field(
+        description="When the registration was created.",
+        examples=["2026-10-28T09:14:52Z"],
+        min_length=1,
+    )]
+    expires_at: Annotated[str, Field(
+        description="When the registration lapses unless the device refreshes it.",
+        examples=["2026-10-28T09:19:52Z"],
+        min_length=1,
+    )]
+    type: Annotated[Literal["user"], Field(examples=["user"], min_length=1)]
+    user_id: Annotated[str, Field(
+        examples=["usr_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^usr_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    device: Annotated[VoiceRegistrationDevice, Field(
+        description="The device that holds the registration. Calls ring only that device.",
+    )]
+    accepting_calls: Annotated[bool, Field(
+        description="Whether the user accepts calls. False when `not_accepting_reason` is set: `busy` or `not_responding`. Calls do not ring them until they set it back to true or go offline and online again. A call already on its way when they set `busy` can still ring.",
+        examples=[False],
+    )]
+    not_accepting_reason: Annotated[Optional[Annotated[Union[VoiceRegistrationNotAcceptingReason, str], Field(union_mode="left_to_right")]], Field(
+        description="Why the user is not accepting calls, or null when they are accepting calls. Busy takes precedence when both reasons apply.",
+    )]
+    missed_calls: Annotated[int, Field(
+        description="How many calls in a row the user missed or declined. Answering any call sets it back to 0. Setting `accepting_calls` to true resets it only after three consecutive misses or declines.",
+        examples=[0],
+        ge=0,
+    )]
+    active_call_id: Annotated[Optional[str], Field(
+        description="A call the user is on. Calls do not ring them while it is set. Null when they are on no call.",
+        examples=["vcl_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^vcl_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+
+
+class VoiceSIPUserRegistrationTransport(StrEnum):
+    udp = "udp"
+    tcp = "tcp"
+    tls = "tls"
+    ws = "ws"
+
+
+class VoiceSIPUserRegistration(BaseModel):
+    "The fields every kind of registration has."
+    model_config = ConfigDict(extra="allow")
+    id: Annotated[str, Field(
+        examples=["vur_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^vur_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    connected: Annotated[bool, Field(
+        description="Whether the registration is live. False once `expires_at` passes without the device refreshing it; calls do not ring it then.",
+        examples=[True],
+    )]
+    ring_groups: Annotated[List[VoiceRingGroupSummary], Field(
+        description="The ring groups the registration's user or SIP user is a member of, in the ring group list's order: the default group first while a user's registration is connected, then the others, oldest first. The default group never rings SIP users.",
+    )]
+    created_at: Annotated[str, Field(
+        description="When the registration was created.",
+        examples=["2026-10-28T09:14:52Z"],
+        min_length=1,
+    )]
+    expires_at: Annotated[str, Field(
+        description="When the registration lapses unless the device refreshes it.",
+        examples=["2026-10-28T09:19:52Z"],
+        min_length=1,
+    )]
+    type: Annotated[Literal["sip_user"], Field(examples=["sip_user"], min_length=1)]
+    sip_user_id: Annotated[str, Field(
+        examples=["vsu_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^vsu_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    trunk_id: Annotated[str, Field(
+        examples=["spt_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^spt_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    transport: Annotated[VoiceSIPUserRegistrationTransport, Field(
+        description="Transport used by the device. `ws` is a WebSocket to the WebRTC edge.",
+    )]
+    credential_expires_at: Annotated[str, Field(
+        description="When the credential used for this registration expires. For a static credential, which has no expiry, this is the registration's own `expires_at` as of its last refresh.",
+        examples=["2026-10-28T10:14:52Z"],
+        min_length=1,
+    )]
+    deliverable_until: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Latest time the registration and its credentials allow calls to this device. Bird omits this field when the registration or its credentials no longer allow calls. A disconnect can make the device unreachable before this time.",
+        examples=["2026-10-28T10:14:52Z"],
+        min_length=1,
+    )] = None
+
+
+class VoiceRegistration(RootModel[VoiceUserRegistration | VoiceSIPUserRegistration]):
+    root: VoiceUserRegistration | VoiceSIPUserRegistration
+
+
+class VoiceRegistrationList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[VoiceRegistration]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class VoiceRegistrationUpdate(BaseModel):
+    "A change to your registration."
+    model_config = ConfigDict(extra="allow")
+    accepting_calls: Annotated[bool, Field(
+        description="`false` stops calls ringing you and sets `not_accepting_reason` to `busy`. `true` makes you available again and clears `busy` and `not_responding`. It resets `missed_calls` if you had missed or declined three calls in a row, even while `not_accepting_reason` showed `busy`. A call already on its way to you can still ring, and missing or declining it still counts.",
+        examples=[True],
+    )]
+
+
+class VoiceSIPUserRoutingData(RootModel[Dict[str, Any]]):
+    root: Dict[str, Any]
+
+
+class VoiceSIPUser(BaseModel):
+    "A customer-managed calling identity. Devices register and place calls with a Digest credential. To place calls, turn on SIP users in the trunk's settings in the dashboard; the trunk's routing rules, also set in the dashboard, decide where those calls go. A SIP user is not a workspace member and has no access to the dashboard."
+    model_config = ConfigDict(extra="allow")
+    id: Annotated[str, Field(
+        examples=["vsu_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^vsu_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    external_id: Annotated[str, Field(
+        description="Your own reference for this user, unique in the workspace. It is the user part of its SIP address and the subject your signed credentials name, and it cannot be changed. The address host and Digest realm are the chosen workspace SIP trunk's domain. Register on that domain; no separate outbound proxy is needed. A trunk's `sip_trunking_enabled`, `did_delivery_enabled` and `ip_acls` do not restrict registration.",
+        examples=["agent-1042"],
+        max_length=64,
+        min_length=1,
+        pattern="^[a-z0-9][a-z0-9._-]{0,63}$",
+    )]
+    display_name: Annotated[Optional[str], Field(
+        description="The name shown for this user, or null when it has none. A device's REGISTER that adds or refreshes its registration with a non-empty `From` display name replaces this value; phones with different names can alternate it on refresh.",
+        examples=["Ada Lovelace"],
+    )]
+    routing_data: Annotated[Dict[str, Any], Field(
+        description="Values your trunk's routing rules read as `caller.data.<key>` for calls this SIP user makes.\n\nUp to 20 keys of 1 to 32 lowercase letters, digits and underscores, starting\nwith a letter. Each value is a string, a number or a boolean. A string is 1 to\n64 SIP user characters: letters, digits and `-_.!~*'()&=+$,;?/%#`. A number\nlies between -(2^53-1) and 2^53-1.",
+    )]
+    enabled: Annotated[bool, Field(
+        description="Whether the user is enabled. Disabled users cannot register.",
+        examples=[True],
+    )]
+    not_before: Annotated[Optional[str], Field(
+        description="Cutoff for `token` credentials, set when you revoke the user's credentials or recreate a deleted external ID. Null until then. Wait at least six seconds after `not_before` before signing a replacement token; Bird refuses a token issued too soon after the cutoff.",
+    )]
+    credential_version: Annotated[int, Field(
+        description="The version `static` passwords are derived from. Revoking the user's credentials increments it, which ends every static password at once. Recreating a deleted `external_id` starts it at a higher value, so the deleted user's passwords stay refused.",
+        examples=[0],
+        ge=0,
+    )]
+    created_at: Annotated[str, Field(
+        description="When the SIP user was created.",
+        examples=["2026-11-10T12:00:00Z"],
+        min_length=1,
+    )]
+    updated_at: Annotated[str, Field(
+        description="When the SIP user last changed.",
+        examples=["2026-11-10T12:00:00Z"],
+        min_length=1,
+    )]
+
+
+class VoiceSIPUserList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[VoiceSIPUser]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class VoiceSIPUserCreate(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    external_id: Annotated[str, Field(
+        description="Your own reference for this user, used as the user part of its SIP address: 1 to 64 lowercase letters, digits, dots, hyphens or underscores, starting with a letter or digit. It cannot be an emergency number, such as `112`, because a call to it would reach the emergency number instead. It cannot have the form of a Bird ID, a prefix, `_` and a 26-character suffix such as a `vsu_` ID, which is reserved for Bird's own IDs. It is unique in the workspace and cannot be changed later.",
+        examples=["agent-1042"],
+        max_length=64,
+        min_length=1,
+        pattern="^[a-z0-9][a-z0-9._-]{0,63}$",
+    )]
+    display_name: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The name shown for this user. Leading and trailing whitespace is removed; a blank name is stored as absent. A device's REGISTER that adds or refreshes its registration with a non-empty `From` display name replaces it.",
+        examples=["Ada Lovelace"],
+        max_length=100,
+    )] = None
+    routing_data: Annotated[Optional[Dict[str, Any]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Values your trunk's routing rules read as `caller.data.<key>` for calls this SIP user makes.\n\nUp to 20 keys of 1 to 32 lowercase letters, digits and underscores, starting\nwith a letter. Each value is a string, a number or a boolean. A string is 1 to\n64 SIP user characters: letters, digits and `-_.!~*'()&=+$,;?/%#`. A number\nlies between -(2^53-1) and 2^53-1.",
+    )] = None
+
+
+class VoiceSIPUserUpdate(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    display_name: Annotated[Optional[str], Field(
+        description="The name shown for this user. Leading and trailing whitespace is removed; send null or a blank name to remove it, or omit it to leave it alone. A device's REGISTER that adds or refreshes its registration with a non-empty `From` display name replaces an edit or restores a cleared name.",
+        examples=["Ada Lovelace"],
+        max_length=100,
+    )] = None
+    routing_data: Annotated[Optional[Dict[str, Any]], Field(
+        description="Replace the map. Send null or an empty map to clear it, or omit it to leave it unchanged.",
+    )] = None
+    enabled: Annotated[Optional[bool], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Set to false to disable the user, or true to enable it. Omit it to leave it unchanged. Disabling a user refuses registration, removes its registrations and, within a few seconds, ends its calls in progress over WebRTC, except emergency calls.",
+        examples=[False],
+    )] = None
+
+
+class VoiceSIPUserCredentialType(StrEnum):
+    static = "static"
+    token = "token"
+
+
+class VoiceSIPSigningKeyID(RootModel[str]):
+    root: str
+
+
+class VoiceSIPUserCredentialIssue(BaseModel):
+    "The credential type, and the trunk it registers on. Name exactly one of `trunk_id` or `signing_key_id`."
+    model_config = ConfigDict(extra="allow")
+    type: Annotated[VoiceSIPUserCredentialType, Field(
+        description="`static` is for a phone: the username is the user's `external_id` and the\npassword lasts until you revoke the user's credentials. `token` is for an\napp: a signed username that expires after `lifetime`.",
+    )]
+    trunk_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        examples=["spt_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^spt_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+    signing_key_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        examples=["vsk_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^vsk_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+    lifetime: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Required for a `token` credential and refused for a `static` one: how long\nit can register and call, as a duration string from `5m` to `168h`. A\ncredential from a rotating key expires with the key at the latest.",
+        examples=["24h"],
+    )] = None
+
+
+class VoiceSIPUserCredential(BaseModel):
+    "A Digest credential for a SIP user's phone or app, with fields named as phones label them."
+    model_config = ConfigDict(extra="allow")
+    type: Annotated[VoiceSIPUserCredentialType, Field(
+        description="`static` is for a phone: the username is the user's `external_id` and the\npassword lasts until you revoke the user's credentials. `token` is for an\napp: a signed username that expires after `lifetime`.",
+    )]
+    username: Annotated[str, Field(
+        description="The SIP username, the SIP user's `external_id`. For a `static` credential it is also the Digest username, so leave the phone's Auth ID (Authentication username, Authorization user) blank.",
+        examples=["agent-1042"],
+        max_length=64,
+        min_length=1,
+    )]
+    auth_username: Annotated[Optional[str], Field(
+        description="A `token` credential's Digest username, which the client sends as its Auth ID. Null for a `static` credential.",
+        max_length=18,
+        min_length=18,
+    )]
+    password: Annotated[str, Field(
+        description="The Digest password. Returned only here; Bird does not store it. Issuing a `static` credential again on the same trunk returns the same password while the user's credentials are unchanged.",
+        examples=["Pkq_feyUHKBhQEogiVi4"],
+        max_length=20,
+        min_length=20,
+    )]
+    handshake_token: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Token a `token` credential's app presents to open a WebSocket to the WebRTC edge, at `wss://<edge host>/t/<handshake_token>`. The edge host is `webrtc.<datacenter>.sip.bird.com` in the trunk's region, not `domain`. It expires with the credential and authorizes the connection only; registering and each call still authenticate with `password`. Absent for a `static` credential, and where the region's WebRTC edge does not admit SIP users.",
+        examples=["eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODU0NDMwMzV9.fp1xWxROEmgCafwiJ-ZHbZg9cIdYC-wLGcH-5gIVbco"],
+        max_length=4096,
+        min_length=1,
+    )] = None
+    domain: Annotated[str, Field(
+        description="The SIP domain, which is also the registrar, the outbound proxy and the Digest realm.",
+        examples=["01kxp5bb9qf878642atrf0xy5r.trunk.eu1.sip.bird.com"],
+        min_length=1,
+    )]
+    trunk_id: Annotated[str, Field(
+        examples=["spt_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^spt_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    signing_key_id: Annotated[Optional[str], Field(
+        description="The signing key a `token` credential was derived from. Null for a `static` credential, which Bird derives from a key only Bird holds.",
+        examples=["vsk_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^vsk_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    issued_at: Annotated[str, Field(
+        description="When the credential was issued.",
+        examples=["2026-11-18T10:00:00Z"],
+        min_length=1,
+    )]
+    expires_at: Annotated[Optional[str], Field(
+        description="When a `token` credential stops registering and calling; revoking the user's credentials, disabling or deleting the user, or revoking its signing key in the dashboard ends it earlier; disabling the user suspends it until the user is enabled again, so revoke the user's credentials when a token may be compromised. Null for a `static` credential, which has no scheduled expiry; revoking the user's credentials or deleting the user ends it, and disabling the user suspends it.",
+        examples=["2026-11-25T10:00:00Z"],
     )]
 
 

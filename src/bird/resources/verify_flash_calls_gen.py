@@ -51,7 +51,7 @@ class VerifyFlashCallsBase(Resource):
         metadata: Mapping[str, Any] | None = None,
         options: RequestOptions | None = None,
     ) -> Verification:
-        """Create a Flash Call to a phone number. Your organization needs Bird-approved Flash access. Spending is unlimited by default. Assigned limits and wallet balance still apply. Check available destinations with `verify.flash_calls.settings.get`. Supply and save idempotency_key on the first request, then reuse it for retries within three hours of the first creation request. Later retries and lost responses do not extend that window. If it is missing or expired, use `verify.verifications.list` by recipient, looking back at least 120 seconds before the uncertain create and paginating. A reused session retains its original metadata and ID. Correlate with those or events; ambiguous matches stay unresolved. Retry stale or missing reads with bounded backoff because replicas can lag. Reconcile before another create. Submit the incoming caller number with `verify.flash_calls.check`. Flash does not automatically switch to another channel.
+        """Create a Flash Call to a phone number. A billable call can reach the recipient before the response arrives. Your organization needs Bird-approved Flash access. Spending is unlimited by default. Assigned limits and wallet balance still apply. Check available destinations with `verify.flash_calls.settings.get`. Supply and save idempotency_key on the first request, then reuse it for retries within three hours of the first creation request. Later retries and lost responses do not extend that window. If the key is missing or expired, you cannot reproduce the original request or a retry returns E01005, use `verify.verifications.list` by recipient, looking back at least 120 seconds before the uncertain create and paginating. A reused session retains its original metadata and ID. Correlate with those or events; ambiguous matches stay unresolved. Retry stale or missing reads with bounded backoff because replicas can lag. Reconcile before another create. Submit the incoming caller number with `verify.flash_calls.check`. Flash does not automatically switch to another channel.
 
         ```python
         # Save a unique key and the first request time. Reuse the key for retries
@@ -85,7 +85,7 @@ class VerifyFlashCallsBase(Resource):
         code: str,
         options: RequestOptions | None = None,
     ) -> VerificationCheckResult:
-        """Check the incoming caller number or its last digits for a Flash Call. Use the same phone number as the create request. A wrong code returns success false. If the response was lost or the session has resolved, recover its status with `verify.verifications.get`.
+        """Check the incoming caller number or its last digits for a Flash Call. Use the same phone number as the create request. A match completes verification and can stop a ringing call. Too few digits return 422 without using an attempt. A wrong code can exhaust attempts. Before Bird assigns the caller number, incorrect_code leaves the count unchanged. Use attempts_remaining when supplied. If the response was lost or the session has resolved, recover its status with `verify.verifications.get`.
 
         ```python
         result = client.verify.flash_calls.check(to={"phone_number": "+14155552671"}, code="0042")
@@ -116,7 +116,7 @@ class AsyncVerifyFlashCallsBase(AsyncResource):
         metadata: Mapping[str, Any] | None = None,
         options: RequestOptions | None = None,
     ) -> Verification:
-        """Create a Flash Call to a phone number. Your organization needs Bird-approved Flash access. Spending is unlimited by default. Assigned limits and wallet balance still apply. Check available destinations with `verify.flash_calls.settings.get`. Supply and save idempotency_key on the first request, then reuse it for retries within three hours of the first creation request. Later retries and lost responses do not extend that window. If it is missing or expired, use `verify.verifications.list` by recipient, looking back at least 120 seconds before the uncertain create and paginating. A reused session retains its original metadata and ID. Correlate with those or events; ambiguous matches stay unresolved. Retry stale or missing reads with bounded backoff because replicas can lag. Reconcile before another create. Submit the incoming caller number with `verify.flash_calls.check`. Flash does not automatically switch to another channel.
+        """Create a Flash Call to a phone number. A billable call can reach the recipient before the response arrives. Your organization needs Bird-approved Flash access. Spending is unlimited by default. Assigned limits and wallet balance still apply. Check available destinations with `verify.flash_calls.settings.get`. Supply and save idempotency_key on the first request, then reuse it for retries within three hours of the first creation request. Later retries and lost responses do not extend that window. If the key is missing or expired, you cannot reproduce the original request or a retry returns E01005, use `verify.verifications.list` by recipient, looking back at least 120 seconds before the uncertain create and paginating. A reused session retains its original metadata and ID. Correlate with those or events; ambiguous matches stay unresolved. Retry stale or missing reads with bounded backoff because replicas can lag. Reconcile before another create. Submit the incoming caller number with `verify.flash_calls.check`. Flash does not automatically switch to another channel.
 
         ```python
         # Save a unique key and the first request time. Reuse the key for retries
@@ -150,7 +150,7 @@ class AsyncVerifyFlashCallsBase(AsyncResource):
         code: str,
         options: RequestOptions | None = None,
     ) -> VerificationCheckResult:
-        """Check the incoming caller number or its last digits for a Flash Call. Use the same phone number as the create request. A wrong code returns success false. If the response was lost or the session has resolved, recover its status with `verify.verifications.get`.
+        """Check the incoming caller number or its last digits for a Flash Call. Use the same phone number as the create request. A match completes verification and can stop a ringing call. Too few digits return 422 without using an attempt. A wrong code can exhaust attempts. Before Bird assigns the caller number, incorrect_code leaves the count unchanged. Use attempts_remaining when supplied. If the response was lost or the session has resolved, recover its status with `verify.verifications.get`.
 
         ```python
         result = await client.verify.flash_calls.check(to={"phone_number": "+14155552671"}, code="0042")

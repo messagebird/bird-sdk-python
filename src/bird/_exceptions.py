@@ -102,6 +102,15 @@ class QuotaContext:
     resets_at: str | None = None
 
 
+@dataclass(frozen=True)
+class IncompletePeriodContext:
+    """The incomplete sub-range when per-value tag statistics are unavailable (``E01038``)."""
+
+    from_: str
+    to: str
+    reason: str
+    window: str
+    tag_name: str | None = None
 
 
 class BirdError(Exception):
@@ -188,6 +197,7 @@ class APIStatusError(APIError):
         next: list[NextAction] | None = None,
         rate_limit: RateLimitContext | None = None,
         quota: QuotaContext | None = None,
+        incomplete_period: IncompletePeriodContext | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
@@ -203,6 +213,7 @@ class APIStatusError(APIError):
         self.next = next or []
         self.rate_limit = rate_limit
         self.quota = quota
+        self.incomplete_period = incomplete_period
 
     def __str__(self) -> str:
         return f"{self.message} (status {self.status_code}, type {self.type}, request_id {self.request_id})"
@@ -302,6 +313,7 @@ def from_response(status_code: int, body: bytes | str, headers: Mapping[str, str
         ],
         "rate_limit": _rate_limit(data.get("rate_limit")),
         "quota": _quota(data.get("quota")),
+        "incomplete_period": _incomplete_period(data.get("incomplete_period")),
     }
 
     if type_ == ErrorType.rate_limit:
@@ -394,3 +406,21 @@ def _quota(raw: Any) -> QuotaContext | None:
         usage=usage,
         resets_at=resets_at,
     )
+
+
+def _incomplete_period(raw: Any) -> IncompletePeriodContext | None:
+    """The incomplete tag-stats period, or ``None``. Malformed contexts are dropped
+    rather than raised so the error response always arrives as its own error."""
+    if not isinstance(raw, dict):
+        return None
+    from_, to, reason, window = raw.get("from"), raw.get("to"), raw.get("reason"), raw.get("window")
+    tag_name = raw.get("tag_name")
+    if not (
+        isinstance(from_, str)
+        and isinstance(to, str)
+        and isinstance(reason, str)
+        and isinstance(window, str)
+        and (tag_name is None or isinstance(tag_name, str))
+    ):
+        return None
+    return IncompletePeriodContext(from_=from_, to=to, reason=reason, window=window, tag_name=tag_name)
