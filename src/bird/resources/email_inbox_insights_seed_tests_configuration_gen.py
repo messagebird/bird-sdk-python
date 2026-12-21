@@ -18,7 +18,7 @@ class _EmailInboxInsightsSeedTestsConfigurationGetParamsRequired(TypedDict):
 class EmailInboxInsightsSeedTestsConfigurationGetParams(_EmailInboxInsightsSeedTestsConfigurationGetParamsRequired, total=False):
     """Query params for ``client.email.inbox_insights.seed_tests.configuration.get``. Keys on the base class are required."""
 
-    pass
+    include_region_details: bool
 
 
 class EmailInboxInsightsSeedTestsConfiguration(Resource):
@@ -26,9 +26,10 @@ class EmailInboxInsightsSeedTestsConfiguration(Resource):
         self,
         *,
         sending_domain: str | None = None,
+        include_region_details: bool | None = None,
         options: RequestOptions | None = None,
     ) -> EmailInboxInsightsSeedTestConfiguration:
-        """Read available seed pools, regions and engagement profiles for an owned sending domain before `email.inbox_insights.seed_tests.create`. Use only available pools and preserve region strings exactly. Regions include mailbox-provider groups such as Primary Webmail; check providers with `email.inbox_insights.seed_tests.preview`.
+        """Set include_region_details=true to search regions by example_providers (Primary Webmail for Gmail, B2B for Office 365). Pass regions[].value unchanged to `email.inbox_insights.seed_tests.preview` to verify coverage before registration or automatic seeding. Examples do not guarantee availability.
 
         ```python
         # Requires inbox_insights:read permission in the target workspace.
@@ -47,6 +48,7 @@ class EmailInboxInsightsSeedTestsConfiguration(Resource):
             "/v1/email/inbox-insights/seed-tests/configuration",
             {
                 "sending_domain": sending_domain,
+                "include_region_details": include_region_details,
             },
             EmailInboxInsightsSeedTestConfiguration,
             options,
@@ -58,9 +60,10 @@ class AsyncEmailInboxInsightsSeedTestsConfiguration(AsyncResource):
         self,
         *,
         sending_domain: str | None = None,
+        include_region_details: bool | None = None,
         options: RequestOptions | None = None,
     ) -> EmailInboxInsightsSeedTestConfiguration:
-        """Read available seed pools, regions and engagement profiles for an owned sending domain before `email.inbox_insights.seed_tests.create`. Use only available pools and preserve region strings exactly. Regions include mailbox-provider groups such as Primary Webmail; check providers with `email.inbox_insights.seed_tests.preview`.
+        """Set include_region_details=true to search regions by example_providers (Primary Webmail for Gmail, B2B for Office 365). Pass regions[].value unchanged to `email.inbox_insights.seed_tests.preview` to verify coverage before registration or automatic seeding. Examples do not guarantee availability.
 
         ```python
         # Requires inbox_insights:read permission in the target workspace.
@@ -79,6 +82,7 @@ class AsyncEmailInboxInsightsSeedTestsConfiguration(AsyncResource):
             "/v1/email/inbox-insights/seed-tests/configuration",
             {
                 "sending_domain": sending_domain,
+                "include_region_details": include_region_details,
             },
             EmailInboxInsightsSeedTestConfiguration,
             options,

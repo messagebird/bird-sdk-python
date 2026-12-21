@@ -21690,14 +21690,27 @@ class EmailInboxInsightsSeedListTypeOption(BaseModel):
     )]
 
 
+class EmailInboxInsightsSeedRegionOptionType(StrEnum):
+    provider_group = "provider_group"
+    geographic = "geographic"
+
+
 class EmailInboxInsightsSeedRegionOption(BaseModel):
-    "One region seeds can be placed in."
+    "A geographic region or mailbox provider group for a seed test."
     model_config = ConfigDict(extra="allow")
     value: Annotated[str, Field(
-        description="The value to send when registering a test against this region. Free text rather than an enumeration: the set belongs to the measurement and is wider than the continents it looks like, so send one of these back verbatim rather than composing your own. Some values are mailbox-provider groups rather than places: Gmail belongs to Primary Webmail, not to North America - US.",
-        examples=["North America - US"],
+        description="Use this exact name in the regions list for preview, registration or automatic seeding.",
+        examples=["Primary Webmail"],
         min_length=1,
     )]
+    type: Annotated[Optional[EmailInboxInsightsSeedRegionOptionType], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="How to group this choice. Keep choices without a type selectable.",
+    )] = None
+    example_providers: Annotated[Optional[List[str]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Example mailbox provider names in coverage response format. Preview your selection to check current availability.",
+    )] = None
 
 
 class EmailInboxInsightsSeedEngagementProfileOption(BaseModel):
@@ -21713,7 +21726,7 @@ class EmailInboxInsightsSeedEngagementProfileOption(BaseModel):
 
 
 class EmailInboxInsightsSeedTestConfiguration(BaseModel):
-    "The choices available when registering a seed test for a domain: which seed\npools the account can use, which regions seeds can be placed in, and which\nengagement behaviours the seeds can simulate.\n\nThis is reference data rather than a measurement, so it carries no period and\nno measurement detail. It changes only when an account's provisioning does."
+    "The choices available when registering a seed test for a domain: which seed\npools the account can use, which regions seeds can be placed in, and which\nengagement behaviours the seeds can simulate.\n\nAccount provisioning determines the available choices. Bird maintains region\ntypes and provider examples separately. These details can change even when\nthe available choices stay the same."
     model_config = ConfigDict(extra="allow")
     resource: Annotated[str, Field(
         description="Which resource this response is, echoed for self-description.",
@@ -21729,7 +21742,7 @@ class EmailInboxInsightsSeedTestConfiguration(BaseModel):
         description="The seed pools, each flagged with whether the account can use it.",
     )]
     regions: Annotated[List[EmailInboxInsightsSeedRegionOption], Field(
-        description="The regions seeds can be placed in. Objects rather than bare strings, to match the two lists beside it: the measurement reports no availability for a region today, and an object can carry one later without a second array.",
+        description="Geographic regions and mailbox provider groups. Use each selected value exactly as returned.",
     )]
     engagement_profiles: Annotated[List[EmailInboxInsightsSeedEngagementProfileOption], Field(
         description="The engagement behaviours the seeds can simulate, each flagged with whether the account can use it.",
@@ -34541,6 +34554,10 @@ class WalletID(RootModel[str]):
     root: str
 
 
+class ProductPlanPaymentObligationID(RootModel[str]):
+    root: str
+
+
 class WalletTransactionID(RootModel[str]):
     root: str
 
@@ -35846,7 +35863,7 @@ class BillingWalletCollectionStatus(StrEnum):
 
 
 class BillingWalletPaymentUnderReview(BaseModel):
-    "A payment Bird is reviewing before adding it to the wallet balance."
+    "A payment Bird is reviewing before adding it to the wallet balance or applying it to a plan payment."
     model_config = ConfigDict(extra="allow")
     payment_intent_id: Annotated[str, Field(
         examples=["pyi_01krdgeqcxet5s7t44vh8rt9mg"],
@@ -35875,8 +35892,14 @@ class BillingWalletPaymentUnderReview(BaseModel):
         description="Last four digits of the saved card that paid. Absent when the payment used no saved card.",
         examples=["4242"],
     )] = None
+    plan_payment_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        examples=["ppo_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^ppo_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
     decides_by: Annotated[str, Field(
-        description="The latest time Bird finishes reviewing the payment.",
+        description="When Bird expects to finish reviewing the payment. A review can stay open longer if it needs more checks.",
         examples=["2026-12-11T10:00:00Z"],
         min_length=1,
     )]
@@ -37631,7 +37654,7 @@ class Esim(BaseModel):
         description="When the eSIM first used a mobile network. Null until then.",
     )] = None
     active_until: Annotated[Optional[str], Field(
-        description="When the eSIM's service period ends. The period starts at activation and data packages cannot outlive it. Null until activated.",
+        description="When the eSIM's service period ends. The period starts at activation and data packages cannot outlive it. Null before activation or when the service end is unknown.",
     )] = None
     last_attachment: Annotated[Optional[EsimNetworkAttachment], Field(
         description="Most recent network attachment, or null before first attach.",
