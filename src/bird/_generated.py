@@ -4273,6 +4273,8 @@ class EmailRecipientRejectionReason(StrEnum):
     quota_exceeded = "quota_exceeded"
     recipient_not_allowed = "recipient_not_allowed"
     workspace_suspended = "workspace_suspended"
+    topic_unsubscribed = "topic_unsubscribed"
+    topic_not_subscribed = "topic_not_subscribed"
 
 
 class EmailRecipientBounceType(StrEnum):
@@ -4322,7 +4324,7 @@ class EmailRecipient(BaseModel):
         min_length=1,
     )]
     rejection_reason: Annotated[Optional[EmailRecipientRejectionReason], Field(
-        description="Present on `status: rejected` rows. Specifies why the recipient was rejected:\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list, so\n  delivery was never attempted.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery (template or\n  content issue).\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: A recipient was not permitted for this send (for shared\n  onboarding-domain sends, recipients must be verified workspace members).\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.",
+        description="Present on `status: rejected` rows. Specifies why the recipient was rejected:\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list, so\n  delivery was never attempted.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery (template or\n  content issue).\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: A recipient was not permitted for this send (for shared\n  onboarding-domain sends, recipients must be verified workspace members).\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n- `topic_unsubscribed`: The recipient unsubscribed from this email's topic.\n- `topic_not_subscribed`: This email's topic defaults to `unsubscribed`. The recipient has not subscribed to it.",
     )] = None
     bounce_type: Annotated[Optional[EmailRecipientBounceType], Field(
         description="Bounce classification for `bounced` and `deferred` rows, or null when the recipient\nhas not bounced or the receiving server's response has not been classified.\n\n- `hard`: a permanent failure (invalid address or non-existent domain).\n- `soft`: a transient failure (mailbox full or server temporarily unavailable).\n- `block`: the receiving mail server blocked the sending IP for reputation reasons.\n- `admin`: an administrative refusal (relaying denied or blocklisted domain).\n- `undetermined`: the receiving server's response is ambiguous.",
@@ -4419,6 +4421,8 @@ class EmailEventRejectionReason(StrEnum):
     quota_exceeded = "quota_exceeded"
     recipient_not_allowed = "recipient_not_allowed"
     workspace_suspended = "workspace_suspended"
+    topic_unsubscribed = "topic_unsubscribed"
+    topic_not_subscribed = "topic_not_subscribed"
 
 
 class EmailEvent(BaseModel):
@@ -4464,7 +4468,7 @@ class EmailEvent(BaseModel):
         description="The bounce reason, in plain language, as reported by the mail server. Present on `email.bounced` and `email.deferred` events.",
     )] = None
     rejection_reason: Annotated[Optional[EmailEventRejectionReason], Field(
-        description="Specific cause of rejection. Present on `email.rejected` events only.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery, because of a template or content issue.\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: This recipient was not allowed for this send. For a send from the shared onboarding domain, every recipient has to be a verified member of the workspace.\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.",
+        description="Specific cause of rejection. Present on `email.rejected` events only.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery, because of a template or content issue.\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: This recipient was not allowed for this send. For a send from the shared onboarding domain, every recipient has to be a verified member of the workspace.\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n- `topic_unsubscribed`: The recipient unsubscribed from this email's topic.\n- `topic_not_subscribed`: This email's topic defaults to `unsubscribed`. The recipient has not subscribed to it.",
     )] = None
     sending_ip: Annotated[Optional[str], Field(
         description="The IP address used to send this message. Useful for spotting a deliverability problem that is tied to one specific sending IP rather than affecting all of them. Present on `email.delivered`, `email.bounced`, `email.out_of_band_bounce`, and `email.deferred` events.",
@@ -6922,6 +6926,31 @@ class SMSError(BaseModel):
     )] = None
 
 
+class SMSFraudCategory(StrEnum):
+    high = "high"
+    medium = "medium"
+    low = "low"
+    unknown = "unknown"
+
+
+class SMSFraud(BaseModel):
+    "Fraud risk assessment recorded for an outbound SMS message when Bird processes the send. The assessment is frozen once recorded and is independent of delivery or enforcement outcomes: check the message `status` and error code to see whether Bird rejected or delivered the send. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. An `unknown` assessment does not establish that a message is safe."
+    model_config = ConfigDict(extra="allow")
+    category: Annotated[SMSFraudCategory, Field(
+        description="Fraud risk tier for an outbound SMS message.\n\n- `high`: Strong indicators of SMS pumping or rapid recipient velocity.\n- `medium`: Moderate destination risk or elevated recipient velocity.\n- `low`: Assessed with clean traffic or weak historical destination signals.\n- `unknown`: Bird could not assess the message or no assessment ran, including synchronous `202 Accepted` responses, non-authentication messages, messages predating fraud scoring, and sends where velocity evidence was unavailable and no independent destination risk signal applied. Treat an omitted `fraud` object on a replayed pre-upgrade outbound response or event the same way. An `unknown` assessment does not establish that the message is safe.",
+    )]
+    score: Annotated[int, Field(
+        description="Numeric fraud score. `-1` when `category` is `unknown`; otherwise an integer from `0` to `100` where higher values indicate higher risk (`0` to `39` for `low`, `40` to `79` for `medium`, `80` to `100` for `high`).",
+        examples=[90],
+        ge=-1,
+        le=100,
+    )]
+    reason: Annotated[Optional[str], Field(
+        description="Primary coarse risk factor when `category` is `medium` or `high`, or `null` when `category` is `low` or `unknown`. Informational; branch on `category` and `score`.",
+        examples=["Destination risk"],
+    )]
+
+
 class SMSInReplyToMessage(BaseModel):
     "The outbound message a received message was paired with. Bird pairs a reply with the latest recorded outbound message sent to this subscriber with `messaging_profile_id` naming the reply's attributed profile and from the receiving number, within the matching window captured at acceptance and counted from `sent_at`. The pairing is inferred from timing; the subscriber does not report which message they answered."
     model_config = ConfigDict(extra="allow")
@@ -7096,6 +7125,10 @@ class SMSMessage(BaseModel):
     )] = None
     last_error: Annotated[Optional[SMSError], Field(
         description="Failure detail for a message that could not be delivered or was rejected.",
+    )] = None
+    fraud: Annotated[Optional[SMSFraud], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Fraud risk assessment for an outbound message, frozen when Bird processes the send. Check `status` and `last_error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out; a cached pre-upgrade idempotency replay can omit `fraud`. Absent on inbound messages.",
     )] = None
     country_code: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -8306,7 +8339,7 @@ class ComplianceRequirementField(BaseModel):
         min_length=1,
     )]
     options: Annotated[List[ComplianceRequirementFieldOption], Field(
-        description="The accepted values, already resolved, when the data type is `enum`. Empty for every other type.",
+        description="The accepted values, already resolved, when the data type is `enum`. For a restricted `country` field, lists the allowed ISO country codes. An empty list on a `country` field leaves the country picker unrestricted. Empty for other types.",
     )]
     validation: ComplianceFieldValidation
     template_url: Annotated[Optional[str], Field(
@@ -8341,7 +8374,7 @@ class ComplianceRequirementField(BaseModel):
         description="When this answer goes stale and must be supplied again. `null` when it does not expire.",
     )]
     editable_for_verifier_repair: Annotated[bool, Field(
-        description="Whether you may replace this accepted answer to correct the submission after external verification or update an approved emergency service address. This permission does not change its `state` or `reason`. Submit only answers whose content or attachment identity you change.",
+        description="Whether you may replace this accepted answer to correct the submission after external verification or update an approved emergency service address. This permission does not change its `state` or `reason`. Submit answers whose content or attachment identity you change. During verifier correction, also include truthful values for answers with `state: not_applicable` and this flag set, even when unchanged. Bird re-reviews required registration details and ignores other unchanged entries. At least one answer must change or need that fresh approval.",
     )]
     reason: Annotated[Optional[str], Field(
         description="Why this requirement was rejected, when it was. `null` otherwise.",
@@ -9149,7 +9182,7 @@ class ComplianceRequirement(BaseModel):
         pattern="^[A-Za-z]{2}$",
     )]
     satisfied: Annotated[bool, Field(
-        description="Whether this country's requirements are met. `true` when no requirements apply, or once the submission is approved and every required requirement is approved or marked not applicable. This can remain true when an external verifier requests a correction. Once you submit that correction, it must pass review before this becomes true again, including any optional answers you change.",
+        description="Whether this country's requirements are met. `true` when no requirements apply, or once the submission is approved and every required requirement is approved or marked not applicable where permitted. Provider-required values must be approved. This can remain true when an external verifier requests a correction. Once you submit that correction, it must pass review before this becomes true again, including any optional answers you change.",
     )]
     needs_input: Annotated[bool, Field(
         description="Whether anything is waiting on you. True when a required requirement has no answer, its answer was refused or has gone stale, a business contact has not yet confirmed its emailed link (`awaiting_confirmation`), the registration needs correction as described by `reason`, or a closed submission accepts corrected details (`resubmission_allowed`). False does not imply that review is pending: a closed verifier correction can leave the requirements unsatisfied with no editable answers. Read `review_pending` to determine whether an answer is awaiting review. Read this independently of `satisfied`, which reports whether your paperwork is accepted. An unresolved verifier correction also sets it while the matching grant is live and the correction deadline has not passed, until you supply updated details. At the deadline or after grant withdrawal, an unresolved rejection alone does not set it because accepted answers can no longer be replaced. A corrected optional answer that is rejected or expires still needs your input through ordinary resupply, including after that deadline.",
@@ -9386,7 +9419,7 @@ class ComplianceSubmission(BaseModel):
         pattern="^usr_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
     satisfied: Annotated[bool, Field(
-        description="Whether this country's requirements are met. `true` once the submission is approved and every required requirement is approved or marked not applicable. This can remain true when an external verifier requests a correction. Once you submit that correction, it must pass review before this becomes true again, including any optional answers you change.",
+        description="Whether this country's requirements are met. `true` once the submission is approved and every required requirement is approved or marked not applicable, except provider-required values, which must be approved. This can remain true when an external verifier requests a correction. Once you submit that correction, it must pass review before this becomes true again, including any optional answers you change.",
     )]
     items: Annotated[List[ComplianceSubmissionItem], Field(
         description="Every answer and where it stands. Each is decided on its own.",
@@ -9405,7 +9438,7 @@ class ComplianceSubmission(BaseModel):
 
 
 class ComplianceSubmissionResupply(BaseModel):
-    "Replacement answers for an existing submission. Rejected, expired, or missing answers can\nbe supplied again; accepted answers normally cannot be changed. While the requirements\nresponse reports `answers_editable` with a `submission_id`, you can change any answer on that\nsubmission; send only the ones you change. With `submission_id` null, create a new submission instead.\n\nWhen the requirements response marks an accepted answer as `editable_for_verifier_repair`,\nyou can replace it during an open correction and before its deadline, or update an\napproved emergency service address. Accepted-answer\nrepairs must change content; unchanged accepted entries are ignored. Rejected, expired,\nor missing answers follow the ordinary resupply rules, including same-value retries\nafter a grant is withdrawn. Supplied replacements are reviewed again."
+    "Replacement answers for an existing submission. Rejected, expired, or missing answers can\nbe supplied again; accepted answers normally cannot be changed. While the requirements\nresponse reports `answers_editable` with a `submission_id`, you can change any answer on that\nsubmission; send only the ones you change. With `submission_id` null, create a new submission instead.\n\nWhen the requirements response marks an accepted answer as `editable_for_verifier_repair`,\nyou can replace it during an open correction and before its deadline, or update an\napproved emergency service address. During verifier correction, include truthful values for\nanswers with `state: not_applicable` and `editable_for_verifier_repair: true`, even when unchanged.\nBird re-reviews values the provider requires and ignores other unchanged entries. At least one\nanswer must change or need that fresh approval. Rejected, expired,\nor missing answers follow the ordinary resupply rules, including same-value retries\nafter a grant is withdrawn. Supplied replacements are reviewed again."
     model_config = ConfigDict(extra="allow")
     answers: Annotated[List[ComplianceAnswer], Field(min_length=1)]
 
@@ -19973,7 +20006,7 @@ class EmailInboxInsightsFreshness(BaseModel):
 
 
 class EmailInboxInsightsWindow(BaseModel):
-    "The period every figure in the response covers: whole UTC calendar days,\ninclusive on both ends. The same window convention the email statistics\nendpoints use, so figures from the two sources describe the same days and\ncan be combined without adjustment."
+    "The requested range uses whole UTC calendar days, inclusive on both ends.\nMatching ranges use the same date boundaries, but each source can report\ndifferent days within them. A range ending on a given day does not mean\nevery source has reported that day."
     model_config = ConfigDict(extra="allow")
     start: Annotated[str, Field(
         description="First UTC day of the period, inclusive.",
@@ -20278,7 +20311,7 @@ class EmailInboxInsightsPlacement(BaseModel):
         examples=["2026-08-18T09:40:02Z"],
     )] = None
     window: Annotated[EmailInboxInsightsWindow, Field(
-        description="The period every figure in the response covers: whole UTC calendar days,\ninclusive on both ends. The same window convention the email statistics\nendpoints use, so figures from the two sources describe the same days and\ncan be combined without adjustment.",
+        description="The requested range uses whole UTC calendar days, inclusive on both ends.\nMatching ranges use the same date boundaries, but each source can report\ndifferent days within them. A range ending on a given day does not mean\nevery source has reported that day.",
     )]
     compared_to: Annotated[Optional[EmailInboxInsightsComparedTo], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -20311,7 +20344,7 @@ class EmailInboxInsightsAuthPassRate(BaseModel):
     "One authentication check's pass rate over the period."
     model_config = ConfigDict(extra="allow")
     pass_rate_percent: Annotated[Optional[float], Field(
-        description="Share of the domain's measured mail that passed this check, as a percentage.",
+        description="For `dmarc_rua`, the percentage of messages in aggregate reports where this check passed and the authenticated domain aligned with the From domain. A pass alone is insufficient. For `google_postmaster`, this is the average of the daily rates Google reported for this check. Use only non-null values with status `ok`.",
         examples=[99.8],
     )]
     delta_pts: Annotated[Optional[float], Field(
@@ -20320,7 +20353,7 @@ class EmailInboxInsightsAuthPassRate(BaseModel):
         examples=[0.1],
     )] = None
     source: Annotated[Optional[Annotated[Union[EmailInboxInsightsAuthPassRateSource, str], Field(union_mode="left_to_right")]], Field(
-        description="Where this figure comes from. `dmarc_rua` is authoritative aggregate\nreporting and covers every sender of the domain, forwarders included;\n`google_postmaster` is a fallback covering only mail Google received. It\ncan differ from the source of the DMARC figures, so surface it per check\nrather than once per response.\n\nNull on a check that reports no figure at all, which is what a\n`not_configured` status means: there is no measurement, so there is no\nsource to name.",
+        description="`dmarc_rua` covers messages in aggregate reports from participating\nreceivers. `google_postmaster` covers only mail Google received.\nRead the source separately for each authentication check.\n\nNull on a check that reports no figure at all, which is what a\n`not_configured` status means: there is no measurement, so there is no\nsource to name.",
         examples=["dmarc_rua"],
         min_length=1,
     )]
@@ -20351,7 +20384,7 @@ class EmailInboxInsightsDmarc(BaseModel):
     "The domain's DMARC standing over the period."
     model_config = ConfigDict(extra="allow")
     aligned_rate_percent: Annotated[Optional[float], Field(
-        description="Share of the domain's measured mail that passed DMARC alignment, as a percentage.",
+        description="DMARC alignment rate as a percentage. For `dmarc_rua`, this is the share of messages in aggregate reports that passed DMARC alignment. For `google_postmaster`, this is the average of the daily rates Google reported for this check. Use only non-null values with status `ok`.",
         examples=[98.6],
     )]
     policy: Annotated[Optional[EmailInboxInsightsDmarcPolicy], Field(
@@ -20370,7 +20403,7 @@ class EmailInboxInsightsDmarc(BaseModel):
         examples=[-0.2],
     )] = None
     source: Annotated[Optional[Annotated[Union[EmailInboxInsightsDmarcSource, str], Field(union_mode="left_to_right")]], Field(
-        description="Where the DMARC figures come from. `dmarc_rua` is authoritative\naggregate reporting and covers every sender of the domain, forwarders\nincluded; `google_postmaster` is a fallback covering only mail Google\nreceived. The two are not equivalent, so surface which one is shown.\n\nNull when the section reports no figures, which is what a\n`not_configured` status means for a domain with no aggregate reporting\nand no Postmaster connection.",
+        description="`dmarc_rua` covers messages in aggregate reports from participating\nreceivers. `google_postmaster` covers only mail Google received.\nRead the source separately for each authentication check.\n\nNull when the section reports no figures, which is what a\n`not_configured` status means for a domain with no aggregate reporting\nand no Postmaster connection.",
         examples=["dmarc_rua"],
         min_length=1,
     )]
@@ -20476,7 +20509,7 @@ class EmailInboxInsightsAuthentication(BaseModel):
         examples=["2026-08-18T09:40:02Z"],
     )] = None
     window: Annotated[EmailInboxInsightsWindow, Field(
-        description="The period every figure in the response covers: whole UTC calendar days,\ninclusive on both ends. The same window convention the email statistics\nendpoints use, so figures from the two sources describe the same days and\ncan be combined without adjustment.",
+        description="The requested range uses whole UTC calendar days, inclusive on both ends.\nMatching ranges use the same date boundaries, but each source can report\ndifferent days within them. A range ending on a given day does not mean\nevery source has reported that day.",
     )]
     compared_to: Annotated[Optional[EmailInboxInsightsComparedTo], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -20587,7 +20620,7 @@ class EmailInboxInsightsComplaints(BaseModel):
         examples=["2026-08-18T09:40:02Z"],
     )] = None
     window: Annotated[EmailInboxInsightsWindow, Field(
-        description="The period every figure in the response covers: whole UTC calendar days,\ninclusive on both ends. The same window convention the email statistics\nendpoints use, so figures from the two sources describe the same days and\ncan be combined without adjustment.",
+        description="The requested range uses whole UTC calendar days, inclusive on both ends.\nMatching ranges use the same date boundaries, but each source can report\ndifferent days within them. A range ending on a given day does not mean\nevery source has reported that day.",
     )]
     compared_to: Annotated[Optional[EmailInboxInsightsComparedTo], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -20721,7 +20754,7 @@ class EmailInboxInsightsSpamTraps(BaseModel):
         examples=["2026-08-18T09:40:02Z"],
     )] = None
     window: Annotated[EmailInboxInsightsWindow, Field(
-        description="The period every figure in the response covers: whole UTC calendar days,\ninclusive on both ends. The same window convention the email statistics\nendpoints use, so figures from the two sources describe the same days and\ncan be combined without adjustment.",
+        description="The requested range uses whole UTC calendar days, inclusive on both ends.\nMatching ranges use the same date boundaries, but each source can report\ndifferent days within them. A range ending on a given day does not mean\nevery source has reported that day.",
     )]
     compared_to: Annotated[Optional[EmailInboxInsightsComparedTo], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -21319,7 +21352,7 @@ class EmailInboxInsightsSeedTestRow(BaseModel):
         examples=["Fall Preview, first look"],
     )]
     tested_at: Annotated[Optional[str], Field(
-        description="When the tested send went out, or null while the test is still awaiting it.",
+        description="The time the test was detected, or a reporting day represented as midnight UTC when only the date is available. The timestamp does not identify its precision. Display midnight UTC as a UTC date without inferring a send time. Null while the test awaits a send.",
         examples=["2026-08-13T09:12:00Z"],
     )]
     list_type: Annotated[Optional[Annotated[Union[EmailInboxInsightsSeedListType, str], Field(union_mode="left_to_right")]], Field(
@@ -21427,18 +21460,18 @@ class EmailInboxInsightsSeedTestProviders(BaseModel):
 
 
 class EmailInboxInsightsSeedTestAuth(BaseModel):
-    "How the tested send authenticated, measured on the seed mail itself rather than on reporting from receivers."
+    "Authentication measured at seed mailboxes for this test. Historical tests from before registration can include multiple sends from a recurring campaign. This status applies only to authentication. Read inbox placement independently. When status is `ok`, a zero rate is measured and a null rate is unknown. Each check can evaluate a different number of messages. The test's `seed_count` does not give those counts. A result other than pass can include a missing verdict, so the remaining percentage does not establish an explicit failure rate."
     model_config = ConfigDict(extra="allow")
     spf_pass_rate_percent: Annotated[Optional[float], Field(
-        description="Share of the test's seed mail that passed SPF, as a percentage.",
+        description="Percentage of recorded SPF results that passed. This count excludes null verdicts but can include explicit missing results. Use only non-null rates with status `ok`. The number of results can differ from `seed_count`.",
         examples=[100.0],
     )]
     dkim_pass_rate_percent: Annotated[Optional[float], Field(
-        description="Share of the test's seed mail that passed DKIM, as a percentage.",
+        description="Percentage of recorded DKIM results that passed. This count excludes null verdicts but can include explicit missing results. Use only non-null rates with status `ok`. The number of results can differ from `seed_count`.",
         examples=[100.0],
     )]
     dmarc_aligned_rate_percent: Annotated[Optional[float], Field(
-        description="Share of the test's seed mail that passed DMARC alignment, as a percentage.",
+        description="Percentage of recorded DMARC alignment results that passed. This count excludes null verdicts but can include explicit missing results. Use only non-null rates with status `ok`. The number of results can differ from `seed_count`.",
         examples=[100.0],
     )]
     status: Annotated[EmailInboxInsightsSectionStatus, Field(
@@ -21447,7 +21480,7 @@ class EmailInboxInsightsSeedTestAuth(BaseModel):
 
 
 class EmailInboxInsightsSeedEngagementSplitRow(BaseModel):
-    "How one provider treated engaged seeds against dormant ones. A gap means the provider is sorting the same mail differently by how the recipient behaves."
+    "Inbox placement for two groups of seed mailboxes that simulate engaged and dormant recipients at one provider. Check both seed counts alongside the rates. One message can move a small group’s rate sharply. A gap alone cannot tell you why the messages landed in different folders."
     model_config = ConfigDict(extra="allow")
     mailbox_provider: Annotated[str, Field(
         description="A mailbox provider, as the measurement identifies it. A lowercase identifier rather than\na display name, so pick your own label for it, and treat the set as open: this is a long\ntail rather than a handful of household names, and some entries are domains\n(`fastmail.com`, `seznam.cz`) rather than brands.\n\nThe measurement places mail into its own seed lists, so its buckets are not the ones the\n[mailbox-provider stats breakdown](/docs/api/reference/get-email-stats-by-mailbox-provider)\nreports: Microsoft's properties appear here as `hotmail` rather than `microsoft`, and\n`apple` appears here where the Competitive Insights panel has no measurement for it at\nall. None of the three is a joinable dimension against the others.",
@@ -21463,7 +21496,7 @@ class EmailInboxInsightsSeedEngagementSplitRow(BaseModel):
         examples=[71.0],
     )]
     gap_pts: Annotated[Optional[float], Field(
-        description="Engaged inbox rate minus dormant inbox rate, in percentage points. The value can be negative, which means dormant seeds placed better, and is reported as measured rather than floored at zero.",
+        description="Engaged inbox rate minus dormant inbox rate, in percentage points. A negative value means the dormant group had a higher inbox rate. Zero means the rates were equal. A null value means no comparison was available.",
         examples=[25.0],
     )]
     engaged_seeds: Annotated[int, Field(
@@ -21482,7 +21515,7 @@ class EmailInboxInsightsSeedEngagementSplit(BaseModel):
     "Engaged against dormant placement, per provider. The status is `not_applicable` for a test run with a single-cohort engagement profile, where there is no second group to compare: hide the comparison rather than showing a zero gap."
     model_config = ConfigDict(extra="allow")
     items: Annotated[List[EmailInboxInsightsSeedEngagementSplitRow], Field(
-        description="One row per provider where both cohorts placed seeds.",
+        description="One row per measured provider. A provider can have seeds in only one group.",
     )]
     status: Annotated[EmailInboxInsightsSectionStatus, Field(
         description="Whether a section of the response carries figures, and when it does not, why.\n\n`ok` means the section is populated. `no_data` means the measurement ran and\nobserved nothing to report for this domain in the period. `not_configured`\nmeans the section needs a setup step that has not been completed yet, such as\nconnecting Google Postmaster Tools; treat it as an invitation to finish\nsetup rather than a fault. `unavailable` means the figures could not be retrieved this time and\nthe same request may well succeed on a retry; the rest of the response is\nunaffected. `not_applicable` means the section is meaningless for this domain\nin this period, so there is nothing to show or fix.\n\nA successful response never implies every section is populated; read each\nsection's status rather than assuming figures are present.",
@@ -21502,7 +21535,7 @@ class EmailInboxInsightsSeedTestDetail(BaseModel):
         examples=["Fall Preview, first look"],
     )]
     tested_at: Annotated[Optional[str], Field(
-        description="When the tested send went out, or null while the test is still awaiting it.",
+        description="The time the test was detected, or a reporting day represented as midnight UTC when only the date is available. The timestamp does not identify its precision. Display midnight UTC as a UTC date without inferring a send time. Null while the test awaits a send.",
         examples=["2026-08-13T09:12:00Z"],
     )]
     list_type: Annotated[Optional[Annotated[Union[EmailInboxInsightsSeedListType, str], Field(union_mode="left_to_right")]], Field(
@@ -21524,7 +21557,7 @@ class EmailInboxInsightsSeedTestDetail(BaseModel):
         description="The per-provider grid for one seed test.",
     )]
     auth: Annotated[EmailInboxInsightsSeedTestAuth, Field(
-        description="How the tested send authenticated, measured on the seed mail itself rather than on reporting from receivers.",
+        description="Authentication measured at seed mailboxes for this test. Historical tests from before registration can include multiple sends from a recurring campaign. This status applies only to authentication. Read inbox placement independently. When status is `ok`, a zero rate is measured and a null rate is unknown. Each check can evaluate a different number of messages. The test's `seed_count` does not give those counts. A result other than pass can include a missing verdict, so the remaining percentage does not establish an explicit failure rate.",
     )]
     engagement_split: Annotated[EmailInboxInsightsSeedEngagementSplit, Field(
         description="Engaged against dormant placement, per provider. The status is `not_applicable` for a test run with a single-cohort engagement profile, where there is no second group to compare: hide the comparison rather than showing a zero gap.",
@@ -21582,7 +21615,7 @@ class EmailInboxInsightsSeedTests(BaseModel):
         examples=["2026-08-18T09:40:02Z"],
     )] = None
     window: Annotated[EmailInboxInsightsWindow, Field(
-        description="The period every figure in the response covers: whole UTC calendar days,\ninclusive on both ends. The same window convention the email statistics\nendpoints use, so figures from the two sources describe the same days and\ncan be combined without adjustment.",
+        description="The requested range uses whole UTC calendar days, inclusive on both ends.\nMatching ranges use the same date boundaries, but each source can report\ndifferent days within them. A range ending on a given day does not mean\nevery source has reported that day.",
     )]
     compared_to: Annotated[Optional[EmailInboxInsightsComparedTo], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -30586,6 +30619,8 @@ class EmailRejectionReason(StrEnum):
     quota_exceeded = "quota_exceeded"
     recipient_not_allowed = "recipient_not_allowed"
     workspace_suspended = "workspace_suspended"
+    topic_unsubscribed = "topic_unsubscribed"
+    topic_not_subscribed = "topic_not_subscribed"
 
 
 class EventEmailRejectedData(BaseModel):
@@ -30640,7 +30675,7 @@ class EventEmailRejectedData(BaseModel):
         pattern="^bnd_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
     rejection_reason: Annotated[Annotated[Union[EmailRejectionReason, str], Field(union_mode="left_to_right")], Field(
-        description="Why sending an email was stopped.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list, so\n  delivery was never attempted.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery (template or\n  content issue).\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: A recipient was not permitted for this send (for shared\n  onboarding-domain sends, recipients must be verified workspace members).\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.",
+        description="Why sending an email was stopped.\n\n- `recipient_suppressed`: The recipient is on the workspace suppression list, so\n  delivery was never attempted.\n- `transmission_failed`: Transmission to the email provider failed or was never confirmed.\n- `generation_failure`: The message could not be built for delivery (template or\n  content issue).\n- `policy_rejection`: The message was refused by sending policy.\n- `domain_unverified`: The sending domain was not verified.\n- `quota_exceeded`: The organization's send quota was reached.\n- `recipient_not_allowed`: A recipient was not permitted for this send (for shared\n  onboarding-domain sends, recipients must be verified workspace members).\n- `workspace_suspended`: The workspace is suspended, so sending this mail was stopped and it will not be sent after reactivation. Contact Bird support to reactivate the workspace.\n- `topic_unsubscribed`: The recipient unsubscribed from this email's topic.\n- `topic_not_subscribed`: This email's topic defaults to `unsubscribed`. The recipient has not subscribed to it.",
     )]
 
 
@@ -31186,7 +31221,7 @@ class EventPreferenceDeletedData(BaseModel):
         examples=["+15557654321"],
     )]
     topic_id: Annotated[Optional[str], Field(
-        description="The topic the statement is limited to, or null when it covers every topic. Reserved: always null in v1. Present-with-null for the same reason as `sender_scope`.",
+        description="The topic the statement is limited to (`etp_`-prefixed ID for email topic preferences), or null when it covers every topic. Present-with-null for the same reason as `sender_scope`.",
     )]
     coverage: PreferenceCoverage
     contact_id: Annotated[Optional[str], Field(
@@ -31244,7 +31279,7 @@ class EventPreferenceGrantedData(BaseModel):
         examples=["+15557654321"],
     )]
     topic_id: Annotated[Optional[str], Field(
-        description="The topic the statement is limited to, or null when it covers every topic. Reserved: always null in v1. Present-with-null for the same reason as `sender_scope`.",
+        description="The topic the statement is limited to (`etp_`-prefixed ID for email topic preferences), or null when it covers every topic. Present-with-null for the same reason as `sender_scope`.",
     )]
     coverage: PreferenceCoverage
     contact_id: Annotated[Optional[str], Field(
@@ -31302,7 +31337,7 @@ class EventPreferenceRevokedData(BaseModel):
         examples=["+15557654321"],
     )]
     topic_id: Annotated[Optional[str], Field(
-        description="The topic the statement is limited to, or null when it covers every topic. Reserved: always null in v1. Present-with-null for the same reason as `sender_scope`.",
+        description="The topic the statement is limited to (`etp_`-prefixed ID for email topic preferences), or null when it covers every topic. Present-with-null for the same reason as `sender_scope`.",
     )]
     coverage: PreferenceCoverage
     contact_id: Annotated[Optional[str], Field(
@@ -31430,6 +31465,10 @@ class EventSMSAcceptedData(BaseModel):
         description="The `cost_center` applied to the message, from the send request or else its messaging profile, echoed on every event for the message. Absent when neither set one.",
         examples=["CC001234"],
     )] = None
+    fraud: Annotated[Optional[SMSFraud], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.",
+    )] = None
 
 
 class EventSMSAccepted(BaseModel):
@@ -31544,6 +31583,10 @@ class EventSMSDeliveredData(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
         description="The `cost_center` applied to the message, from the send request or else its messaging profile, echoed on every event for the message. Absent when neither set one.",
         examples=["CC001234"],
+    )] = None
+    fraud: Annotated[Optional[SMSFraud], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.",
     )] = None
     carrier: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -31669,6 +31712,10 @@ class EventSMSExpiredData(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
         description="The `cost_center` applied to the message, from the send request or else its messaging profile, echoed on every event for the message. Absent when neither set one.",
         examples=["CC001234"],
+    )] = None
+    fraud: Annotated[Optional[SMSFraud], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.",
     )] = None
     error: Annotated[Optional[SMSError], Field(
         description="Failure detail for a message that could not be delivered or was rejected.",
@@ -31797,6 +31844,10 @@ class EventSMSFailedData(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
         description="The `cost_center` applied to the message, from the send request or else its messaging profile, echoed on every event for the message. Absent when neither set one.",
         examples=["CC001234"],
+    )] = None
+    fraud: Annotated[Optional[SMSFraud], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.",
     )] = None
     error: Annotated[Optional[SMSError], Field(
         description="Failure detail for a message that could not be delivered or was rejected.",
@@ -32020,6 +32071,10 @@ class EventSMSRejectedData(BaseModel):
         description="The `cost_center` applied to the message, from the send request or else its messaging profile, echoed on every event for the message. Absent when neither set one.",
         examples=["CC001234"],
     )] = None
+    fraud: Annotated[Optional[SMSFraud], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.",
+    )] = None
     error: Annotated[Optional[SMSError], Field(
         description="Failure detail for a message that could not be delivered or was rejected.",
     )]
@@ -32148,6 +32203,10 @@ class EventSMSSentData(BaseModel):
         description="The `cost_center` applied to the message, from the send request or else its messaging profile, echoed on every event for the message. Absent when neither set one.",
         examples=["CC001234"],
     )] = None
+    fraud: Annotated[Optional[SMSFraud], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.",
+    )] = None
     carrier: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="Carrier that handled the message. Absent when the carrier does not report one.",
@@ -32272,6 +32331,10 @@ class EventSMSUndeliveredData(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
         description="The `cost_center` applied to the message, from the send request or else its messaging profile, echoed on every event for the message. Absent when neither set one.",
         examples=["CC001234"],
+    )] = None
+    fraud: Annotated[Optional[SMSFraud], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.",
     )] = None
     error: Annotated[Optional[SMSError], Field(
         description="Failure detail for a message that could not be delivered or was rejected.",
@@ -34237,10 +34300,13 @@ class VoiceLegRejectionReason(StrEnum):
     sequence_paused = "sequence_paused"
     sequence_archived = "sequence_archived"
     sequence_unpublished = "sequence_unpublished"
+    suppressed = "suppressed"
     emergency_number_inactive = "emergency_number_inactive"
     emergency_country_mismatch = "emergency_country_mismatch"
     emergency_cap_exceeded = "emergency_cap_exceeded"
     emergency_carrier_unavailable = "emergency_carrier_unavailable"
+    dialer_attempt_invalid = "dialer_attempt_invalid"
+    dialer_outside_window = "dialer_outside_window"
 
 
 class VoiceLegNoRouteCause(StrEnum):
@@ -34490,7 +34556,7 @@ class VoiceLeg(BaseModel):
     )] = None
     rejection_reason: Annotated[Optional[Annotated[Union[VoiceLegRejectionReason, str], Field(union_mode="left_to_right")]], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Why we rejected the leg. Sequence-state reasons require\n`voice_management:read`; the field is absent without that permission.\nAlso absent on connected legs and legs rejected\nby the carrier or recipient. For carrier or recipient rejections, see\n`sip_response_code`; a `6xx` decline gives the leg a `rejected` status.\n\nRead alongside `route` when present. A number's own configured rejection\nhas no rejection reason; the route records that configuration. An\nunavailable sequence has a reason identifying its state when you have\nthat permission.",
+        description="Why we rejected the leg. Sequence-state reasons require\n`voice_management:read`; the field is absent without that permission.\nAlso absent on connected legs and legs rejected\nby the carrier or recipient. For carrier or recipient rejections, see\n`sip_response_code`; a `6xx` decline gives the leg a `rejected` status.\nAn absent reason alone does not prove the call reached the carrier,\nbecause we do not publish a reason for every refusal.\n\nRead alongside `route` when present. A number's own configured rejection\nhas no rejection reason; the route records that configuration. An\nunavailable sequence has a reason identifying its state when you have\nthat permission.",
     )] = None
     no_route_cause: Annotated[Optional[Annotated[Union[VoiceLegNoRouteCause, str], Field(union_mode="left_to_right")]], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -34907,7 +34973,7 @@ class NumbersOrderList(BaseModel):
 
 
 class NumbersOrderCompliance(BaseModel):
-    "Ownership paperwork for a number being ordered, where its country requires any. Optional always: the order completes and the number is yours either way, and supplying this only decides whether it can carry traffic sooner. Read `GET /v1/compliance/requirements` for the number to learn what is asked for, or file it after the order with `POST /v1/compliance/submissions`. Filing this cannot fail your order: if it is refused, the number is still yours and you can file again. The answers are a legal representation filed under the name of the business they describe. Sending this block uses the order's existing `numbers` scope at write level."
+    "Optional ownership paperwork for a number being ordered. Read `GET /v1/compliance/requirements` to learn what is asked for, or file after the order with `POST /v1/compliance/submissions`. Filing is best effort: if it is refused, the number is still yours and you can file again. The answers are a legal representation filed under the name of the business they describe. Sending this block uses the order's existing `numbers` scope at write level."
     model_config = ConfigDict(extra="allow")
     answers: Annotated[List[ComplianceAnswer], Field(
         description="Every answer at once, in the same shape `POST /v1/compliance/submissions` takes. There is no draft to fill in over several calls, so send a complete set.",
@@ -34938,7 +35004,7 @@ class NumbersOrderCreate(BaseModel):
     )] = None
     compliance: Annotated[Optional[NumbersOrderCompliance], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Ownership paperwork for a number being ordered, where its country requires any. Optional always: the order completes and the number is yours either way, and supplying this only decides whether it can carry traffic sooner. Read `GET /v1/compliance/requirements` for the number to learn what is asked for, or file it after the order with `POST /v1/compliance/submissions`. Filing this cannot fail your order: if it is refused, the number is still yours and you can file again. The answers are a legal representation filed under the name of the business they describe. Sending this block uses the order's existing `numbers` scope at write level.",
+        description="Optional ownership paperwork for a number being ordered. Read `GET /v1/compliance/requirements` to learn what is asked for, or file after the order with `POST /v1/compliance/submissions`. Filing is best effort: if it is refused, the number is still yours and you can file again. The answers are a legal representation filed under the name of the business they describe. Sending this block uses the order's existing `numbers` scope at write level.",
     )] = None
 
 

@@ -535,6 +535,8 @@ class EmailRejectionReason:
     QUOTA_EXCEEDED: Final = "quota_exceeded"
     RECIPIENT_NOT_ALLOWED: Final = "recipient_not_allowed"
     RECIPIENT_SUPPRESSED: Final = "recipient_suppressed"
+    TOPIC_NOT_SUBSCRIBED: Final = "topic_not_subscribed"
+    TOPIC_UNSUBSCRIBED: Final = "topic_unsubscribed"
     TRANSMISSION_FAILED: Final = "transmission_failed"
     WORKSPACE_SUSPENDED: Final = "workspace_suspended"
 
@@ -903,6 +905,8 @@ class VoiceLegRejectionReason:
     DAILY_SPEND_EXCEEDED: Final = "daily_spend_exceeded"
     DESTINATION_BLOCKED: Final = "destination_blocked"
     DESTINATION_NOT_ENABLED: Final = "destination_not_enabled"
+    DIALER_ATTEMPT_INVALID: Final = "dialer_attempt_invalid"
+    DIALER_OUTSIDE_WINDOW: Final = "dialer_outside_window"
     EMERGENCY_CAP_EXCEEDED: Final = "emergency_cap_exceeded"
     EMERGENCY_CARRIER_UNAVAILABLE: Final = "emergency_carrier_unavailable"
     EMERGENCY_COUNTRY_MISMATCH: Final = "emergency_country_mismatch"
@@ -915,6 +919,7 @@ class VoiceLegRejectionReason:
     SEQUENCE_PAUSED: Final = "sequence_paused"
     SEQUENCE_UNPUBLISHED: Final = "sequence_unpublished"
     SOURCE_NOT_ALLOWED: Final = "source_not_allowed"
+    SUPPRESSED: Final = "suppressed"
 
 
 class VoiceLegTranscriptSource:
