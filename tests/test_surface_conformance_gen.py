@@ -532,6 +532,8 @@ def test_surface_conformance() -> None:
     assert callable(client.esim.offers.requirements)
     assert callable(client.esim.offers.checkout_options)
     assert callable(client.esim.offers.recurrence)
+    assert callable(client.esim.orders.batches.create)
+    assert callable(client.esim.orders.batches.get)
     assert callable(client.esim.orders.create)
     assert callable(client.esim.orders.list)
     assert callable(client.esim.orders.get)

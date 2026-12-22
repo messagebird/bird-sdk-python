@@ -76,7 +76,7 @@ class EsimOrdersListParams(TypedDict, total=False):
     completed_before: str
 
 
-class EsimOrders(Resource):
+class EsimOrdersBase(Resource):
     def create(
         self,
         *,
@@ -175,7 +175,7 @@ class EsimOrders(Resource):
         )
 
 
-class AsyncEsimOrders(AsyncResource):
+class AsyncEsimOrdersBase(AsyncResource):
     async def create(
         self,
         *,

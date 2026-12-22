@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.178.0
+
+- Purchase up to 20 new eSIMs in a batch and track each order's outcome. CLI and MCP purchases use one browser confirmation for the batch.
+- Voice leg responses now report `dialer_attempt_invalid` in `rejection_reason` when the dialer attempt is invalid and `dialer_outside_window` when local calling hours prevent the call.
+- Creating or updating a SIP trunk gateway now accepts a `sip_uri` that another gateway on the trunk uses, as long as their `name` values differ.
+
 ## 0.177.0
 
 - Add `topic_unsubscribed` and `topic_not_subscribed` to the email event and recipient `rejection_reason` enums and `EmailRejectionReason` constants for `email.rejected` events. In default validation mode (`strict_response_validation=False`), recent earlier releases retain unknown enum values as raw strings on well-formed records; if you enable `strict_response_validation=True` or run an older strict-only release, upgrade before reading records carrying either topic rejection reason.

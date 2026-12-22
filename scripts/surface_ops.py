@@ -402,6 +402,8 @@ KEEP: dict[str, set[str]] = {
     "/v1/esim/offers/{offer_id}/requirements": {"get"},
     "/v1/esim/offers/{offer_id}/checkout": {"get"},
     "/v1/esim/offers/{offer_id}/recurrence": {"get"},
+    "/v1/esim/order-batches": {"post"},
+    "/v1/esim/order-batches/{batch_id}": {"get"},
     "/v1/esim/orders": {"get", "post"},
     "/v1/esim/orders/{order_id}": {"get"},
     "/v1/esim/orders/{order_id}/cancel": {"post"},

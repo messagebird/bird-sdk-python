@@ -698,6 +698,10 @@ from bird.resources.esim_gen import (
 from bird.resources.esim_offers_gen import (
     EsimOffersListParams,
 )
+from bird.resources.esim_orders_batches_gen import (
+    EsimOrderBatchItem,
+    EsimOrdersBatchesCreateParams,
+)
 from bird.resources.esim_orders_gen import (
     EsimOrdersCreateParams,
     EsimOrdersListParams,
@@ -733,6 +737,7 @@ from bird._generated import (
     EsimOfferRequirements,
     EsimOfferSummary,
     EsimOrder,
+    EsimOrderBatch,
     EsimPackage,
     EsimPackageList,
     EsimRecurringOffer,
@@ -1201,6 +1206,9 @@ __all__ = [
     "EsimOfferSummary",
     "EsimOffersListParams",
     "EsimOrder",
+    "EsimOrderBatch",
+    "EsimOrderBatchItem",
+    "EsimOrdersBatchesCreateParams",
     "EsimOrdersCreateParams",
     "EsimOrdersListParams",
     "EsimPackage",

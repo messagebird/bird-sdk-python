@@ -37333,6 +37333,111 @@ class VoiceSIPUserCredential(BaseModel):
     )]
 
 
+class VoiceDestinationDailySpendLimit(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    limit: Annotated[Money, Field(
+        description="The most your workspace can spend on calls to this country each day, in your organization's wallet currency. Calls are also held to the workspace's own daily limit, and whichever is reached first refuses the call.",
+    )]
+    used: Annotated[Optional[Money], Field(
+        description="Used toward today's limit for this country, including calls in progress. A call counts its expected cost when it starts; the part it did not use returns when it is billed. Null when today's usage cannot be read right now; the limit is still enforced.",
+    )]
+    remaining: Annotated[Optional[Money], Field(
+        description="What is left of this country's limit today, never below zero. Null when today's usage cannot be read.",
+    )]
+    resets_at: Annotated[str, Field(
+        description="When usage resets to zero, at midnight UTC.",
+        examples=["2026-10-09T00:00:00Z"],
+        min_length=1,
+    )]
+
+
+class VoiceDestinationStatus(StrEnum):
+    available = "available"
+    not_supported = "not_supported"
+
+
+class VoiceDestination(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    country_code: Annotated[str, Field(
+        examples=["US"],
+        max_length=2,
+        min_length=2,
+        pattern="^[A-Za-z]{2}$",
+    )]
+    country_name: Annotated[str, Field(
+        description="Full English country name.",
+        examples=["Netherlands"],
+        min_length=1,
+    )]
+    dial_code: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="International dialling prefix, without the leading plus. Absent for countries that have none.",
+        examples=["31"],
+    )] = None
+    region: Annotated[Optional[Annotated[Union[DestinationRegion, str], Field(union_mode="left_to_right")]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
+    super_region: Annotated[Optional[Annotated[Union[DestinationSuperRegion, str], Field(union_mode="left_to_right")]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
+    enabled: Annotated[bool, Field(
+        description="Whether your workspace has enabled calling to this country.",
+    )]
+    status: Annotated[Annotated[Union[VoiceDestinationStatus, str], Field(union_mode="left_to_right")], Field(
+        description="This country's Voice callability at the destination level, independent of your enabled setting. `available` means we place calls there; `not_supported` means we do not.",
+        min_length=1,
+    )]
+    high_risk_destination: Annotated[bool, Field(
+        description="Whether we treat this country as a high-risk calling destination.",
+    )]
+    daily_spend_limit: Annotated[Optional[VoiceDestinationDailySpendLimit], Field(
+        description="Your workspace's daily spend limit for calls to this country and today's usage toward it. It applies whether or not the country is enabled, including to verification calls. Null when you have not set one, before your organization has a wallet, or while your wallet currency cannot be read; a limit you set is still enforced then.",
+    )]
+
+
+class VoiceDestinationList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: Annotated[List[VoiceDestination], Field(
+        description="The Voice destination countries, each annotated with your workspace's enabled setting.",
+    )]
+    total: Annotated[int, Field(description="Total number of destination countries.")]
+
+
+class VoiceDestinationDailySpendLimitUpdate(BaseModel):
+    "Sets or removes this country's daily spend limit; omit it to leave the limit unchanged. Once today's spend reaches the limit, new calls to the country are refused, verification calls included, whether or not it is enabled; a call already in progress is not cut off, so spend can pass the limit by what that call costs."
+    model_config = ConfigDict(extra="allow")
+    limit: Annotated[Optional[Money], Field(
+        description="The daily spend limit for calls to this country, in your organization's wallet currency, from zero up to the workspace's `max_limit` in Voice settings, with at most six decimal places. Setting an amount needs an organization wallet; removing one does not. Null removes it, so only the workspace's daily limit applies.",
+    )]
+
+
+class DestinationSetting(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    country_code: Annotated[str, Field(
+        description="ISO 3166-1 alpha-2 country code.",
+        examples=["US"],
+        max_length=2,
+        min_length=2,
+        pattern="^[A-Za-z]{2}$",
+    )]
+    enabled: Annotated[Optional[bool], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Whether to enable (`true`) or disable (`false`) this destination country. Omit it to leave the country's enabled setting unchanged.",
+        examples=[True],
+    )] = None
+    daily_spend_limit: Annotated[Optional[VoiceDestinationDailySpendLimitUpdate], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Sets or removes this country's daily spend limit; omit it to leave the limit unchanged. Once today's spend reaches the limit, new calls to the country are refused, verification calls included, whether or not it is enabled; a call already in progress is not cut off, so spend can pass the limit by what that call costs.",
+    )] = None
+
+
+class VoiceDestinationsUpdate(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    destinations: Annotated[List[DestinationSetting], Field(
+        description="The destination countries to change. Only the countries listed here change, and only the fields you send; anything else keeps its current setting. A country listed more than once takes its last `enabled`, but may set or remove `daily_spend_limit` only once. A limit can be set only on a country the Voice service supports; removing one accepts any country code. Otherwise the request is rejected and nothing changes.",
+    )]
+
+
 class EsimZoneID(RootModel[str]):
     root: str
 
@@ -38384,111 +38489,6 @@ class VoiceCallTranscript(BaseModel):
     )]
 
 
-class VoiceDestinationDailySpendLimit(BaseModel):
-    model_config = ConfigDict(extra="allow")
-    limit: Annotated[Money, Field(
-        description="The most your workspace can spend on calls to this country each day, in your organization's wallet currency. Calls are also held to the workspace's own daily limit, and whichever is reached first refuses the call.",
-    )]
-    used: Annotated[Optional[Money], Field(
-        description="Used toward today's limit for this country, including calls in progress. A call counts its expected cost when it starts; the part it did not use returns when it is billed. Null when today's usage cannot be read right now; the limit is still enforced.",
-    )]
-    remaining: Annotated[Optional[Money], Field(
-        description="What is left of this country's limit today, never below zero. Null when today's usage cannot be read.",
-    )]
-    resets_at: Annotated[str, Field(
-        description="When usage resets to zero, at midnight UTC.",
-        examples=["2026-10-09T00:00:00Z"],
-        min_length=1,
-    )]
-
-
-class VoiceDestinationStatus(StrEnum):
-    available = "available"
-    not_supported = "not_supported"
-
-
-class VoiceDestination(BaseModel):
-    model_config = ConfigDict(extra="allow")
-    country_code: Annotated[str, Field(
-        examples=["US"],
-        max_length=2,
-        min_length=2,
-        pattern="^[A-Za-z]{2}$",
-    )]
-    country_name: Annotated[str, Field(
-        description="Full English country name.",
-        examples=["Netherlands"],
-        min_length=1,
-    )]
-    dial_code: Annotated[Optional[str], Field(
-        json_schema_extra={"x-bird-nullable": False},
-        description="International dialling prefix, without the leading plus. Absent for countries that have none.",
-        examples=["31"],
-    )] = None
-    region: Annotated[Optional[Annotated[Union[DestinationRegion, str], Field(union_mode="left_to_right")]], Field(
-        json_schema_extra={"x-bird-nullable": False},
-    )] = None
-    super_region: Annotated[Optional[Annotated[Union[DestinationSuperRegion, str], Field(union_mode="left_to_right")]], Field(
-        json_schema_extra={"x-bird-nullable": False},
-    )] = None
-    enabled: Annotated[bool, Field(
-        description="Whether your workspace has enabled calling to this country.",
-    )]
-    status: Annotated[Annotated[Union[VoiceDestinationStatus, str], Field(union_mode="left_to_right")], Field(
-        description="This country's Voice callability at the destination level, independent of your enabled setting. `available` means we place calls there; `not_supported` means we do not.",
-        min_length=1,
-    )]
-    high_risk_destination: Annotated[bool, Field(
-        description="Whether we treat this country as a high-risk calling destination.",
-    )]
-    daily_spend_limit: Annotated[Optional[VoiceDestinationDailySpendLimit], Field(
-        description="Your workspace's daily spend limit for calls to this country and today's usage toward it. It applies whether or not the country is enabled, including to verification calls. Null when you have not set one, before your organization has a wallet, or while your wallet currency cannot be read; a limit you set is still enforced then.",
-    )]
-
-
-class VoiceDestinationList(BaseModel):
-    model_config = ConfigDict(extra="allow")
-    data: Annotated[List[VoiceDestination], Field(
-        description="The Voice destination countries, each annotated with your workspace's enabled setting.",
-    )]
-    total: Annotated[int, Field(description="Total number of destination countries.")]
-
-
-class VoiceDestinationDailySpendLimitUpdate(BaseModel):
-    "Sets or removes this country's daily spend limit; omit it to leave the limit unchanged. Once today's spend reaches the limit, new calls to the country are refused, verification calls included, whether or not it is enabled; a call already in progress is not cut off, so spend can pass the limit by what that call costs."
-    model_config = ConfigDict(extra="allow")
-    limit: Annotated[Optional[Money], Field(
-        description="The daily spend limit for calls to this country, in your organization's wallet currency, from zero up to the workspace's `max_limit` in Voice settings, with at most six decimal places. Setting an amount needs an organization wallet; removing one does not. Null removes it, so only the workspace's daily limit applies.",
-    )]
-
-
-class DestinationSetting(BaseModel):
-    model_config = ConfigDict(extra="allow")
-    country_code: Annotated[str, Field(
-        description="ISO 3166-1 alpha-2 country code.",
-        examples=["US"],
-        max_length=2,
-        min_length=2,
-        pattern="^[A-Za-z]{2}$",
-    )]
-    enabled: Annotated[Optional[bool], Field(
-        json_schema_extra={"x-bird-nullable": False},
-        description="Whether to enable (`true`) or disable (`false`) this destination country. Omit it to leave the country's enabled setting unchanged.",
-        examples=[True],
-    )] = None
-    daily_spend_limit: Annotated[Optional[VoiceDestinationDailySpendLimitUpdate], Field(
-        json_schema_extra={"x-bird-nullable": False},
-        description="Sets or removes this country's daily spend limit; omit it to leave the limit unchanged. Once today's spend reaches the limit, new calls to the country are refused, verification calls included, whether or not it is enabled; a call already in progress is not cut off, so spend can pass the limit by what that call costs.",
-    )] = None
-
-
-class VoiceDestinationsUpdate(BaseModel):
-    model_config = ConfigDict(extra="allow")
-    destinations: Annotated[List[DestinationSetting], Field(
-        description="The destination countries to change. Only the countries listed here change, and only the fields you send; anything else keeps its current setting. A country listed more than once takes its last `enabled`, but may set or remove `daily_spend_limit` only once. A limit can be set only on a country the Voice service supports; removing one accepts any country code. Otherwise the request is rejected and nothing changes.",
-    )]
-
-
 class EsimZoneList(BaseModel):
     model_config = ConfigDict(extra="allow")
     data: Annotated[List[EsimZone], Field(description="Zones, newest first.")]
@@ -38739,6 +38739,75 @@ class EsimOfferRequirements(BaseModel):
     "Identification guidance for the countries covered by the offer. You collect and validate the information; this response does not verify a person or authorize a purchase."
     model_config = ConfigDict(extra="allow")
     countries: List[EsimCountryRequirements]
+
+
+class EsimOrderBatchItem(BaseModel):
+    "One new eSIM and its one-time package. Use the accepted checkout price and revision. Top-ups and recurring purchases use their existing individual operations."
+    model_config = ConfigDict(extra="allow")
+    offer_id: Annotated[str, Field(
+        examples=["eof_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^eof_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    offer_revision: Annotated[int, Field(
+        description="Accepted offer revision. A changed revision rejects the entire batch before admission.",
+        examples=[3],
+        ge=1,
+    )]
+    expected_price: Money
+    subscriber_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        examples=["esub_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^esub_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+    display_name: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Display name for the new eSIM.",
+        max_length=120,
+    )] = None
+    tags: Annotated[Optional[List[Tag]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Tags for the new eSIM.",
+        max_length=20,
+    )] = None
+    metadata: Annotated[Optional[Dict[str, Any]], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Your own key-value data for this eSIM. Maximum 2 KB serialized.",
+    )] = None
+
+
+class EsimOrderBatchCreate(BaseModel):
+    "Purchase one-time packages for up to 20 new eSIMs in one confirmed request. Each entry creates a separate order, including repeated identical entries."
+    model_config = ConfigDict(extra="allow")
+    orders: Annotated[List[EsimOrderBatchItem], Field(
+        description="Purchases in submission order. All entries are validated and admitted together; provisioning and funding outcomes remain independent.",
+        max_length=20,
+        min_length=1,
+    )]
+
+
+class EsimOrderBatchID(RootModel[str]):
+    root: str
+
+
+class EsimOrderBatch(BaseModel):
+    "A group of independently fulfilled eSIM orders. Order position is stable. Read each order for funding, provisioning and any credit; admission does not guarantee delivery."
+    model_config = ConfigDict(extra="allow")
+    id: Annotated[str, Field(
+        examples=["eob_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^eob_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    created_at: Annotated[str, Field(
+        description="When all orders in the batch were admitted.",
+        min_length=1,
+    )]
+    orders: Annotated[List[EsimOrder], Field(
+        description="Current individual orders, in submission order. Completed orders identify the eSIM and package; failed orders carry their failure and any credit reference.",
+        max_length=20,
+        min_length=1,
+    )]
 
 
 class EsimOrderList(BaseModel):

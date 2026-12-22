@@ -5,7 +5,7 @@ from bird.resources.esim_credentials_gen import AsyncEsimCredentialsResource, Es
 from bird.resources.esim_deliveries_gen import AsyncEsimDeliveries, EsimDeliveries
 from bird.resources.esim_install_links_gen import AsyncEsimInstallLinks, EsimInstallLinks
 from bird.resources.esim_offers_gen import AsyncEsimOffers, EsimOffers
-from bird.resources.esim_orders_gen import AsyncEsimOrders, EsimOrders
+from bird.resources.esim_orders import AsyncEsimOrders, EsimOrders
 from bird.resources.esim_packages_gen import AsyncEsimPackages, EsimPackages
 from bird.resources.esim_recurring_subscriptions_gen import AsyncEsimRecurringSubscriptions, EsimRecurringSubscriptions
 from bird.resources.esim_settings_gen import AsyncEsimSettingsResource, EsimSettingsResource
