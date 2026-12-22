@@ -6934,10 +6934,10 @@ class SMSFraudCategory(StrEnum):
 
 
 class SMSFraud(BaseModel):
-    "Fraud risk assessment recorded for an outbound SMS message when Bird processes the send. The assessment is frozen once recorded and is independent of delivery or enforcement outcomes: check the message `status` and error code to see whether Bird rejected or delivered the send. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. An `unknown` assessment does not establish that a message is safe."
+    "Fraud risk assessment recorded for an outbound SMS message when Bird processes the send. Authentication messages are assessed asynchronously during processing. Synchronous `202 Accepted` responses and non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. The assessment is frozen once recorded and is independent of delivery or enforcement outcomes. Check the message `status` and error code to see whether Bird rejected or delivered the send. An `unknown` assessment does not establish that a message is safe."
     model_config = ConfigDict(extra="allow")
     category: Annotated[SMSFraudCategory, Field(
-        description="Fraud risk tier for an outbound SMS message.\n\n- `high`: Strong indicators of SMS pumping or rapid recipient velocity.\n- `medium`: Moderate destination risk or elevated recipient velocity.\n- `low`: Assessed with clean traffic or weak historical destination signals.\n- `unknown`: Bird could not assess the message or no assessment ran, including synchronous `202 Accepted` responses, non-authentication messages, messages predating fraud scoring, and sends where velocity evidence was unavailable and no independent destination risk signal applied. Treat an omitted `fraud` object on a replayed pre-upgrade outbound response or event the same way. An `unknown` assessment does not establish that the message is safe.",
+        description="Fraud risk tier for an outbound SMS message.\n\n- `high`: Strong indicators of SMS pumping or rapid recipient velocity.\n- `medium`: Moderate destination risk or elevated recipient velocity.\n- `low`: Assessed with clean traffic or weak historical destination signals.\n- `unknown`: Bird could not assess the message or no assessment ran, including synchronous `202 Accepted` responses, non-authentication messages, messages predating fraud scoring, and sends where velocity evidence was unavailable and no independent destination risk signal applied. Treat an omitted `fraud` object on a replayed outbound response or event predating fraud scoring the same way. An `unknown` assessment does not establish that the message is safe.",
     )]
     score: Annotated[int, Field(
         description="Numeric fraud score. `-1` when `category` is `unknown`; otherwise an integer from `0` to `100` where higher values indicate higher risk (`0` to `39` for `low`, `40` to `79` for `medium`, `80` to `100` for `high`).",
@@ -7128,7 +7128,7 @@ class SMSMessage(BaseModel):
     )] = None
     fraud: Annotated[Optional[SMSFraud], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Fraud risk assessment for an outbound message, frozen when Bird processes the send. Check `status` and `last_error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out; a cached pre-upgrade idempotency replay can omit `fraud`. Absent on inbound messages.",
+        description="Fraud risk assessment for an outbound message, frozen when Bird processes the send. Authentication messages are assessed during processing. Synchronous `202 Accepted` responses and non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. Check `status` and `last_error.code` for delivery and enforcement outcomes. A cached idempotency replay predating fraud scoring can omit `fraud`. Absent on inbound messages.",
     )] = None
     country_code: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -21448,6 +21448,24 @@ class EmailInboxInsightsSeedTestProvider(BaseModel):
     )] = None
 
 
+class EmailInboxInsightsSeedSpamConcentration(BaseModel):
+    "Where the most seed messages landed in spam in one test, by count."
+    model_config = ConfigDict(extra="allow")
+    total_spam_seeds: Annotated[int, Field(
+        description="Number of seed messages that landed in spam across all providers in this test.",
+        examples=[3],
+        ge=0,
+    )]
+    top_provider_spam_seeds: Annotated[int, Field(
+        description="Number of spam placements at each provider in `top_providers`. Zero if no messages landed in spam.",
+        examples=[3],
+        ge=0,
+    )]
+    top_providers: Annotated[List[str], Field(
+        description="Providers with the most spam placements, sorted by identifier. Empty if no messages landed in spam.",
+    )]
+
+
 class EmailInboxInsightsSeedTestProviders(BaseModel):
     "The per-provider grid for one seed test."
     model_config = ConfigDict(extra="allow")
@@ -21457,6 +21475,10 @@ class EmailInboxInsightsSeedTestProviders(BaseModel):
     status: Annotated[EmailInboxInsightsSectionStatus, Field(
         description="Whether a section of the response carries figures, and when it does not, why.\n\n`ok` means the section is populated. `no_data` means the measurement ran and\nobserved nothing to report for this domain in the period. `not_configured`\nmeans the section needs a setup step that has not been completed yet, such as\nconnecting Google Postmaster Tools; treat it as an invitation to finish\nsetup rather than a fault. `unavailable` means the figures could not be retrieved this time and\nthe same request may well succeed on a retry; the rest of the response is\nunaffected. `not_applicable` means the section is meaningless for this domain\nin this period, so there is nothing to show or fix.\n\nA successful response never implies every section is populated; read each\nsection's status rather than assuming figures are present.",
     )]
+    spam_concentration: Annotated[Optional[EmailInboxInsightsSeedSpamConcentration], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Where the most seed messages landed in spam in one test, by count.",
+    )] = None
 
 
 class EmailInboxInsightsSeedTestAuth(BaseModel):
@@ -31467,7 +31489,7 @@ class EventSMSAcceptedData(BaseModel):
     )] = None
     fraud: Annotated[Optional[SMSFraud], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.",
+        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Authentication messages are assessed during processing. Non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. Check the event type and `error.code` for delivery and enforcement outcomes. Absent on replayed historical events predating fraud scoring.",
     )] = None
 
 
@@ -31586,7 +31608,7 @@ class EventSMSDeliveredData(BaseModel):
     )] = None
     fraud: Annotated[Optional[SMSFraud], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.",
+        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Authentication messages are assessed during processing. Non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. Check the event type and `error.code` for delivery and enforcement outcomes. Absent on replayed historical events predating fraud scoring.",
     )] = None
     carrier: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -31715,7 +31737,7 @@ class EventSMSExpiredData(BaseModel):
     )] = None
     fraud: Annotated[Optional[SMSFraud], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.",
+        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Authentication messages are assessed during processing. Non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. Check the event type and `error.code` for delivery and enforcement outcomes. Absent on replayed historical events predating fraud scoring.",
     )] = None
     error: Annotated[Optional[SMSError], Field(
         description="Failure detail for a message that could not be delivered or was rejected.",
@@ -31847,7 +31869,7 @@ class EventSMSFailedData(BaseModel):
     )] = None
     fraud: Annotated[Optional[SMSFraud], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.",
+        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Authentication messages are assessed during processing. Non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. Check the event type and `error.code` for delivery and enforcement outcomes. Absent on replayed historical events predating fraud scoring.",
     )] = None
     error: Annotated[Optional[SMSError], Field(
         description="Failure detail for a message that could not be delivered or was rejected.",
@@ -32073,7 +32095,7 @@ class EventSMSRejectedData(BaseModel):
     )] = None
     fraud: Annotated[Optional[SMSFraud], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.",
+        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Authentication messages are assessed during processing. Non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. Check the event type and `error.code` for delivery and enforcement outcomes. Absent on replayed historical events predating fraud scoring.",
     )] = None
     error: Annotated[Optional[SMSError], Field(
         description="Failure detail for a message that could not be delivered or was rejected.",
@@ -32205,7 +32227,7 @@ class EventSMSSentData(BaseModel):
     )] = None
     fraud: Annotated[Optional[SMSFraud], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.",
+        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Authentication messages are assessed during processing. Non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. Check the event type and `error.code` for delivery and enforcement outcomes. Absent on replayed historical events predating fraud scoring.",
     )] = None
     carrier: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -32334,7 +32356,7 @@ class EventSMSUndeliveredData(BaseModel):
     )] = None
     fraud: Annotated[Optional[SMSFraud], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Check the event type and `error.code` for delivery and enforcement outcomes. Bird currently returns `category: unknown`, `score: -1`, and `reason: null` for every outbound message while fraud scoring rolls out. Absent on replayed historical events predating fraud scoring.",
+        description="Fraud risk assessment for this outbound message, frozen when Bird processed the send. Authentication messages are assessed during processing. Non-authentication messages return `category: unknown`, `score: -1`, and `reason: null`. Check the event type and `error.code` for delivery and enforcement outcomes. Absent on replayed historical events predating fraud scoring.",
     )] = None
     error: Annotated[Optional[SMSError], Field(
         description="Failure detail for a message that could not be delivered or was rejected.",
@@ -34656,6 +34678,31 @@ class BillingPriceIncrement(RootModel[str]):
     root: str
 
 
+class BillingOperatorNetwork(BaseModel):
+    "The operator one mobile network is grouped under when the network rows of the SMS and MMS rate cards are shown by operator."
+    model_config = ConfigDict(extra="allow")
+    mcc_mnc: Annotated[str, Field(
+        description="The mobile network, as its MCC and MNC digits, the same as on the SMS and MMS rate rows.",
+        examples=["310016"],
+        min_length=1,
+    )]
+    operator: Annotated[str, Field(
+        description="The slug of the operator the network is grouped under.",
+        examples=["at-t"],
+        min_length=1,
+    )]
+    name: Annotated[str, Field(
+        description="The operator's display name. Every network of one operator carries the same name.",
+        examples=["AT&T"],
+        min_length=1,
+    )]
+
+
+class BillingOperatorNetworkList(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    data: List[BillingOperatorNetwork]
+
+
 class NumberType(StrEnum):
     mobile = "mobile"
     local = "local"
@@ -35895,31 +35942,6 @@ class BillingWhatsAppCallingInboundRateList(BaseModel):
         description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
         examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
     )]
-
-
-class BillingOperatorNetwork(BaseModel):
-    "The operator one mobile network is grouped under when the network rows of the SMS and MMS rate cards are shown by operator."
-    model_config = ConfigDict(extra="allow")
-    mcc_mnc: Annotated[str, Field(
-        description="The mobile network, as its MCC and MNC digits, the same as on the SMS and MMS rate rows.",
-        examples=["310016"],
-        min_length=1,
-    )]
-    operator: Annotated[str, Field(
-        description="The slug of the operator the network is grouped under.",
-        examples=["at-t"],
-        min_length=1,
-    )]
-    name: Annotated[str, Field(
-        description="The operator's display name. Every network of one operator carries the same name.",
-        examples=["AT&T"],
-        min_length=1,
-    )]
-
-
-class BillingOperatorNetworkList(BaseModel):
-    model_config = ConfigDict(extra="allow")
-    data: List[BillingOperatorNetwork]
 
 
 class BillingWalletCollectionStatus(StrEnum):
