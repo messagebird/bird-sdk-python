@@ -40,6 +40,8 @@ class _EsimOrderBatchItemRequired(TypedDict):
 
 
 class EsimOrderBatchItem(_EsimOrderBatchItemRequired, total=False):
+    esim_id: str
+    acknowledge_shortened_validity: bool
     subscriber_id: str
     display_name: str
     tags: Sequence[Tag]
@@ -61,7 +63,7 @@ class EsimOrdersBatches(Resource):
         orders: Sequence[EsimOrderBatchItem],
         options: RequestOptions | None = None,
     ) -> EsimOrderBatch:
-        """Buy up to 20 new eSIMs with one browser confirmation. Quote every item with `esim.offers.checkout_options`, include its accepted offer_revision and expected_price, and use one stable idempotency key for the batch. All items are admitted together; each funds and provisions independently. A 202 is acceptance only. Read `esim.orders.batches.get` until every order is completed or failed, then deliver installation links for completed orders. Repeating the same offer creates distinct eSIMs. Top-ups and recurrence use individual orders."""
+        """Buy up to 20 one-time packages with one browser confirmation. Set esim_id for a top-up and first select an offer from `esim.compatible_offers` for that profile. Omit esim_id to buy a new eSIM. Quote each item with `esim.offers.checkout_options`, include its accepted offer_revision and expected_price, and use one stable idempotency key for the batch. All items are admitted together; each funds and provisions independently. A 202 is acceptance only. Read `esim.orders.batches.get` until every order is completed or failed, then deliver installation links for completed new-eSIM orders. Top-ups keep the existing profile. Include acknowledge_shortened_validity when the buyer accepts a shorter service period. Recurrence uses individual orders."""
         body = to_wire(
             EsimOrderBatchCreate,
             {
@@ -98,7 +100,7 @@ class AsyncEsimOrdersBatches(AsyncResource):
         orders: Sequence[EsimOrderBatchItem],
         options: RequestOptions | None = None,
     ) -> EsimOrderBatch:
-        """Buy up to 20 new eSIMs with one browser confirmation. Quote every item with `esim.offers.checkout_options`, include its accepted offer_revision and expected_price, and use one stable idempotency key for the batch. All items are admitted together; each funds and provisions independently. A 202 is acceptance only. Read `esim.orders.batches.get` until every order is completed or failed, then deliver installation links for completed orders. Repeating the same offer creates distinct eSIMs. Top-ups and recurrence use individual orders."""
+        """Buy up to 20 one-time packages with one browser confirmation. Set esim_id for a top-up and first select an offer from `esim.compatible_offers` for that profile. Omit esim_id to buy a new eSIM. Quote each item with `esim.offers.checkout_options`, include its accepted offer_revision and expected_price, and use one stable idempotency key for the batch. All items are admitted together; each funds and provisions independently. A 202 is acceptance only. Read `esim.orders.batches.get` until every order is completed or failed, then deliver installation links for completed new-eSIM orders. Top-ups keep the existing profile. Include acknowledge_shortened_validity when the buyer accepts a shorter service period. Recurrence uses individual orders."""
         body = to_wire(
             EsimOrderBatchCreate,
             {

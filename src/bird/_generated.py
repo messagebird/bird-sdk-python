@@ -876,10 +876,10 @@ class EmailDeliveryStats(BaseModel):
 
 
 class EmailEngagementStats(BaseModel):
-    "Engagement counts and rates for the scope of the containing row (a time bucket, a breakdown dimension, or the whole period). `opens`, `opens_non_prefetched` and `clicks` count distinct engagement events (deduplicated occurrences). The `unique_*` fields count distinct recipients. `unsubscribes` counts distinct unsubscribe events. An event counts in the time bucket when it occurs, even if the message was sent in an earlier bucket. Counts are deduplicated with a scalable approximate counting method, so very large counts are close estimates rather than exact tallies. Each rate divides the counts in this scope and is null when its denominator is zero."
+    "Engagement counts and rates for the scope of the containing row (a time bucket, a breakdown dimension, or the whole period). `opens`, `opens_non_prefetched` and `clicks` count distinct engagement events (deduplicated occurrences). The `unique_*` fields count distinct recipients. `unsubscribes` counts each recipient who unsubscribed once per email. An event counts in the time bucket when it occurs, even if the message was sent in an earlier bucket. Counts are deduplicated with a scalable approximate counting method, so very large counts are close estimates rather than exact tallies. Each rate divides the counts in this scope and is null when its denominator is zero."
     model_config = ConfigDict(extra="allow")
     opens: Annotated[int, Field(
-        description="Distinct open events, counting repeat opens from the same recipient and opens auto-fetched by inbox privacy features (such as Apple Mail Privacy Protection and the Gmail image proxy).",
+        description="Distinct open events, counting repeat opens from the same recipient and opens auto-fetched by inbox privacy features such as Apple Mail Privacy Protection.",
         examples=[5420],
         ge=0,
     )]
@@ -909,7 +909,7 @@ class EmailEngagementStats(BaseModel):
         ge=0,
     )]
     unsubscribes: Annotated[int, Field(
-        description="Distinct unsubscribe events, recorded via the list-unsubscribe header or the footer link.",
+        description="Recipients who unsubscribed using their mailbox provider's unsubscribe button or the link in the email. Each recipient counts once per email.",
         examples=[12],
         ge=0,
     )]
@@ -924,7 +924,7 @@ class EmailEngagementStats(BaseModel):
         ge=0,
     )]
     unsubscribe_rate: Annotated[Optional[float], Field(
-        description="Unsubscribe events relative to effectively delivered recipients in the same scope, computed as `unsubscribes / delivery.effective_delivered` (`delivery.delivered` on rows without an `effective_delivered` field). Unsubscribes are attributed by event time, so the rate can exceed 1. Null when the denominator is zero.",
+        description="Recipients who unsubscribed relative to effectively delivered recipients in the same scope, computed as `unsubscribes / delivery.effective_delivered` (`delivery.delivered` on rows without an `effective_delivered` field). Unsubscribes are attributed by event time, so the rate can exceed 1. Null when the denominator is zero.",
         examples=[0.0009],
         ge=0,
     )]
@@ -3490,6 +3490,14 @@ class MailboxID(RootModel[str]):
     root: str
 
 
+class DomainID(RootModel[str]):
+    root: str
+
+
+class VoiceNumberID(RootModel[str]):
+    root: str
+
+
 class RealtimeEventName(RootModel[str]):
     root: str
 
@@ -4480,7 +4488,7 @@ class EmailEvent(BaseModel):
         description="The provider region, as reported by the receiving mail system (for example `NA`, `EU`, `APAC`). The set is open and provider-specific. Present on `email.processed`, `email.delivered`, `email.complained`, `email.bounced`, `email.out_of_band_bounce`, `email.deferred`, `email.rejected`, `email.unsubscribed`, `email.list_unsubscribed`, `email.opened`, and `email.clicked` events when reported; null otherwise.",
     )] = None
     is_prefetched: Annotated[Optional[bool], Field(
-        description="True when the open was auto-fetched by an inbox privacy feature (Apple Mail Privacy Protection, the Gmail image proxy) rather than a person actually opening the message. Use it to calculate open rate accurately. Present on `email.opened` events only.",
+        description="True when an inbox privacy feature such as Apple Mail Privacy Protection fetched the tracking pixel automatically rather than a person opening the message. Gmail usually loads images through its image proxy when the message is opened, and those opens report false. Gmail can also prefetch images before the message is displayed, and those opens report true when identified. Present on `email.opened` events only, and absent when the open was not classified; the `email.opened` webhook sends null for the same open. Skipping opens where this is true excludes known automated fetches only: an open without this field passes that filter, and false does not prove a person opened the message. To match Bird's open rate, drop opens where this is true, then count distinct recipients.",
     )] = None
     url: Annotated[Optional[str], Field(
         description="The clicked URL. Present on `email.clicked` events, and on `email.unsubscribed` events when the recipient unsubscribed through a link in the message.",
@@ -4998,7 +5006,7 @@ class EmailBroadcast(BaseModel):
     )] = None
     unique_opens_non_prefetched: Annotated[Optional[int], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="How many distinct recipients opened the message at least once, excluding opens auto-fetched by inbox privacy features (such as Apple Mail Privacy Protection and the Gmail image proxy). A recipient who opened several times, or whose inbox prefetched the message, counts once. Absent when `sent_count` is.",
+        description="How many distinct recipients opened the message at least once, excluding opens auto-fetched by inbox privacy features such as Apple Mail Privacy Protection. Gmail image proxy opens happen when the message is opened, so they count. Opens identified as Gmail prefetching images before the message is displayed do not. A recipient with at least one open that was not auto-fetched counts once, however many times they opened. A recipient whose only opens were auto-fetched is not counted. Absent when `sent_count` is.",
         examples=[2140],
         ge=0,
     )] = None
@@ -10621,10 +10629,6 @@ class VerificationNextChannelRequest(BaseModel):
     )]
 
 
-class DomainID(RootModel[str]):
-    root: str
-
-
 class WhatsAppMessageID(RootModel[str]):
     root: str
 
@@ -15326,10 +15330,6 @@ class WhatsAppNumberEventList(BaseModel):
         description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
         examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
     )]
-
-
-class VoiceNumberID(RootModel[str]):
-    root: str
 
 
 class WhatsAppDisplayNameStatus(StrEnum):
@@ -21400,13 +21400,13 @@ class EmailInboxInsightsSeedTestList(BaseModel):
 
 
 class EmailInboxInsightsGmailCategory(BaseModel):
-    "Which Gmail tab the test's Gmail seeds mostly landed under."
+    "The most common Gmail category among messages with category data."
     model_config = ConfigDict(extra="allow")
     category: Annotated[Annotated[Union[EmailInboxInsightsGmailTab, str], Field(union_mode="left_to_right")], Field(
         description="A Gmail tab, as the measurement identifies it. A lowercase identifier rather than a\ndisplay name, so pick your own label for it, and treat the set as open: these are\nGmail's own tabs, and the measurement reports whichever one it saw.\n\n`none` is a value rather than an absence: Gmail delivered the mail under no tab at all,\nwhich is an ordinary outcome and not a gap in the measurement.",
     )]
     share_percent: Annotated[Optional[float], Field(
-        description="Share of the test's Gmail seeds that landed under this tab, as a percentage.",
+        description="Percentage of Gmail messages with category data in this category, across inbox and spam. A null value means the share is unavailable.",
         examples=[61.0],
     )]
 
@@ -21444,7 +21444,7 @@ class EmailInboxInsightsSeedTestProvider(BaseModel):
     )]
     gmail_category: Annotated[Optional[EmailInboxInsightsGmailCategory], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Which Gmail tab the test's Gmail seeds mostly landed under.",
+        description="The most common Gmail category among messages with category data.",
     )] = None
 
 
@@ -22191,7 +22191,7 @@ class EmailStatsQueryRequest(BaseModel):
         min_length=1,
     )] = None
     metrics: Annotated[List[EmailStatsQueryMetric], Field(
-        description="Distinct metrics to return. Unselected metrics are absent. delivered and unique engagement counts estimate distinct message recipients. opens, opens_non_prefetched, clicks, unsubscribes, and oob_bounces estimate deduplicated events. effective_delivered and all_bounces are derived counts. Counts need not add up across buckets or groups. unique_opens and unique_clicks count message recipients, not distinct people across messages. Use returned period metrics; do not reconstruct totals from buckets or average rates or percentiles.\n\ndelivered counts message recipients with a delivery event without subtracting later bounces. effective_delivered is max(delivered - oob_bounces, 0). open_rate uses unique_opens_non_prefetched divided by effective_delivered; click_rate uses unique_clicks divided by effective_delivered. bounce_rate uses min(bounced + oob_bounces, delivered + bounced) divided by (delivered + bounced). complaint_rate and unsubscribe_rate use complained and unsubscribes, respectively, divided by effective_delivered. Undefined rates are null. Engagement rates can exceed 1 across event-time windows.\n\nAn unknown prefetch flag is treated as false. confirmed_unique_opens is the union of message recipients with opens or clicks; confirmed_unique_opens_non_prefetched excludes prefetched opens from that union. Differences between estimated distinct counts cannot establish exact audience overlaps or explain missing opens. Neither confirmation nor prefetch exclusion establishes a count or range of real people who engaged.\n\nLatency percentiles describe eligible measured logical events, excluding missing latency values and including zero. A percentile is null when no eligible samples exist. delivered is not the latency sample count. Report percentile values without inferring the unmeasured population or the distribution between them. They do not establish maxima or exact threshold counts; multiplying delivered by percentile fractions or subtracting processing and delivery percentiles cannot determine slow-message counts or a stage's latency.",
+        description="Distinct metrics to return. Unselected metrics are absent. delivered and unique engagement counts estimate distinct message recipients. opens, opens_non_prefetched, clicks, and oob_bounces estimate deduplicated events. unsubscribes counts each recipient who unsubscribed once per email. effective_delivered and all_bounces are derived counts. Counts need not add up across buckets or groups. unique_opens, unique_clicks, and unsubscribes count message recipients, not distinct people across messages. Use returned period metrics; do not reconstruct totals from buckets or average rates or percentiles.\n\ndelivered counts message recipients with a delivery event without subtracting later bounces. effective_delivered is max(delivered - oob_bounces, 0). open_rate uses unique_opens_non_prefetched divided by effective_delivered; click_rate uses unique_clicks divided by effective_delivered. bounce_rate uses min(bounced + oob_bounces, delivered + bounced) divided by (delivered + bounced). complaint_rate and unsubscribe_rate use complained and unsubscribes, respectively, divided by effective_delivered. Undefined rates are null. Engagement rates can exceed 1 across event-time windows.\n\nAn unknown prefetch flag is treated as false. confirmed_unique_opens is the union of message recipients with opens or clicks; confirmed_unique_opens_non_prefetched excludes prefetched opens from that union. Differences between estimated distinct counts cannot establish exact audience overlaps or explain missing opens. Neither confirmation nor prefetch exclusion establishes a count or range of real people who engaged.\n\nLatency percentiles describe eligible measured logical events, excluding missing latency values and including zero. A percentile is null when no eligible samples exist. delivered is not the latency sample count. Report percentile values without inferring the unmeasured population or the distribution between them. They do not establish maxima or exact threshold counts; multiplying delivered by percentile fractions or subtracting processing and delivery percentiles cannot determine slow-message counts or a stage's latency.",
         max_length=39,
         min_length=1,
     )]
@@ -22397,7 +22397,7 @@ class EmailStatsQueryMetrics(BaseModel):
     )] = None
     unsubscribes: Annotated[Optional[int], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Distinct unsubscribe events.",
+        description="Recipients who unsubscribed, counted once per email.",
         ge=0,
     )] = None
     unique_opens: Annotated[Optional[int], Field(
@@ -22463,7 +22463,7 @@ class EmailStatsQueryMetrics(BaseModel):
         ge=0,
     )] = None
     unsubscribe_rate: Annotated[Optional[float], Field(
-        description="Ratio of `unsubscribes / effective_delivered`, using distinct unsubscribe events as the numerator. Uncapped and can exceed 1. Null when `effective_delivered` is zero.",
+        description="Ratio of `unsubscribes / effective_delivered`. Uncapped and can exceed 1. Null when `effective_delivered` is zero.",
         ge=0,
     )] = None
     oob_rate: Annotated[Optional[float], Field(
@@ -22809,7 +22809,7 @@ class EmailEngagementCounts(BaseModel):
     "Open and click counts for a breakdown row whose dimension is resolved from engagement events only. `opens`, `opens_non_prefetched`, and `clicks` count each event. The same recipient opening or clicking more than once counts each time. The `unique_*` fields count distinct recipients instead, so a recipient who opened five times only counts once there. Rates and unsubscribe counts are not included here. A per-dimension delivered count is unavailable as a rate's denominator, and an unsubscribe event has none of the information this breakdown is grouped by, so it cannot be placed on a row."
     model_config = ConfigDict(extra="allow")
     opens: Annotated[int, Field(
-        description="Distinct open events, counting repeat opens from the same recipient and opens auto-fetched by inbox privacy features (such as Apple Mail Privacy Protection and the Gmail image proxy).",
+        description="Distinct open events, counting repeat opens from the same recipient and opens auto-fetched by inbox privacy features such as Apple Mail Privacy Protection.",
         examples=[5420],
         ge=0,
     )]
@@ -27925,7 +27925,7 @@ class MailboxUpdate(BaseModel):
 
 
 class MailboxStatsSummary(BaseModel):
-    "Single-row aggregate of the mailbox's email activity across the full requested period. Counts use each field's message, recipient, or event identity across the whole window. Repeat opens, clicks, and unsubscribes from the same recipient contribute as separate events; unique engagement fields count distinct recipients. Adding per-bucket distinct counts can overstate the summary. Latency percentiles are computed across the whole period. Rates are `null` when their denominator is zero."
+    "Single-row aggregate of the mailbox's email activity across the full requested period. Counts use each field's message, recipient, or event identity across the whole window. Repeat opens and clicks from the same recipient count as separate events. Unique engagement fields count distinct recipients, and `unsubscribes` counts each recipient once per email. Adding per-bucket distinct counts can overstate the summary. Latency percentiles are computed across the whole period. Rates are `null` when their denominator is zero."
     model_config = ConfigDict(extra="allow")
     sends_accepted: Annotated[int, Field(
         description="Distinct email messages the mailbox sent that were accepted, counted once at the message level across the period.",
@@ -27972,7 +27972,7 @@ class MailboxStatsResponse(BaseModel):
         description="The window and bucket grain the response covers, echoed from the request, plus the freshness boundary the data is current to.",
     )]
     summary: Annotated[MailboxStatsSummary, Field(
-        description="Single-row aggregate of the mailbox's email activity across the full requested period. Counts use each field's message, recipient, or event identity across the whole window. Repeat opens, clicks, and unsubscribes from the same recipient contribute as separate events; unique engagement fields count distinct recipients. Adding per-bucket distinct counts can overstate the summary. Latency percentiles are computed across the whole period. Rates are `null` when their denominator is zero.",
+        description="Single-row aggregate of the mailbox's email activity across the full requested period. Counts use each field's message, recipient, or event identity across the whole window. Repeat opens and clicks from the same recipient count as separate events. Unique engagement fields count distinct recipients, and `unsubscribes` counts each recipient once per email. Adding per-bucket distinct counts can overstate the summary. Latency percentiles are computed across the whole period. Rates are `null` when their denominator is zero.",
     )]
     data: Annotated[List[MailboxStatsPoint], Field(
         description="One row per bucket in the period, in chronological order. Buckets with no activity are included with zero counts.",
@@ -30374,6 +30374,10 @@ class EventEmailOpenedData(BaseModel):
         description="User-agent string of the client that opened the email, or null when it is not known.",
         examples=["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"],
     )]
+    is_prefetched: Annotated[Optional[bool], Field(
+        description="True when an inbox privacy feature such as Apple Mail Privacy Protection fetched the tracking pixel automatically, false when the open was not identified as such a fetch, and null when the open was not classified. Gmail usually loads images through its image proxy when the message is opened, and those opens report false. Gmail can also prefetch images before the message is displayed, and those opens report true when identified. Skipping opens where this is true excludes known automated fetches only: a null open passes that filter, and false does not prove a person opened the message. To match Bird's open rate, drop opens where this is true, then count distinct recipients. Bird sends it on every new event; events recorded before the field existed omit it, including when a retry or replay resends them.",
+        examples=[False],
+    )] = None
 
 
 class EventEmailOpened(BaseModel):
@@ -30576,6 +30580,12 @@ class EventEmailReceivedData(BaseModel):
         min_length=1,
         pattern="^ws_[0-9a-hjkmnp-tv-z]{26}$",
     )]
+    inbound_address_id: Annotated[Optional[str], Field(
+        description="ID of the registered Bird inbound address that received this delivery, or null when the delivery did not match a registered inbound address.",
+        examples=["ina_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^ina_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
     message_id: Annotated[Optional[str], Field(
         description="RFC 5322 Message-ID header from the sender, or null when the sender did not include one.",
         examples=["<CAH+T8d5...@mail.gmail.com>"],
@@ -34485,10 +34495,10 @@ class VoiceLegMediaPath(BaseModel):
 
 
 class VoiceLegCost(BaseModel):
-    "The rated Voice charges for a leg, split into their components. For Flash calling (coming soon), this covers only network usage and excludes the verification attempt fee. A Flash leg that rang without an answer has a total of zero and a null `outbound_amount` because there was no connected usage to charge. The Verify attempt cost includes both charges."
+    "The Voice charges for a rated leg, split by component. For Flash Call, this cost covers connected usage and excludes the verification attempt fee. If the call rang without an answer, the total is zero and `outbound_amount` is null. In the Dashboard, open the verification in Verify to see the combined charge under **Recorded cost** when available. Organization billing users can check posted wallet debits in **Billing and payments** > **Spend**."
     model_config = ConfigDict(extra="allow")
     amount: Annotated[str, Field(
-        description="Sum of the Voice components below, as a decimal string. Net of tax, which applies to your wallet balance rather than to an individual charge. For Flash calling (coming soon), this excludes the verification attempt fee and can be `0.000000` for a rated, unanswered leg.",
+        description="Sum of the Voice charges before tax, as a decimal string. Bird adds any applicable tax to each wallet debit. For Flash Call, this total can be `0.000000` even when you pay an attempt fee because Voice excludes that fee.",
         examples=["0.013000"],
         min_length=1,
     )]
@@ -34630,7 +34640,7 @@ class VoiceLeg(BaseModel):
     )] = None
     cost: Annotated[Optional[VoiceLegCost], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The rated Voice charges for a leg, split into their components. For Flash calling (coming soon), this covers only network usage and excludes the verification attempt fee. A Flash leg that rang without an answer has a total of zero and a null `outbound_amount` because there was no connected usage to charge. The Verify attempt cost includes both charges.",
+        description="The Voice charges for a rated leg, split by component. For Flash Call, this cost covers connected usage and excludes the verification attempt fee. If the call rang without an answer, the total is zero and `outbound_amount` is null. In the Dashboard, open the verification in Verify to see the combined charge under **Recorded cost** when available. Organization billing users can check posted wallet debits in **Billing and payments** > **Spend**.",
     )] = None
 
 
@@ -38764,13 +38774,23 @@ class EsimOfferRequirements(BaseModel):
 
 
 class EsimOrderBatchItem(BaseModel):
-    "One new eSIM and its one-time package. Use the accepted checkout price and revision. Top-ups and recurring purchases use their existing individual operations."
+    "One one-time data package for a new or existing eSIM. Set esim_id to top up an existing profile. Use the accepted price and revision. Recurring purchases use their individual operations."
     model_config = ConfigDict(extra="allow")
     offer_id: Annotated[str, Field(
         examples=["eof_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^eof_[0-9a-hjkmnp-tv-z]{26}$",
     )]
+    esim_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        examples=["esm_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^esm_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+    acknowledge_shortened_validity: Annotated[Optional[bool], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Set to true to accept package validity shortened by the existing eSIM's service period. Without acknowledgment, a shortened top-up rejects the batch before admission.",
+    )] = None
     offer_revision: Annotated[int, Field(
         description="Accepted offer revision. A changed revision rejects the entire batch before admission.",
         examples=[3],
@@ -38785,22 +38805,22 @@ class EsimOrderBatchItem(BaseModel):
     )] = None
     display_name: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Display name for the new eSIM.",
+        description="Display name for a new eSIM. Ignored for a top-up.",
         max_length=120,
     )] = None
     tags: Annotated[Optional[List[Tag]], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Tags for the new eSIM.",
+        description="Tags for a new eSIM. Ignored for a top-up.",
         max_length=20,
     )] = None
     metadata: Annotated[Optional[Dict[str, Any]], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Your own key-value data for this eSIM. Maximum 2 KB serialized.",
+        description="Your own key-value data for this purchase, also copied to a new eSIM. A top-up does not change the existing profile metadata. Maximum 2 KB serialized.",
     )] = None
 
 
 class EsimOrderBatchCreate(BaseModel):
-    "Purchase one-time packages for up to 20 new eSIMs in one confirmed request. Each entry creates a separate order, including repeated identical entries."
+    "Purchase up to 20 one-time packages for new or existing eSIMs in one confirmed request. Each entry creates a separate order, including repeated identical entries."
     model_config = ConfigDict(extra="allow")
     orders: Annotated[List[EsimOrderBatchItem], Field(
         description="Purchases in submission order. All entries are validated and admitted together; provisioning and funding outcomes remain independent.",

@@ -77,6 +77,28 @@ def test_unwrap_unknown_event_type_returns_generic_envelope() -> None:
     assert event.root.data == {"foo": "bar"}
 
 
+_OPENED_DATA = (
+    '"email_id":"em_01m9xfg591e7pa79ftk1fz736a","recipient_id":"er_01ky7qc398fmwsc96nt6anrbqs",'
+    '"workspace_id":"ws_01krdgeqcxet5s7t44vh8rt9mg","recipient":"alice@example.com","recipient_role":"to",'
+    '"tags":null,"metadata":null,"broadcast_id":null,"ip_address":"203.0.113.9","user_agent":"Mozilla/5.0"'
+)
+
+
+@pytest.mark.parametrize(
+    ("is_prefetched", "expected"),
+    [("", None), (',"is_prefetched":true', True), (',"is_prefetched":false', False), (',"is_prefetched":null', None)],
+    ids=["recorded-before-the-field", "true", "false", "null"],
+)
+def test_unwrap_email_opened_accepts_every_is_prefetched_shape(is_prefetched: str, expected: bool | None) -> None:
+    # Retries and replays resend the stored body, so an open recorded before
+    # is_prefetched existed arrives without the key and must still unwrap.
+    payload = ('{"type":"email.opened","timestamp":"2026-06-01T17:00:12Z","data":{' + _OPENED_DATA + is_prefetched + "}}").encode()
+    event = client().webhooks.unwrap(payload, _headers(payload))
+    assert event.root.type == "email.opened"
+    assert event.root.data.is_prefetched is expected
+    assert ("is_prefetched" in event.root.data.model_fields_set) is bool(is_prefetched)
+
+
 def test_receiver_only_client_unwraps_without_api_key() -> None:
     payload = b'{"type":"domain.failed","timestamp":"2026-06-01T17:00:12Z","data":{"domain_id":"dom_01krdgeqcxet5s7t44vh8rt9mg","domain":"mail.example.com","workspace_id":"ws_01krdgeqcxet5s7t44vh8rt9mg"}}'
     receiver = Bird(webhook_secret=SECRET)
