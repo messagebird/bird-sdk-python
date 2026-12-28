@@ -34131,6 +34131,7 @@ class VoicePartyEndpointType(StrEnum):
     bridge_pstn = "bridge_pstn"
     bridge_sip = "bridge_sip"
     webhook = "webhook"
+    whatsapp = "whatsapp"
 
 
 class VoicePartySIPEndpoint(BaseModel):
@@ -38422,7 +38423,7 @@ class VoiceCall(BaseModel):
     )] = None
 
 
-class VoiceSequencePhoneNumber(RootModel[str]):
+class VoiceCallAddress(RootModel[str]):
     root: str
 
 
@@ -38454,16 +38455,18 @@ class CreateVoiceCallRequest(BaseModel):
     model_config = ConfigDict(extra="allow")
     from_: Annotated[str, Field(
         alias="from",
-        description="Canonical E.164 phone number, with a leading plus sign and four to fifteen digits.",
-        max_length=16,
+        description="A phone number in E.164 form, such as `+12025550100`, or a WhatsApp number written as `wa` followed by its E.164 form, such as `wa+12025550100`.",
+        examples=["+12025550100"],
+        max_length=18,
         min_length=5,
-        pattern="^\\+[1-9][0-9]{3,14}$",
+        pattern="^(wa)?\\+[1-9][0-9]{3,14}$",
     )]
     to: Annotated[str, Field(
-        description="Canonical E.164 phone number, with a leading plus sign and four to fifteen digits.",
-        max_length=16,
+        description="A phone number in E.164 form, such as `+12025550100`, or a WhatsApp number written as `wa` followed by its E.164 form, such as `wa+12025550100`.",
+        examples=["+12025550100"],
+        max_length=18,
         min_length=5,
-        pattern="^\\+[1-9][0-9]{3,14}$",
+        pattern="^(wa)?\\+[1-9][0-9]{3,14}$",
     )]
     ringing_timeout_seconds: Annotated[Optional[int], Field(
         json_schema_extra={"x-bird-nullable": False},

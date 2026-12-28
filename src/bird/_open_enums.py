@@ -939,6 +939,7 @@ class VoicePartyEndpointType:
     SIP: Final = "sip"
     VOICEMAIL: Final = "voicemail"
     WEBHOOK: Final = "webhook"
+    WHATSAPP: Final = "whatsapp"
 
 
 class VoiceRegistrationNotAcceptingReason:
