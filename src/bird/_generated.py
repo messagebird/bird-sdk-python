@@ -255,6 +255,10 @@ class BrandID(RootModel[str]):
     root: str
 
 
+class EmailTopicID(RootModel[str]):
+    root: str
+
+
 class TemplateSlug(RootModel[str]):
     root: str
 
@@ -3988,6 +3992,12 @@ class EmailMessage(BaseModel):
         min_length=1,
         pattern="^bnd_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
+    topic_id: Annotated[Optional[str], Field(
+        description="The marketing email topic selected when this message was accepted, or `null` when sent without a topic.",
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
 
 
 class EmailMessageList(BaseModel):
@@ -4181,6 +4191,12 @@ class EmailMessageSendRequest(BaseModel):
         min_length=1,
         pattern="^bnd_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
+    topic_id: Annotated[Optional[str], Field(
+        description="Selects a marketing email topic for this send. Only allowed on marketing sends without custom `List-Unsubscribe` headers. Must reference an active topic in this workspace and requires an active Brand. The selected topic stays fixed for scheduled sends and retries.",
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
 
 
 class EmailMessageBatchRequest(BaseModel):
@@ -4246,6 +4262,12 @@ class EmailMessageBatchItem(BaseModel):
         examples=["bnd_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^bnd_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+    topic_id: Annotated[Optional[str], Field(
+        description="The marketing email topic selected for this batch item, or `null` when sent without a topic.",
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
 
 
@@ -4409,6 +4431,7 @@ class EmailEventType(StrEnum):
     email_processed = "email.processed"
     email_rejected = "email.rejected"
     email_scheduled = "email.scheduled"
+    email_topic_unsubscribed = "email.topic_unsubscribed"
     email_unsubscribed = "email.unsubscribed"
 
 
@@ -4442,7 +4465,7 @@ class EmailEvent(BaseModel):
         pattern="^ev_[0-9a-hjkmnp-tv-z]{26}$",
     )]
     type: Annotated[Annotated[Union[EmailEventType, str], Field(union_mode="left_to_right")], Field(
-        description="Type of an event in a message's per-recipient delivery timeline.\n\n- `email.scheduled`: We accepted a send scheduled for a future time. Fires once for each message regardless of its recipient count.\n- `email.accepted`: We accepted the send and are getting ready to deliver it. Fires once per requested recipient.\n- `email.processed`: We queued the message for delivery to the recipient's mail server.\n- `email.deferred`: The recipient's mail server temporarily refused the message. Delivery remains pending and is retried. Can fire more than once per recipient.\n- `email.delivered`: The recipient's mail server accepted the message.\n- `email.bounced`: Delivery permanently failed at the recipient's mail server.\n- `email.out_of_band_bounce`: A bounce notification arrived after the message had already been accepted for delivery.\n- `email.rejected`: We stopped sending the message, for example because the recipient is suppressed.\n- `email.canceled`: A scheduled send was canceled before it fired. Fires once for each message regardless of its recipient count.\n- `email.opened`: The recipient opened the message. Can fire more than once per recipient.\n- `email.clicked`: The recipient clicked a tracked link in the message. Can fire more than once per recipient.\n- `email.unsubscribed`: The recipient opted out through a tracked unsubscribe link in the message.\n- `email.list_unsubscribed`: The recipient opted out through the one-click unsubscribe control in their mail client.\n- `email.complained`: The recipient reported the message as spam through their mailbox provider.\n\nWe can add new event types to this list over time, so treat a value you do not recognize as a new type rather than as an error.",
+        description="Type of an event in a message's per-recipient delivery timeline.\n\n- `email.scheduled`: We accepted a send scheduled for a future time. Fires once for each message regardless of its recipient count.\n- `email.accepted`: We accepted the send and are getting ready to deliver it. Fires once per requested recipient.\n- `email.processed`: We queued the message for delivery to the recipient's mail server.\n- `email.deferred`: The recipient's mail server temporarily refused the message. Delivery remains pending and is retried. Can fire more than once per recipient.\n- `email.delivered`: The recipient's mail server accepted the message.\n- `email.bounced`: Delivery permanently failed at the recipient's mail server.\n- `email.out_of_band_bounce`: A bounce notification arrived after the message had already been accepted for delivery.\n- `email.rejected`: We stopped sending the message, for example because the recipient is suppressed.\n- `email.canceled`: A scheduled send was canceled before it fired. Fires once for each message regardless of its recipient count.\n- `email.opened`: The recipient opened the message. Can fire more than once per recipient.\n- `email.clicked`: The recipient clicked a tracked link in the message. Can fire more than once per recipient.\n- `email.unsubscribed`: The recipient opted out of all marketing emails through a tracked unsubscribe link in the message.\n- `email.topic_unsubscribed`: The recipient opted out of a specific email topic through the hosted unsubscribe page or one-click topic unsubscribe.\n- `email.list_unsubscribed`: The recipient opted out of all marketing emails through the one-click unsubscribe control in their mail client.\n- `email.complained`: The recipient reported the message as spam through their mailbox provider.\n\nWe can add new event types to this list over time, so treat a value you do not recognize as a new type rather than as an error.",
     )]
     occurred_at: Annotated[str, Field(
         description="When this event occurred.",
@@ -4508,6 +4531,12 @@ class EmailEvent(BaseModel):
     )] = None
     user_agent: Annotated[Optional[str], Field(
         description="Client user-agent string. Present on `email.opened` and `email.clicked` events when available.",
+    )] = None
+    topic_id: Annotated[Optional[str], Field(
+        description="The email topic recorded on this event (for example on `email.topic_unsubscribed` or a topic-scoped send event), or `null` when not topic-scoped.",
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
 
 
@@ -5077,6 +5106,15 @@ class EmailBroadcast(BaseModel):
         min_length=1,
         pattern="^bnd_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
+    topic_id: Annotated[Optional[str], Field(
+        description="The marketing email topic selected for this broadcast, or `null` when no topic is set.",
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+    skip_counts: Annotated[Optional[Dict[str, int]], Field(
+        description="Aggregate counts of audience contacts skipped when this broadcast was prepared, keyed by skip reason (such as `topic_unsubscribed` and `topic_not_subscribed`). Returns `null` before preparation or when no skips were recorded.",
+    )] = None
 
 
 class EmailBroadcastList(BaseModel):
@@ -5225,6 +5263,12 @@ class EmailBroadcastCreateRequest(BaseModel):
         examples=["bnd_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^bnd_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+    topic_id: Annotated[Optional[str], Field(
+        description="Selects an active marketing email topic for this broadcast. Only allowed when `category` is `marketing`. Unknown, foreign, or archived topics return `422`. The selected topic stays fixed through delivery and retries.",
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
 
 
@@ -5389,6 +5433,12 @@ class EmailBroadcastUpdateRequest(BaseModel):
         examples=["bnd_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^bnd_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+    topic_id: Annotated[Optional[str], Field(
+        description="Changes the marketing email topic while this broadcast is a draft. Omission keeps the current selection; `null` clears it. Only allowed when `category` is `marketing`. Unknown, foreign, or archived topics, or changing the topic on a scheduled broadcast, return `422`.",
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
 
 
@@ -5919,6 +5969,12 @@ class EmailBroadcastTestResult(BaseModel):
         examples=["bnd_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^bnd_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+    topic_id: Annotated[Optional[str], Field(
+        description="The marketing email topic selected when this message was accepted, or `null` when sent without a topic.",
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
 
 
@@ -6532,6 +6588,12 @@ class PreferenceIndividualCreate(BaseModel):
         examples=["bnd_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^bnd_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+    topic_id: Annotated[Optional[str], Field(
+        description="Limit an email preference statement to one email topic. Supported only on the email channel with `non_transactional` coverage. Opt-outs are accepted on archived topics; grants on archived topics return `422`.",
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
 
 
@@ -19634,7 +19696,7 @@ class WhatsAppBusinessAccount(BaseModel):
         min_length=1,
     )]
     name: Annotated[str, Field(
-        description="The account's name, as WhatsApp reports it.",
+        description="The account's display name as WhatsApp reports it, or a fallback label derived from its active connected phone number when WhatsApp has not reported one.",
         examples=["Acme Inc"],
         min_length=1,
     )]
@@ -23652,6 +23714,21 @@ class SuppressionCreate(BaseModel):
         examples=["user@example.com"],
         min_length=5,
     )]
+
+
+class EmailTopicDefault(StrEnum):
+    subscribed = "subscribed"
+    unsubscribed = "unsubscribed"
+
+
+class EmailTopicOneClick(StrEnum):
+    topic = "topic"
+    all_marketing = "all_marketing"
+
+
+class EmailTopicVisibility(StrEnum):
+    public = "public"
+    private = "private"
 
 
 class EmailCompetitivePeriod(BaseModel):
@@ -28810,6 +28887,11 @@ class WebhookEventType(StrEnum):
     email_received = "email.received"
     email_rejected = "email.rejected"
     email_scheduled = "email.scheduled"
+    email_topic_archived = "email.topic.archived"
+    email_topic_created = "email.topic.created"
+    email_topic_restored = "email.topic.restored"
+    email_topic_updated = "email.topic.updated"
+    email_topic_unsubscribed = "email.topic_unsubscribed"
     email_unsubscribed = "email.unsubscribed"
     email_mailbox_message_delivered = "email_mailbox.message_delivered"
     email_mailbox_message_failed = "email_mailbox.message_failed"
@@ -29730,20 +29812,20 @@ class EventEmailAcceptedData(BaseModel):
         description="Envelope position of a recipient on an outbound email event.",
     )]
     tags: Annotated[Optional[List[Tag]], Field(
-        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
+        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
     )]
     metadata: Annotated[Optional[Dict[str, Any]], Field(
-        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
+        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
     )]
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed` and `email.list_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
+        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
         examples=["INV-1234"],
         max_length=255,
         min_length=1,
     )] = None
     broadcast_id: Annotated[Optional[str], Field(
-        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed` and `email.list_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those two events null does not rule a broadcast out.",
+        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.",
         examples=["eb_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^eb_[0-9a-hjkmnp-tv-z]{26}$",
@@ -29809,20 +29891,20 @@ class EventEmailBouncedData(BaseModel):
         description="Envelope position of a recipient on an outbound email event.",
     )]
     tags: Annotated[Optional[List[Tag]], Field(
-        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
+        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
     )]
     metadata: Annotated[Optional[Dict[str, Any]], Field(
-        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
+        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
     )]
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed` and `email.list_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
+        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
         examples=["INV-1234"],
         max_length=255,
         min_length=1,
     )] = None
     broadcast_id: Annotated[Optional[str], Field(
-        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed` and `email.list_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those two events null does not rule a broadcast out.",
+        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.",
         examples=["eb_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^eb_[0-9a-hjkmnp-tv-z]{26}$",
@@ -29953,20 +30035,20 @@ class EventEmailClickedData(BaseModel):
         description="Envelope position of a recipient on an outbound email event.",
     )]
     tags: Annotated[Optional[List[Tag]], Field(
-        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
+        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
     )]
     metadata: Annotated[Optional[Dict[str, Any]], Field(
-        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
+        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
     )]
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed` and `email.list_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
+        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
         examples=["INV-1234"],
         max_length=255,
         min_length=1,
     )] = None
     broadcast_id: Annotated[Optional[str], Field(
-        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed` and `email.list_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those two events null does not rule a broadcast out.",
+        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.",
         examples=["eb_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^eb_[0-9a-hjkmnp-tv-z]{26}$",
@@ -30037,20 +30119,20 @@ class EventEmailComplainedData(BaseModel):
         description="Envelope position of a recipient on an outbound email event.",
     )]
     tags: Annotated[Optional[List[Tag]], Field(
-        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
+        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
     )]
     metadata: Annotated[Optional[Dict[str, Any]], Field(
-        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
+        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
     )]
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed` and `email.list_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
+        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
         examples=["INV-1234"],
         max_length=255,
         min_length=1,
     )] = None
     broadcast_id: Annotated[Optional[str], Field(
-        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed` and `email.list_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those two events null does not rule a broadcast out.",
+        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.",
         examples=["eb_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^eb_[0-9a-hjkmnp-tv-z]{26}$",
@@ -30112,20 +30194,20 @@ class EventEmailDeferredData(BaseModel):
         description="Envelope position of a recipient on an outbound email event.",
     )]
     tags: Annotated[Optional[List[Tag]], Field(
-        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
+        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
     )]
     metadata: Annotated[Optional[Dict[str, Any]], Field(
-        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
+        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
     )]
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed` and `email.list_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
+        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
         examples=["INV-1234"],
         max_length=255,
         min_length=1,
     )] = None
     broadcast_id: Annotated[Optional[str], Field(
-        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed` and `email.list_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those two events null does not rule a broadcast out.",
+        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.",
         examples=["eb_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^eb_[0-9a-hjkmnp-tv-z]{26}$",
@@ -30200,20 +30282,20 @@ class EventEmailDeliveredData(BaseModel):
         description="Envelope position of a recipient on an outbound email event.",
     )]
     tags: Annotated[Optional[List[Tag]], Field(
-        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
+        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
     )]
     metadata: Annotated[Optional[Dict[str, Any]], Field(
-        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
+        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
     )]
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed` and `email.list_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
+        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
         examples=["INV-1234"],
         max_length=255,
         min_length=1,
     )] = None
     broadcast_id: Annotated[Optional[str], Field(
-        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed` and `email.list_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those two events null does not rule a broadcast out.",
+        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.",
         examples=["eb_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^eb_[0-9a-hjkmnp-tv-z]{26}$",
@@ -30271,20 +30353,20 @@ class EventEmailListUnsubscribedData(BaseModel):
         description="Envelope position of a recipient on an outbound email event.",
     )]
     tags: Annotated[Optional[List[Tag]], Field(
-        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
+        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
     )]
     metadata: Annotated[Optional[Dict[str, Any]], Field(
-        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
+        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
     )]
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed` and `email.list_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
+        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
         examples=["INV-1234"],
         max_length=255,
         min_length=1,
     )] = None
     broadcast_id: Annotated[Optional[str], Field(
-        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed` and `email.list_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those two events null does not rule a broadcast out.",
+        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.",
         examples=["eb_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^eb_[0-9a-hjkmnp-tv-z]{26}$",
@@ -30342,20 +30424,20 @@ class EventEmailOpenedData(BaseModel):
         description="Envelope position of a recipient on an outbound email event.",
     )]
     tags: Annotated[Optional[List[Tag]], Field(
-        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
+        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
     )]
     metadata: Annotated[Optional[Dict[str, Any]], Field(
-        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
+        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
     )]
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed` and `email.list_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
+        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
         examples=["INV-1234"],
         max_length=255,
         min_length=1,
     )] = None
     broadcast_id: Annotated[Optional[str], Field(
-        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed` and `email.list_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those two events null does not rule a broadcast out.",
+        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.",
         examples=["eb_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^eb_[0-9a-hjkmnp-tv-z]{26}$",
@@ -30425,20 +30507,20 @@ class EventEmailOutOfBandBounceData(BaseModel):
         description="Envelope position of a recipient on an outbound email event.",
     )]
     tags: Annotated[Optional[List[Tag]], Field(
-        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
+        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
     )]
     metadata: Annotated[Optional[Dict[str, Any]], Field(
-        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
+        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
     )]
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed` and `email.list_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
+        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
         examples=["INV-1234"],
         max_length=255,
         min_length=1,
     )] = None
     broadcast_id: Annotated[Optional[str], Field(
-        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed` and `email.list_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those two events null does not rule a broadcast out.",
+        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.",
         examples=["eb_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^eb_[0-9a-hjkmnp-tv-z]{26}$",
@@ -30517,20 +30599,20 @@ class EventEmailProcessedData(BaseModel):
         description="Envelope position of a recipient on an outbound email event.",
     )]
     tags: Annotated[Optional[List[Tag]], Field(
-        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
+        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
     )]
     metadata: Annotated[Optional[Dict[str, Any]], Field(
-        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
+        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
     )]
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed` and `email.list_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
+        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
         examples=["INV-1234"],
         max_length=255,
         min_length=1,
     )] = None
     broadcast_id: Annotated[Optional[str], Field(
-        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed` and `email.list_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those two events null does not rule a broadcast out.",
+        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.",
         examples=["eb_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^eb_[0-9a-hjkmnp-tv-z]{26}$",
@@ -30682,20 +30764,20 @@ class EventEmailRejectedData(BaseModel):
         description="Envelope position of a recipient on an outbound email event.",
     )]
     tags: Annotated[Optional[List[Tag]], Field(
-        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
+        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
     )]
     metadata: Annotated[Optional[Dict[str, Any]], Field(
-        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
+        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
     )]
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed` and `email.list_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
+        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
         examples=["INV-1234"],
         max_length=255,
         min_length=1,
     )] = None
     broadcast_id: Annotated[Optional[str], Field(
-        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed` and `email.list_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those two events null does not rule a broadcast out.",
+        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.",
         examples=["eb_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^eb_[0-9a-hjkmnp-tv-z]{26}$",
@@ -30786,6 +30868,304 @@ class EventEmailScheduled(BaseModel):
     )]
 
 
+class EventEmailTopicArchivedData(BaseModel):
+    "Identity and configuration fields shared by every email topic lifecycle event."
+    model_config = ConfigDict(extra="allow")
+    topic_id: Annotated[str, Field(
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    workspace_id: Annotated[str, Field(
+        examples=["ws_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^ws_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    name: Annotated[str, Field(
+        description="Current topic name shown to recipients.",
+        examples=["Newsletter"],
+        max_length=100,
+        min_length=1,
+    )]
+    description: Annotated[Optional[str], Field(
+        description="Optional description shown to recipients, or `null` when unset.",
+        examples=["Monthly product news and guides."],
+        max_length=500,
+    )]
+    default: Annotated[EmailTopicDefault, Field(
+        description="Who receives marketing emails naming this topic when they have not recorded a choice for it:\n\n- `subscribed`: Everyone receives the topic until they opt out.\n- `unsubscribed`: Only people who have explicitly opted in for this topic and Brand receive it.\n\nFixed at creation and cannot be changed later.",
+    )]
+    one_click: Annotated[EmailTopicOneClick, Field(
+        description="What the mailbox one-click Unsubscribe button stops for an email sent under this topic:\n\n- `topic`: Stops only this topic for the sending Brand.\n- `all_marketing`: Stops all marketing email from the sending Brand.\n\nRequired when creating a topic, with no default. Updating this setting applies to emails sent afterward; links already sent keep the scope recorded when they were sent.",
+    )]
+    visibility: Annotated[EmailTopicVisibility, Field(
+        description="Which recipient unsubscribe pages list this topic as a switch:\n\n- `public`: Listed on every recipient page for this workspace.\n- `private`: Listed only when the page was opened from an email of this topic.",
+    )]
+    archived_at: Annotated[Optional[str], Field(
+        description="When this topic was archived, or `null` while active.",
+    )]
+
+
+class EventEmailTopicArchived(BaseModel):
+    "A workspace email topic was archived."
+    model_config = ConfigDict(extra="allow")
+    type: Annotated[Literal["email.topic.archived"], Field(
+        description="Always `email.topic.archived` for this event.",
+    )]
+    timestamp: Annotated[str, Field(
+        description="When the topic was archived.",
+        examples=["2026-05-21T12:00:00Z"],
+        min_length=1,
+    )]
+    data: Annotated[EventEmailTopicArchivedData, Field(
+        description="Payload of the `email.topic.archived` event.",
+    )]
+
+
+class EventEmailTopicCreatedData(BaseModel):
+    "Identity and configuration fields shared by every email topic lifecycle event."
+    model_config = ConfigDict(extra="allow")
+    topic_id: Annotated[str, Field(
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    workspace_id: Annotated[str, Field(
+        examples=["ws_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^ws_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    name: Annotated[str, Field(
+        description="Current topic name shown to recipients.",
+        examples=["Newsletter"],
+        max_length=100,
+        min_length=1,
+    )]
+    description: Annotated[Optional[str], Field(
+        description="Optional description shown to recipients, or `null` when unset.",
+        examples=["Monthly product news and guides."],
+        max_length=500,
+    )]
+    default: Annotated[EmailTopicDefault, Field(
+        description="Who receives marketing emails naming this topic when they have not recorded a choice for it:\n\n- `subscribed`: Everyone receives the topic until they opt out.\n- `unsubscribed`: Only people who have explicitly opted in for this topic and Brand receive it.\n\nFixed at creation and cannot be changed later.",
+    )]
+    one_click: Annotated[EmailTopicOneClick, Field(
+        description="What the mailbox one-click Unsubscribe button stops for an email sent under this topic:\n\n- `topic`: Stops only this topic for the sending Brand.\n- `all_marketing`: Stops all marketing email from the sending Brand.\n\nRequired when creating a topic, with no default. Updating this setting applies to emails sent afterward; links already sent keep the scope recorded when they were sent.",
+    )]
+    visibility: Annotated[EmailTopicVisibility, Field(
+        description="Which recipient unsubscribe pages list this topic as a switch:\n\n- `public`: Listed on every recipient page for this workspace.\n- `private`: Listed only when the page was opened from an email of this topic.",
+    )]
+    archived_at: Annotated[Optional[str], Field(
+        description="When this topic was archived, or `null` while active.",
+    )]
+
+
+class EventEmailTopicCreated(BaseModel):
+    "A workspace email topic was created."
+    model_config = ConfigDict(extra="allow")
+    type: Annotated[Literal["email.topic.created"], Field(
+        description="Always `email.topic.created` for this event.",
+    )]
+    timestamp: Annotated[str, Field(
+        description="When the topic was created.",
+        examples=["2026-05-21T12:00:00Z"],
+        min_length=1,
+    )]
+    data: Annotated[EventEmailTopicCreatedData, Field(
+        description="Payload of the `email.topic.created` event.",
+    )]
+
+
+class EventEmailTopicRestoredData(BaseModel):
+    "Identity and configuration fields shared by every email topic lifecycle event."
+    model_config = ConfigDict(extra="allow")
+    topic_id: Annotated[str, Field(
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    workspace_id: Annotated[str, Field(
+        examples=["ws_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^ws_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    name: Annotated[str, Field(
+        description="Current topic name shown to recipients.",
+        examples=["Newsletter"],
+        max_length=100,
+        min_length=1,
+    )]
+    description: Annotated[Optional[str], Field(
+        description="Optional description shown to recipients, or `null` when unset.",
+        examples=["Monthly product news and guides."],
+        max_length=500,
+    )]
+    default: Annotated[EmailTopicDefault, Field(
+        description="Who receives marketing emails naming this topic when they have not recorded a choice for it:\n\n- `subscribed`: Everyone receives the topic until they opt out.\n- `unsubscribed`: Only people who have explicitly opted in for this topic and Brand receive it.\n\nFixed at creation and cannot be changed later.",
+    )]
+    one_click: Annotated[EmailTopicOneClick, Field(
+        description="What the mailbox one-click Unsubscribe button stops for an email sent under this topic:\n\n- `topic`: Stops only this topic for the sending Brand.\n- `all_marketing`: Stops all marketing email from the sending Brand.\n\nRequired when creating a topic, with no default. Updating this setting applies to emails sent afterward; links already sent keep the scope recorded when they were sent.",
+    )]
+    visibility: Annotated[EmailTopicVisibility, Field(
+        description="Which recipient unsubscribe pages list this topic as a switch:\n\n- `public`: Listed on every recipient page for this workspace.\n- `private`: Listed only when the page was opened from an email of this topic.",
+    )]
+    archived_at: Annotated[Optional[str], Field(
+        description="When this topic was archived, or `null` while active.",
+    )]
+
+
+class EventEmailTopicRestored(BaseModel):
+    "An archived workspace email topic was restored to active status."
+    model_config = ConfigDict(extra="allow")
+    type: Annotated[Literal["email.topic.restored"], Field(
+        description="Always `email.topic.restored` for this event.",
+    )]
+    timestamp: Annotated[str, Field(
+        description="When the topic was restored.",
+        examples=["2026-05-21T12:00:00Z"],
+        min_length=1,
+    )]
+    data: Annotated[EventEmailTopicRestoredData, Field(
+        description="Payload of the `email.topic.restored` event.",
+    )]
+
+
+class EventEmailTopicUpdatedData(BaseModel):
+    "Identity and configuration fields shared by every email topic lifecycle event."
+    model_config = ConfigDict(extra="allow")
+    topic_id: Annotated[str, Field(
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    workspace_id: Annotated[str, Field(
+        examples=["ws_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^ws_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    name: Annotated[str, Field(
+        description="Current topic name shown to recipients.",
+        examples=["Newsletter"],
+        max_length=100,
+        min_length=1,
+    )]
+    description: Annotated[Optional[str], Field(
+        description="Optional description shown to recipients, or `null` when unset.",
+        examples=["Monthly product news and guides."],
+        max_length=500,
+    )]
+    default: Annotated[EmailTopicDefault, Field(
+        description="Who receives marketing emails naming this topic when they have not recorded a choice for it:\n\n- `subscribed`: Everyone receives the topic until they opt out.\n- `unsubscribed`: Only people who have explicitly opted in for this topic and Brand receive it.\n\nFixed at creation and cannot be changed later.",
+    )]
+    one_click: Annotated[EmailTopicOneClick, Field(
+        description="What the mailbox one-click Unsubscribe button stops for an email sent under this topic:\n\n- `topic`: Stops only this topic for the sending Brand.\n- `all_marketing`: Stops all marketing email from the sending Brand.\n\nRequired when creating a topic, with no default. Updating this setting applies to emails sent afterward; links already sent keep the scope recorded when they were sent.",
+    )]
+    visibility: Annotated[EmailTopicVisibility, Field(
+        description="Which recipient unsubscribe pages list this topic as a switch:\n\n- `public`: Listed on every recipient page for this workspace.\n- `private`: Listed only when the page was opened from an email of this topic.",
+    )]
+    archived_at: Annotated[Optional[str], Field(
+        description="When this topic was archived, or `null` while active.",
+    )]
+
+
+class EventEmailTopicUpdated(BaseModel):
+    "A workspace email topic was updated."
+    model_config = ConfigDict(extra="allow")
+    type: Annotated[Literal["email.topic.updated"], Field(
+        description="Always `email.topic.updated` for this event.",
+    )]
+    timestamp: Annotated[str, Field(
+        description="When the topic was updated.",
+        examples=["2026-05-21T12:00:00Z"],
+        min_length=1,
+    )]
+    data: Annotated[EventEmailTopicUpdatedData, Field(
+        description="Payload of the `email.topic.updated` event.",
+    )]
+
+
+class EmailTopicUnsubscribeMethod(StrEnum):
+    link = "link"
+    list_unsubscribe = "list_unsubscribe"
+
+
+class EventEmailTopicUnsubscribedData(BaseModel):
+    "Identity fields shared by every email lifecycle event payload."
+    model_config = ConfigDict(extra="allow")
+    email_id: Annotated[str, Field(
+        examples=["em_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^em_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    recipient_id: Annotated[str, Field(
+        examples=["er_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^er_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    workspace_id: Annotated[str, Field(
+        examples=["ws_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^ws_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    recipient: Annotated[str, Field(
+        description="Recipient address as it appeared on the envelope.",
+        examples=["alice@bird.com"],
+        min_length=1,
+    )]
+    recipient_role: Annotated[RecipientRole, Field(
+        description="Envelope position of a recipient on an outbound email event.",
+    )]
+    tags: Annotated[Optional[List[Tag]], Field(
+        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
+    )]
+    metadata: Annotated[Optional[Dict[str, Any]], Field(
+        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
+    )]
+    reference: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
+        examples=["INV-1234"],
+        max_length=255,
+        min_length=1,
+    )] = None
+    broadcast_id: Annotated[Optional[str], Field(
+        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.",
+        examples=["eb_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^eb_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    brand_id: Annotated[Optional[str], Field(
+        description="The business whose email preferences and unsubscribe page apply.",
+        examples=["bnd_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^bnd_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+    topic_id: Annotated[str, Field(
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    method: Annotated[EmailTopicUnsubscribeMethod, Field(
+        description="How the recipient unsubscribed from the email topic:\n\n- `link`: Confirmed through the hosted unsubscribe page or topic preference switches.\n- `list_unsubscribe`: Triggered via an RFC 8058 mailbox one-click `List-Unsubscribe` action.",
+    )]
+
+
+class EventEmailTopicUnsubscribed(BaseModel):
+    "The recipient opted out of a specific email topic through the hosted unsubscribe page or one-click topic unsubscribe. Does not imply an all-marketing opt-out."
+    model_config = ConfigDict(extra="allow")
+    type: Annotated[Literal["email.topic_unsubscribed"], Field(
+        description="Always `email.topic_unsubscribed` for this event.",
+    )]
+    timestamp: Annotated[str, Field(
+        description="Time the topic unsubscribe was recorded.",
+        examples=["2026-05-21T12:00:00Z"],
+        min_length=1,
+    )]
+    data: Annotated[EventEmailTopicUnsubscribedData, Field(
+        description="Payload of the `email.topic_unsubscribed` event.",
+    )]
+
+
 class EventEmailUnsubscribedData(BaseModel):
     "Identity fields shared by every email lifecycle event payload."
     model_config = ConfigDict(extra="allow")
@@ -30813,20 +31193,20 @@ class EventEmailUnsubscribedData(BaseModel):
         description="Envelope position of a recipient on an outbound email event.",
     )]
     tags: Annotated[Optional[List[Tag]], Field(
-        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
+        description="Tags from the send request when available. Null when no tags were supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Correlate using workspace_id and email_id even when tags are null.",
     )]
     metadata: Annotated[Optional[Dict[str, Any]], Field(
-        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed and email.list_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
+        description="Metadata from the send request when available. Null when no metadata was supplied. On email.unsubscribed, email.list_unsubscribed, and email.topic_unsubscribed from Bird unsubscribe links, null for individual sends and when broadcast context is unavailable. Keep a mapping from workspace_id and email_id to your own records for correlation.",
     )]
     reference: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed` and `email.list_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
+        description="The `reference` from the send request, echoed on the message's events. Absent when the send set none, and on `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed` events Bird records from its own unsubscribe links, which carry no send fields.",
         examples=["INV-1234"],
         max_length=255,
         min_length=1,
     )] = None
     broadcast_id: Annotated[Optional[str], Field(
-        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed` and `email.list_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those two events null does not rule a broadcast out.",
+        description="The broadcast this send went out as part of, echoed on every per-recipient event for the send so you can attribute engagement to the broadcast without an extra lookup. Null when the send was not part of a broadcast. On `email.unsubscribed`, `email.list_unsubscribed`, and `email.topic_unsubscribed`, null can also mean the recipient used an unsubscribe link that names no broadcast, so on those events null does not rule a broadcast out.",
         examples=["eb_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^eb_[0-9a-hjkmnp-tv-z]{26}$",
@@ -33741,8 +34121,8 @@ class WebhookTestResponseStatus(StrEnum):
     failed = "failed"
 
 
-class WebhookEvent(RootModel[EventAMBAccepted | EventAMBAuthenticationUpdated | EventAMBConversationClosed | EventAMBConversationReopened | EventAMBConversationStarted | EventAMBInvitationAccepted | EventAMBInvitationDeclined | EventAMBInvitationRejected | EventAMBInvitationSendFailed | EventAMBInvitationSent | EventAMBPaymentUpdated | EventAMBReceived | EventAMBRejected | EventAMBSendFailed | EventAMBSent | EventAMBSuppressionCreated | EventDomainFailed | EventDomainVerified | EventEmailAccepted | EventEmailBounced | EventEmailCanceled | EventEmailClicked | EventEmailComplained | EventEmailDeferred | EventEmailDelivered | EventEmailListUnsubscribed | EventEmailOpened | EventEmailOutOfBandBounce | EventEmailProcessed | EventEmailReceived | EventEmailRejected | EventEmailScheduled | EventEmailUnsubscribed | EventEmailMailboxMessageDelivered | EventEmailMailboxMessageFailed | EventEmailMailboxMessageReceived | EventEmailMailboxMessageSent | EventEmailMailboxSuspended | EventEmailMailboxThreadCreated | EventEmailSuppressionCreated | EventPreferenceDeleted | EventPreferenceGranted | EventPreferenceRevoked | EventSMSAccepted | EventSMSDelivered | EventSMSExpired | EventSMSFailed | EventSMSReceived | EventSMSRejected | EventSMSSent | EventSMSUndelivered | EventSMSSuppressionCreated | EventVerifyAttemptDelivered | EventVerifyAttemptSent | EventVerifyAttemptUndelivered | EventVerifyVerificationCreated | EventVerifyVerificationFailed | EventVerifyVerificationVerified | EventVoiceCallAnswered | EventVoiceCallEnded | EventVoiceCallInitiated | EventVoiceCallTranscriptCompleted | EventWhatsAppAccepted | EventWhatsAppDelivered | EventWhatsAppFailed | EventWhatsAppGroupJoinRequestCreated | EventWhatsAppGroupJoinRequestRevoked | EventWhatsAppReacted | EventWhatsAppRead | EventWhatsAppReceived | EventWhatsAppRejected | EventWhatsAppSent | EventWhatsAppSuppressionCreated]):
-    root: EventAMBAccepted | EventAMBAuthenticationUpdated | EventAMBConversationClosed | EventAMBConversationReopened | EventAMBConversationStarted | EventAMBInvitationAccepted | EventAMBInvitationDeclined | EventAMBInvitationRejected | EventAMBInvitationSendFailed | EventAMBInvitationSent | EventAMBPaymentUpdated | EventAMBReceived | EventAMBRejected | EventAMBSendFailed | EventAMBSent | EventAMBSuppressionCreated | EventDomainFailed | EventDomainVerified | EventEmailAccepted | EventEmailBounced | EventEmailCanceled | EventEmailClicked | EventEmailComplained | EventEmailDeferred | EventEmailDelivered | EventEmailListUnsubscribed | EventEmailOpened | EventEmailOutOfBandBounce | EventEmailProcessed | EventEmailReceived | EventEmailRejected | EventEmailScheduled | EventEmailUnsubscribed | EventEmailMailboxMessageDelivered | EventEmailMailboxMessageFailed | EventEmailMailboxMessageReceived | EventEmailMailboxMessageSent | EventEmailMailboxSuspended | EventEmailMailboxThreadCreated | EventEmailSuppressionCreated | EventPreferenceDeleted | EventPreferenceGranted | EventPreferenceRevoked | EventSMSAccepted | EventSMSDelivered | EventSMSExpired | EventSMSFailed | EventSMSReceived | EventSMSRejected | EventSMSSent | EventSMSUndelivered | EventSMSSuppressionCreated | EventVerifyAttemptDelivered | EventVerifyAttemptSent | EventVerifyAttemptUndelivered | EventVerifyVerificationCreated | EventVerifyVerificationFailed | EventVerifyVerificationVerified | EventVoiceCallAnswered | EventVoiceCallEnded | EventVoiceCallInitiated | EventVoiceCallTranscriptCompleted | EventWhatsAppAccepted | EventWhatsAppDelivered | EventWhatsAppFailed | EventWhatsAppGroupJoinRequestCreated | EventWhatsAppGroupJoinRequestRevoked | EventWhatsAppReacted | EventWhatsAppRead | EventWhatsAppReceived | EventWhatsAppRejected | EventWhatsAppSent | EventWhatsAppSuppressionCreated
+class WebhookEvent(RootModel[EventAMBAccepted | EventAMBAuthenticationUpdated | EventAMBConversationClosed | EventAMBConversationReopened | EventAMBConversationStarted | EventAMBInvitationAccepted | EventAMBInvitationDeclined | EventAMBInvitationRejected | EventAMBInvitationSendFailed | EventAMBInvitationSent | EventAMBPaymentUpdated | EventAMBReceived | EventAMBRejected | EventAMBSendFailed | EventAMBSent | EventAMBSuppressionCreated | EventDomainFailed | EventDomainVerified | EventEmailAccepted | EventEmailBounced | EventEmailCanceled | EventEmailClicked | EventEmailComplained | EventEmailDeferred | EventEmailDelivered | EventEmailListUnsubscribed | EventEmailOpened | EventEmailOutOfBandBounce | EventEmailProcessed | EventEmailReceived | EventEmailRejected | EventEmailScheduled | EventEmailTopicArchived | EventEmailTopicCreated | EventEmailTopicRestored | EventEmailTopicUpdated | EventEmailTopicUnsubscribed | EventEmailUnsubscribed | EventEmailMailboxMessageDelivered | EventEmailMailboxMessageFailed | EventEmailMailboxMessageReceived | EventEmailMailboxMessageSent | EventEmailMailboxSuspended | EventEmailMailboxThreadCreated | EventEmailSuppressionCreated | EventPreferenceDeleted | EventPreferenceGranted | EventPreferenceRevoked | EventSMSAccepted | EventSMSDelivered | EventSMSExpired | EventSMSFailed | EventSMSReceived | EventSMSRejected | EventSMSSent | EventSMSUndelivered | EventSMSSuppressionCreated | EventVerifyAttemptDelivered | EventVerifyAttemptSent | EventVerifyAttemptUndelivered | EventVerifyVerificationCreated | EventVerifyVerificationFailed | EventVerifyVerificationVerified | EventVoiceCallAnswered | EventVoiceCallEnded | EventVoiceCallInitiated | EventVoiceCallTranscriptCompleted | EventWhatsAppAccepted | EventWhatsAppDelivered | EventWhatsAppFailed | EventWhatsAppGroupJoinRequestCreated | EventWhatsAppGroupJoinRequestRevoked | EventWhatsAppReacted | EventWhatsAppRead | EventWhatsAppReceived | EventWhatsAppRejected | EventWhatsAppSent | EventWhatsAppSuppressionCreated]):
+    root: EventAMBAccepted | EventAMBAuthenticationUpdated | EventAMBConversationClosed | EventAMBConversationReopened | EventAMBConversationStarted | EventAMBInvitationAccepted | EventAMBInvitationDeclined | EventAMBInvitationRejected | EventAMBInvitationSendFailed | EventAMBInvitationSent | EventAMBPaymentUpdated | EventAMBReceived | EventAMBRejected | EventAMBSendFailed | EventAMBSent | EventAMBSuppressionCreated | EventDomainFailed | EventDomainVerified | EventEmailAccepted | EventEmailBounced | EventEmailCanceled | EventEmailClicked | EventEmailComplained | EventEmailDeferred | EventEmailDelivered | EventEmailListUnsubscribed | EventEmailOpened | EventEmailOutOfBandBounce | EventEmailProcessed | EventEmailReceived | EventEmailRejected | EventEmailScheduled | EventEmailTopicArchived | EventEmailTopicCreated | EventEmailTopicRestored | EventEmailTopicUpdated | EventEmailTopicUnsubscribed | EventEmailUnsubscribed | EventEmailMailboxMessageDelivered | EventEmailMailboxMessageFailed | EventEmailMailboxMessageReceived | EventEmailMailboxMessageSent | EventEmailMailboxSuspended | EventEmailMailboxThreadCreated | EventEmailSuppressionCreated | EventPreferenceDeleted | EventPreferenceGranted | EventPreferenceRevoked | EventSMSAccepted | EventSMSDelivered | EventSMSExpired | EventSMSFailed | EventSMSReceived | EventSMSRejected | EventSMSSent | EventSMSUndelivered | EventSMSSuppressionCreated | EventVerifyAttemptDelivered | EventVerifyAttemptSent | EventVerifyAttemptUndelivered | EventVerifyVerificationCreated | EventVerifyVerificationFailed | EventVerifyVerificationVerified | EventVoiceCallAnswered | EventVoiceCallEnded | EventVoiceCallInitiated | EventVoiceCallTranscriptCompleted | EventWhatsAppAccepted | EventWhatsAppDelivered | EventWhatsAppFailed | EventWhatsAppGroupJoinRequestCreated | EventWhatsAppGroupJoinRequestRevoked | EventWhatsAppReacted | EventWhatsAppRead | EventWhatsAppReceived | EventWhatsAppRejected | EventWhatsAppSent | EventWhatsAppSuppressionCreated
 
 
 class WebhookTestResponse(BaseModel):

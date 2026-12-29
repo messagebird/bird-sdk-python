@@ -434,6 +434,7 @@ class EmailEventType:
     EMAIL_PROCESSED: Final = "email.processed"
     EMAIL_REJECTED: Final = "email.rejected"
     EMAIL_SCHEDULED: Final = "email.scheduled"
+    EMAIL_TOPIC_UNSUBSCRIBED: Final = "email.topic_unsubscribed"
     EMAIL_UNSUBSCRIBED: Final = "email.unsubscribed"
 
 

@@ -17,6 +17,7 @@ class ContactsPreferencesListParams(TypedDict, total=False):
     """Query params for ``client.contacts.preferences.list``. Every key is optional."""
 
     brand_id: str
+    topic_id: str
     limit: int
     starting_after: str
     ending_before: str
@@ -28,6 +29,7 @@ class ContactsPreferences(Resource):
         contact_id: str,
         *,
         brand_id: str | None = None,
+        topic_id: str | None = None,
         limit: int | None = None,
         starting_after: str | None = None,
         ending_before: str | None = None,
@@ -42,6 +44,7 @@ class ContactsPreferences(Resource):
         """
         query = {
             "brand_id": brand_id,
+            "topic_id": topic_id,
             "limit": limit,
             "starting_after": starting_after,
             "ending_before": ending_before,
@@ -55,6 +58,7 @@ class AsyncContactsPreferences(AsyncResource):
         contact_id: str,
         *,
         brand_id: str | None = None,
+        topic_id: str | None = None,
         limit: int | None = None,
         starting_after: str | None = None,
         ending_before: str | None = None,
@@ -69,6 +73,7 @@ class AsyncContactsPreferences(AsyncResource):
         """
         query = {
             "brand_id": brand_id,
+            "topic_id": topic_id,
             "limit": limit,
             "starting_after": starting_after,
             "ending_before": ending_before,

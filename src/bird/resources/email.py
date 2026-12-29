@@ -84,6 +84,7 @@ def _send_body(
     scheduled_at: str | datetime | None,
     defaults: EmailDefaults | None,
     brand_id: str | None | Omit = omit,
+    topic_id: str | None | Omit = omit,
 ) -> dict[str, Any]:
     # A per-send value wins; an unset field falls back to the client's EmailDefaults
     #. `from_` maps to the wire field "from" (a Python keyword). `template`
@@ -125,6 +126,7 @@ def _send_body(
         "attachments":  attachments,
         "scheduled_at": scheduled_at.isoformat() if isinstance(scheduled_at, datetime) else scheduled_at,
         "brand_id":     brand_id,
+        "topic_id":     topic_id,
     })
 
 
@@ -164,6 +166,7 @@ def _batch_body(
             scheduled_at=m.get("scheduled_at"),
             defaults=defaults,
             brand_id=m.get("brand_id", omit),
+            topic_id=m.get("topic_id", omit),
         )
         for m in messages
     ]
@@ -222,6 +225,7 @@ class Email(EmailBase):
         attachments: Sequence[Attachment] | None = None,
         scheduled_at: str | datetime | None = None,
         brand_id: str | None | Omit = omit,
+        topic_id: str | None | Omit = omit,
         options: RequestOptions | None = None,
     ) -> EmailMessage:
         """Send an email and return the created message.
@@ -307,7 +311,7 @@ class Email(EmailBase):
             cc=cc, bcc=bcc, reply_to=reply_to, headers=headers, tags=tags,
             metadata=metadata, track_opens=track_opens, track_clicks=track_clicks,
             ip_pool_id=ip_pool_id, category=category, attachments=attachments,
-            scheduled_at=scheduled_at, defaults=self._defaults, brand_id=brand_id,
+            scheduled_at=scheduled_at, defaults=self._defaults, brand_id=brand_id, topic_id=topic_id,
         )
         response = self._client.request("POST", _PATH, body=body, **_opts(options))
         return _parse_response(EmailMessage, response, strict=self._client._strict_response_validation)
@@ -404,6 +408,7 @@ class AsyncEmail(AsyncEmailBase):
         attachments: Sequence[Attachment] | None = None,
         scheduled_at: str | datetime | None = None,
         brand_id: str | None | Omit = omit,
+        topic_id: str | None | Omit = omit,
         options: RequestOptions | None = None,
     ) -> EmailMessage:
         body = _send_body(
@@ -412,7 +417,7 @@ class AsyncEmail(AsyncEmailBase):
             cc=cc, bcc=bcc, reply_to=reply_to, headers=headers, tags=tags,
             metadata=metadata, track_opens=track_opens, track_clicks=track_clicks,
             ip_pool_id=ip_pool_id, category=category, attachments=attachments,
-            scheduled_at=scheduled_at, defaults=self._defaults, brand_id=brand_id,
+            scheduled_at=scheduled_at, defaults=self._defaults, brand_id=brand_id, topic_id=topic_id,
         )
         response = await self._client.request("POST", _PATH, body=body, **_opts(options))
         return _parse_response(EmailMessage, response, strict=self._client._strict_response_validation)
@@ -446,6 +451,7 @@ class EmailWithRawResponse:
         ip_pool_id: str | None = None, category: str | None = None,
         attachments: Sequence[Attachment] | None = None, scheduled_at: str | datetime | None = None,
         brand_id: str | None | Omit = omit,
+        topic_id: str | None | Omit = omit,
         options: RequestOptions | None = None,
     ) -> APIResponse[EmailMessage]:
         body = _send_body(
@@ -454,7 +460,7 @@ class EmailWithRawResponse:
             cc=cc, bcc=bcc, reply_to=reply_to, headers=headers, tags=tags,
             metadata=metadata, track_opens=track_opens, track_clicks=track_clicks,
             ip_pool_id=ip_pool_id, category=category, attachments=attachments,
-            scheduled_at=scheduled_at, defaults=self._defaults, brand_id=brand_id,
+            scheduled_at=scheduled_at, defaults=self._defaults, brand_id=brand_id, topic_id=topic_id,
         )
         return APIResponse(self._client.request("POST", _PATH, body=body, **_opts(options)), EmailMessage, strict=self._client._strict_response_validation)
 
@@ -480,6 +486,7 @@ class AsyncEmailWithRawResponse:
         ip_pool_id: str | None = None, category: str | None = None,
         attachments: Sequence[Attachment] | None = None, scheduled_at: str | datetime | None = None,
         brand_id: str | None | Omit = omit,
+        topic_id: str | None | Omit = omit,
         options: RequestOptions | None = None,
     ) -> APIResponse[EmailMessage]:
         body = _send_body(
@@ -488,7 +495,7 @@ class AsyncEmailWithRawResponse:
             cc=cc, bcc=bcc, reply_to=reply_to, headers=headers, tags=tags,
             metadata=metadata, track_opens=track_opens, track_clicks=track_clicks,
             ip_pool_id=ip_pool_id, category=category, attachments=attachments,
-            scheduled_at=scheduled_at, defaults=self._defaults, brand_id=brand_id,
+            scheduled_at=scheduled_at, defaults=self._defaults, brand_id=brand_id, topic_id=topic_id,
         )
         return APIResponse(await self._client.request("POST", _PATH, body=body, **_opts(options)), EmailMessage, strict=self._client._strict_response_validation)
 

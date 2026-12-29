@@ -99,6 +99,7 @@ class EmailSendParams(_EmailSendRequired, total=False):
     ``parameters``."""
 
     brand_id: str | None | Omit
+    topic_id: str | None | Omit
     from_: EmailAddressInput
     subject: str
     html: str
@@ -290,6 +291,7 @@ class PreferenceCreateParams(_PreferenceCreateRequired, total=False):
     ``datetime`` (serialized to RFC 3339) or an already-wire string."""
 
     brand_id: str | None | Omit
+    topic_id: str | None | Omit
     coverage: str
     sender_scope: str
     source: str
@@ -305,6 +307,7 @@ class BroadcastCreateParams(TypedDict, total=False):
     meaningful alongside ``send``."""
 
     brand_id: str | None | Omit
+    topic_id: str | None | Omit
     from_: EmailAddressInput
     audience_id: str
     template: str

@@ -43,6 +43,7 @@ class BroadcastUpdateParams(TypedDict, total=False):
     from_: EmailAddressInput
     audience_id: str
     brand_id: str | None | Omit
+    topic_id: str | None | Omit
     template: EmailBroadcastTemplateUpdate | None | Omit
     reply_to: Sequence[EmailAddressInput] | None
     headers: Mapping[str, str]
@@ -147,6 +148,7 @@ def _create_body(
     automatic_seeding: Mapping[str, Any] | None | Omit = omit,
     parameter_bindings: Mapping[str, str] | None | Omit = omit,
     parameter_binding_overrides: Mapping[str, Mapping[str, str]] | None | Omit = omit,
+    topic_id: str | None | Omit = omit,
 ) -> dict[str, Any]:
     fields: dict[str, Any] = {
         "from": from_,
@@ -176,6 +178,8 @@ def _create_body(
                 fields[wire] = value
     if not isinstance(brand_id, Omit):
         fields["brand_id"] = brand_id
+    if not isinstance(topic_id, Omit):
+        fields["topic_id"] = topic_id
     fields["automatic_seeding"] = automatic_seeding
     body = to_wire(EmailBroadcastCreateRequest, fields)
     if parameters is not None and not isinstance(parameters, Omit):
@@ -207,6 +211,7 @@ def _update_body(
     category: str | None,
     brand_id: str | None | Omit = omit,
     automatic_seeding: Mapping[str, Any] | None | Omit = omit,
+    topic_id: str | None | Omit = omit,
 ) -> dict[str, Any]:
     body: dict[str, Any] = {}
     if from_ is not None:
@@ -235,6 +240,8 @@ def _update_body(
         body["category"] = category
     if not isinstance(brand_id, Omit):
         body["brand_id"] = brand_id
+    if not isinstance(topic_id, Omit):
+        body["topic_id"] = topic_id
     body["automatic_seeding"] = automatic_seeding
     return to_wire(EmailBroadcastUpdateRequest, body)
 
@@ -282,6 +289,7 @@ class Broadcasts(BroadcastsBase):
         from_: EmailAddressInput | None = None,
         audience_id: str | None = None,
         brand_id: str | None | Omit = omit,
+        topic_id: str | None | Omit = omit,
         template: str | None = None,
         reply_to: Sequence[EmailAddressInput] | None = None,
         headers: Mapping[str, str] | None = None,
@@ -338,7 +346,7 @@ class Broadcasts(BroadcastsBase):
             from_, audience_id, template, reply_to, headers, tags, metadata,
             track_opens, track_clicks, ip_pool_id, category, send, scheduled_at,
             self._defaults, language, parameters, parameter_overrides, brand_id,
-            automatic_seeding, parameter_bindings, parameter_binding_overrides,
+            automatic_seeding, parameter_bindings, parameter_binding_overrides, topic_id,
         )
         return self._write("POST", "/v1/email/broadcasts", body, EmailBroadcast, options)
 
@@ -349,6 +357,7 @@ class Broadcasts(BroadcastsBase):
         from_: EmailAddressInput | None = None,
         audience_id: str | None = None,
         brand_id: str | None | Omit = omit,
+        topic_id: str | None | Omit = omit,
         template: EmailBroadcastTemplateUpdate | None | Omit = omit,
         reply_to: Sequence[EmailAddressInput] | None | Omit = omit,
         headers: Mapping[str, str] | None = None,
@@ -383,7 +392,7 @@ class Broadcasts(BroadcastsBase):
         body = _update_body(
             from_, audience_id, template, reply_to, headers, tags, metadata,
             track_opens, track_clicks, ip_pool_id, category, brand_id,
-            automatic_seeding,
+            automatic_seeding, topic_id,
         )
         return self._write(
             "PATCH",
@@ -547,6 +556,7 @@ class AsyncBroadcasts(AsyncBroadcastsBase):
         from_: EmailAddressInput | None = None,
         audience_id: str | None = None,
         brand_id: str | None | Omit = omit,
+        topic_id: str | None | Omit = omit,
         template: str | None = None,
         reply_to: Sequence[EmailAddressInput] | None = None,
         headers: Mapping[str, str] | None = None,
@@ -571,7 +581,7 @@ class AsyncBroadcasts(AsyncBroadcastsBase):
             from_, audience_id, template, reply_to, headers, tags, metadata,
             track_opens, track_clicks, ip_pool_id, category, send, scheduled_at,
             self._defaults, language, parameters, parameter_overrides, brand_id,
-            automatic_seeding, parameter_bindings, parameter_binding_overrides,
+            automatic_seeding, parameter_bindings, parameter_binding_overrides, topic_id,
         )
         return await self._write("POST", "/v1/email/broadcasts", body, EmailBroadcast, options)
 
@@ -582,6 +592,7 @@ class AsyncBroadcasts(AsyncBroadcastsBase):
         from_: EmailAddressInput | None = None,
         audience_id: str | None = None,
         brand_id: str | None | Omit = omit,
+        topic_id: str | None | Omit = omit,
         template: EmailBroadcastTemplateUpdate | None | Omit = omit,
         reply_to: Sequence[EmailAddressInput] | None | Omit = omit,
         headers: Mapping[str, str] | None = None,
@@ -598,7 +609,7 @@ class AsyncBroadcasts(AsyncBroadcastsBase):
         body = _update_body(
             from_, audience_id, template, reply_to, headers, tags, metadata,
             track_opens, track_clicks, ip_pool_id, category, brand_id,
-            automatic_seeding,
+            automatic_seeding, topic_id,
         )
         return await self._write(
             "PATCH",

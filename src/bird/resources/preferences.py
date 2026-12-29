@@ -47,6 +47,7 @@ class Preferences(PreferencesBase):
         handle: str,
         status: str,
         brand_id: str | None | Omit = omit,
+        topic_id: str | None | Omit = omit,
         coverage: str | None = None,
         sender_scope: str | None = None,
         source: str | None = None,
@@ -90,6 +91,7 @@ class Preferences(PreferencesBase):
                 "source": source,
                 "consented_at": _consented_at_wire(consented_at),
                 "brand_id": brand_id,
+                "topic_id": topic_id,
             },
         )
         return self._write("POST", "/v1/preferences", body, PreferenceWriteResult, options)
@@ -132,6 +134,7 @@ class AsyncPreferences(AsyncPreferencesBase):
         handle: str,
         status: str,
         brand_id: str | None | Omit = omit,
+        topic_id: str | None | Omit = omit,
         coverage: str | None = None,
         sender_scope: str | None = None,
         source: str | None = None,
@@ -150,6 +153,7 @@ class AsyncPreferences(AsyncPreferencesBase):
                 "source": source,
                 "consented_at": _consented_at_wire(consented_at),
                 "brand_id": brand_id,
+                "topic_id": topic_id,
             },
         )
         return await self._write("POST", "/v1/preferences", body, PreferenceWriteResult, options)

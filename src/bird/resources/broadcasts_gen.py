@@ -29,6 +29,7 @@ class BroadcastsListParams(TypedDict, total=False):
     ending_before: str
     status: Sequence[str]
     audience_id: str
+    topic_id: str
     tag: str
     q: str
     created_after: str
@@ -74,6 +75,7 @@ class BroadcastsBase(Resource):
         ending_before: str | None = None,
         status: Sequence[str] | None = None,
         audience_id: str | None = None,
+        topic_id: str | None = None,
         tag: str | None = None,
         q: str | None = None,
         created_after: str | None = None,
@@ -93,6 +95,7 @@ class BroadcastsBase(Resource):
             "ending_before": ending_before,
             "status": status,
             "audience_id": audience_id,
+            "topic_id": topic_id,
             "tag": tag,
             "q": q,
             "created_after": created_after,
@@ -310,6 +313,7 @@ class AsyncBroadcastsBase(AsyncResource):
         ending_before: str | None = None,
         status: Sequence[str] | None = None,
         audience_id: str | None = None,
+        topic_id: str | None = None,
         tag: str | None = None,
         q: str | None = None,
         created_after: str | None = None,
@@ -329,6 +333,7 @@ class AsyncBroadcastsBase(AsyncResource):
             "ending_before": ending_before,
             "status": status,
             "audience_id": audience_id,
+            "topic_id": topic_id,
             "tag": tag,
             "q": q,
             "created_after": created_after,
