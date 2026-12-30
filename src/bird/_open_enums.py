@@ -1029,6 +1029,13 @@ class WhatsAppBusinessVertical:
     TRAVEL: Final = "travel"
 
 
+class WhatsAppCallPermissionResponse:
+    """Values of WhatsAppCallPermissionResponse known at this SDK version (open enum)."""
+
+    ACCEPT: Final = "accept"
+    REJECT: Final = "reject"
+
+
 class WhatsAppConversationControl:
     """Values of WhatsAppConversationControl known at this SDK version (open enum)."""
 
@@ -1103,6 +1110,7 @@ class WhatsAppInteractiveReplyType:
     """Values of WhatsAppInteractiveReplyType known at this SDK version (open enum)."""
 
     BUTTON: Final = "button"
+    CALL_PERMISSION: Final = "call_permission"
     LIST: Final = "list"
 
 
@@ -1110,11 +1118,13 @@ class WhatsAppInteractiveType:
     """Values of WhatsAppInteractiveType known at this SDK version (open enum)."""
 
     BUTTON: Final = "button"
+    CALL_PERMISSION_REQUEST: Final = "call_permission_request"
     CAROUSEL: Final = "carousel"
     CTA_URL: Final = "cta_url"
     LIST: Final = "list"
     LOCATION_REQUEST_MESSAGE: Final = "location_request_message"
     REQUEST_CONTACT_INFO: Final = "request_contact_info"
+    VOICE_CALL: Final = "voice_call"
 
 
 class WhatsAppKeywordOperation:
@@ -1436,6 +1446,7 @@ __all__ = [
     "WhatsAppBusinessPortfolioMarketingMessagesStatus",
     "WhatsAppBusinessVerificationStatus",
     "WhatsAppBusinessVertical",
+    "WhatsAppCallPermissionResponse",
     "WhatsAppConversationControl",
     "WhatsAppConversationEventType",
     "WhatsAppDisplayNameStatus",

@@ -208,6 +208,20 @@ def whatsapp_numbers_profile_get() -> None:
     print(profile.display_name, profile.description)
 
 
+def whatsapp_numbers_calling_get() -> None:
+    calling = client.whatsapp.numbers.calling.get("wan_01krdgeqcxet5s7t44vh8rt9mg")
+    print(calling.enabled, calling.permission_mode, calling.restrictions)
+
+
+def whatsapp_numbers_calling_update() -> None:
+    calling = client.whatsapp.numbers.calling.update(
+        "wan_01krdgeqcxet5s7t44vh8rt9mg",
+        enabled=True,
+        call_button={"enabled": True, "countries": ["NL", "BE"]},
+    )
+    print(calling.enabled, calling.voice_number_id)
+
+
 def whatsapp_numbers_list_events() -> None:
     for event in client.whatsapp.numbers.list_events("wan_01krdgeqcxet5s7t44vh8rt9mg"):
         print(event.created_at, event.type, event.summary)

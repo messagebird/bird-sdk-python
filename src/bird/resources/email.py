@@ -24,6 +24,7 @@ from bird.resources.email_competitive import AsyncEmailCompetitive, EmailCompeti
 from bird.resources.email_inbox_insights import AsyncEmailInboxInsights, EmailInboxInsights
 from bird.resources.email_seeding import AsyncEmailSeeding, EmailSeeding
 from bird.resources.email_stats_gen import AsyncEmailStats, EmailStats
+from bird.resources.email_topics_gen import AsyncEmailTopics, EmailTopics
 from bird._types import (
     Attachment,
     EmailAddressInput,
@@ -187,6 +188,7 @@ class Email(EmailBase):
         super().__init__(client)
         self._defaults = defaults
         self.stats = EmailStats(client)
+        self.topics = EmailTopics(client)
         self.templates = EmailTemplates(client)
         self.blocks = EmailBlocks(client)
         self.mailboxes = EmailMailboxes(client, defaults)
@@ -372,6 +374,7 @@ class AsyncEmail(AsyncEmailBase):
         super().__init__(client)
         self._defaults = defaults
         self.stats = AsyncEmailStats(client)
+        self.topics = AsyncEmailTopics(client)
         self.templates = AsyncEmailTemplates(client)
         self.blocks = AsyncEmailBlocks(client)
         self.mailboxes = AsyncEmailMailboxes(client, defaults)

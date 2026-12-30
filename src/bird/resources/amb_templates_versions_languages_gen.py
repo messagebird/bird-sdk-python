@@ -36,7 +36,7 @@ class AmbTemplatesVersionsLanguages(Resource):
         *,
         options: RequestOptions | None = None,
     ) -> AMBTemplateLanguage:
-        """Read one language's full text, revision, content hash, and update time from a draft, published version, or built-in template's synthetic version."""
+        """Read one language's full content, revision, content hash, and update time from a draft, published version, or built-in template's synthetic version."""
         return self._get(
             f"/v1/amb/templates/{quote(template_ref, safe='')}/versions/{quote(version_id, safe='')}/languages/{quote(language, safe='')}",
             {},
@@ -69,7 +69,7 @@ class AsyncAmbTemplatesVersionsLanguages(AsyncResource):
         *,
         options: RequestOptions | None = None,
     ) -> AMBTemplateLanguage:
-        """Read one language's full text, revision, content hash, and update time from a draft, published version, or built-in template's synthetic version."""
+        """Read one language's full content, revision, content hash, and update time from a draft, published version, or built-in template's synthetic version."""
         return await self._get(
             f"/v1/amb/templates/{quote(template_ref, safe='')}/versions/{quote(version_id, safe='')}/languages/{quote(language, safe='')}",
             {},

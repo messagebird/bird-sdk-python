@@ -18,7 +18,7 @@ class EsimDeliveries(Resource):
         *,
         options: RequestOptions | None = None,
     ) -> EsimDeliveryList:
-        """List the install-credential deliveries sent for this eSIM, newest first, with each delivery's status and failure code. Use this to answer "did the traveler get the email or SMS" without having consumed the webhook events."""
+        """List the install-credential deliveries sent for this eSIM, newest first, with each delivery's status and failure code. Use this to answer "did the traveler get the email or SMS"."""
         return self._get(
             f"/v1/esim/sims/{quote(esim_id, safe='')}/deliveries",
             {},
@@ -34,7 +34,7 @@ class AsyncEsimDeliveries(AsyncResource):
         *,
         options: RequestOptions | None = None,
     ) -> EsimDeliveryList:
-        """List the install-credential deliveries sent for this eSIM, newest first, with each delivery's status and failure code. Use this to answer "did the traveler get the email or SMS" without having consumed the webhook events."""
+        """List the install-credential deliveries sent for this eSIM, newest first, with each delivery's status and failure code. Use this to answer "did the traveler get the email or SMS"."""
         return await self._get(
             f"/v1/esim/sims/{quote(esim_id, safe='')}/deliveries",
             {},

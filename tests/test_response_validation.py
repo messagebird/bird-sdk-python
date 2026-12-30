@@ -774,3 +774,42 @@ def test_a_loose_build_honours_validate_by_name_over_populate_by_name() -> None:
     respx.get(f"{BASE}/v1/things/1").mock(return_value=httpx.Response(200, json={**body, "status": "gone"}))
     loose = _client().get("/v1/things/1", cast_to=Mailbox)
     assert loose.mailbox_id == Mailbox.model_validate({**body, "status": "active"}).mailbox_id is None
+
+
+@pytest.mark.parametrize(
+    ("extra", "expected_org", "expected_limit"),
+    [({}, None, None), ({"organization_unlimited": True, "unlimited": False}, True, False)],
+    ids=["pre-deploy-response", "with-flags"],
+)
+@respx.mock
+def test_strict_workspace_quota_accepts_optional_unlimited_flags(
+    extra: dict[str, bool], expected_org: bool | None, expected_limit: bool | None
+) -> None:
+    # During rollout or replay of a pre-deploy quota update, responses omit the new flags.
+    quota: dict[str, object] = {
+        "key": "email_mailboxes_max",
+        "name": "Mailboxes",
+        "description": "Maximum number of mailboxes.",
+        "unit": "count",
+        "label": "mailboxes",
+        "type": "integer",
+        "kind": "counted",
+        "enforcement": "create",
+        "maximum_value": 1000,
+        "organization_limit": 5,
+        "organization_source": "default",
+        "workspace_limit": None,
+        "limit": 5,
+        "limit_source": "organization",
+        "automatic_limit": None,
+        "allocation_enabled": False,
+        "usage": None,
+        **extra,
+    }
+    respx.get(f"{BASE}/v1/workspace/quotas").mock(
+        return_value=httpx.Response(200, json={"data": [quota], "configuration": "available"})
+    )
+    listed = _client(strict=True).workspace.quotas.list()
+    assert len(listed.data) == 1
+    assert listed.data[0].organization_unlimited is expected_org
+    assert listed.data[0].unlimited is expected_limit

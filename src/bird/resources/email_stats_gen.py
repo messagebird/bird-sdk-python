@@ -36,6 +36,7 @@ from bird._generated import (
     EmailStatsResponse,
     EmailStatsSummary,
     EmailStatsTagsResponse,
+    EmailStatsUnsubscribesResponse,
     EmailTagStatsPoint,
     EmailTemplateStatsPoint,
 )
@@ -367,6 +368,16 @@ class EmailStatsByBroadcastParams(TypedDict, total=False):
     category: str
     sort: str
     limit: int
+
+
+class EmailStatsUnsubscribesParams(TypedDict, total=False):
+    """Query params for ``client.email.stats.unsubscribes``. Every key is optional."""
+
+    from_: str
+    to: str
+    timezone: str
+    broadcast_id: str
+    brand_id: str
 
 
 class EmailStats(Resource):
@@ -1505,6 +1516,37 @@ class EmailStats(Resource):
         }
         return SyncPage(self._client, "/v1/email/stats/broadcasts", query, EmailBroadcastStatsPoint, options)
 
+    def unsubscribes(
+        self,
+        *,
+        from_: str | None = None,
+        to: str | None = None,
+        timezone: str | None = None,
+        broadcast_id: str | None = None,
+        brand_id: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> EmailStatsUnsubscribesResponse:
+        """Return distinct recipients who unsubscribed in the requested period, broken down by email topic plus all-marketing (`topic_id: null`). Rows overlap when one recipient opts out of multiple scopes (do not sum rows to match headline unsubscribes). Covers up to 180 days on or after `2026-09-23T00:00:00Z` (earlier dates return 422 `E04072`).
+
+        ```python
+        stats = client.email.stats.unsubscribes(from_="2026-12-01", to="2026-12-28")
+        for row in stats.data:
+            print(row.topic_name or "All marketing", row.unsubscribes)
+        ```
+        """
+        return self._get(
+            "/v1/email/stats/unsubscribes",
+            {
+                "from": from_,
+                "to": to,
+                "timezone": timezone,
+                "broadcast_id": broadcast_id,
+                "brand_id": brand_id,
+            },
+            EmailStatsUnsubscribesResponse,
+            options,
+        )
+
 
 class AsyncEmailStats(AsyncResource):
     def query(
@@ -2641,3 +2683,34 @@ class AsyncEmailStats(AsyncResource):
             "limit": limit,
         }
         return AsyncPage(self._client, "/v1/email/stats/broadcasts", query, EmailBroadcastStatsPoint, options)
+
+    async def unsubscribes(
+        self,
+        *,
+        from_: str | None = None,
+        to: str | None = None,
+        timezone: str | None = None,
+        broadcast_id: str | None = None,
+        brand_id: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> EmailStatsUnsubscribesResponse:
+        """Return distinct recipients who unsubscribed in the requested period, broken down by email topic plus all-marketing (`topic_id: null`). Rows overlap when one recipient opts out of multiple scopes (do not sum rows to match headline unsubscribes). Covers up to 180 days on or after `2026-09-23T00:00:00Z` (earlier dates return 422 `E04072`).
+
+        ```python
+        stats = await client.email.stats.unsubscribes(from_="2026-12-01", to="2026-12-28")
+        for row in stats.data:
+            print(row.topic_name or "All marketing", row.unsubscribes)
+        ```
+        """
+        return await self._get(
+            "/v1/email/stats/unsubscribes",
+            {
+                "from": from_,
+                "to": to,
+                "timezone": timezone,
+                "broadcast_id": broadcast_id,
+                "brand_id": brand_id,
+            },
+            EmailStatsUnsubscribesResponse,
+            options,
+        )

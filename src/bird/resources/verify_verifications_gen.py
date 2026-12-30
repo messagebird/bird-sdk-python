@@ -41,6 +41,7 @@ class VerifyVerificationsListParams(TypedDict, total=False):
     ending_before: str
     status: str
     phone_number: str
+    email: str
     channel: str
     created_after: str
     created_before: str
@@ -83,12 +84,13 @@ class VerifyVerifications(Resource):
         ending_before: str | None = None,
         status: str | None = None,
         phone_number: str | None = None,
+        email: str | None = None,
         channel: str | None = None,
         created_after: str | None = None,
         created_before: str | None = None,
         options: RequestOptions | None = None,
     ) -> SyncPage[Verification]:
-        """List this workspace's verifications, newest first. Filter by phone number, status, last-used channel or creation time. Flash results include the caller prefix and suffix length when available. Verification codes are not returned.
+        """List this workspace's verifications, newest first. Filter by phone number, email, status, last-used channel or creation time. Flash results include the caller prefix and suffix length when available. Verification codes are not returned.
 
         ```python
         # For an uncertain request at 10:00 UTC, include the preceding 120 seconds.
@@ -111,6 +113,7 @@ class VerifyVerifications(Resource):
             "ending_before": ending_before,
             "status": status,
             "phone_number": phone_number,
+            "email": email,
             "channel": channel,
             "created_after": created_after,
             "created_before": created_before,
@@ -205,7 +208,7 @@ class VerifyVerifications(Resource):
         to: VerificationTo,
         options: RequestOptions | None = None,
     ) -> Verification:
-        """Advance an in-progress verification to its next channel and send a fresh passcode. Identify it with the same `to` recipient used to create it; no verification ID is required. This bypasses the resend cooldown, and earlier passcodes remain valid. `last_channel` identifies the most recent completed send. `422 NoNextChannel` means the plan is exhausted; create the verification again to resend on the current channel.
+        """Advance an in-progress verification to its next channel and send a fresh passcode. Identify it with the same `to` recipient used to create it; no verification ID is required. This bypasses the resend cooldown, and earlier passcodes remain valid. `last_channel` identifies the most recent completed send. `422 NoNextChannel` (`E13020`) means the plan is exhausted; create the verification again to resend on the current channel.
 
         ```python
         verification = client.verify.verifications.next_channel(
@@ -238,12 +241,13 @@ class AsyncVerifyVerifications(AsyncResource):
         ending_before: str | None = None,
         status: str | None = None,
         phone_number: str | None = None,
+        email: str | None = None,
         channel: str | None = None,
         created_after: str | None = None,
         created_before: str | None = None,
         options: RequestOptions | None = None,
     ) -> AsyncPage[Verification]:
-        """List this workspace's verifications, newest first. Filter by phone number, status, last-used channel or creation time. Flash results include the caller prefix and suffix length when available. Verification codes are not returned.
+        """List this workspace's verifications, newest first. Filter by phone number, email, status, last-used channel or creation time. Flash results include the caller prefix and suffix length when available. Verification codes are not returned.
 
         ```python
         # For an uncertain request at 10:00 UTC, include the preceding 120 seconds.
@@ -266,6 +270,7 @@ class AsyncVerifyVerifications(AsyncResource):
             "ending_before": ending_before,
             "status": status,
             "phone_number": phone_number,
+            "email": email,
             "channel": channel,
             "created_after": created_after,
             "created_before": created_before,
@@ -360,7 +365,7 @@ class AsyncVerifyVerifications(AsyncResource):
         to: VerificationTo,
         options: RequestOptions | None = None,
     ) -> Verification:
-        """Advance an in-progress verification to its next channel and send a fresh passcode. Identify it with the same `to` recipient used to create it; no verification ID is required. This bypasses the resend cooldown, and earlier passcodes remain valid. `last_channel` identifies the most recent completed send. `422 NoNextChannel` means the plan is exhausted; create the verification again to resend on the current channel.
+        """Advance an in-progress verification to its next channel and send a fresh passcode. Identify it with the same `to` recipient used to create it; no verification ID is required. This bypasses the resend cooldown, and earlier passcodes remain valid. `last_channel` identifies the most recent completed send. `422 NoNextChannel` (`E13020`) means the plan is exhausted; create the verification again to resend on the current channel.
 
         ```python
         verification = await client.verify.verifications.next_channel(

@@ -51,6 +51,7 @@ class WhatsAppTemplateButtonWrite(_WhatsAppTemplateButtonWriteRequired, total=Fa
     text: str
     url: str
     phone_number: str
+    ttl_minutes: int
     supported_apps: Sequence[WhatsAppTemplateSupportedAppWrite]
     zero_tap_terms_accepted: bool
     example_parameters: Sequence[WhatsAppTemplateExampleParameterWrite]

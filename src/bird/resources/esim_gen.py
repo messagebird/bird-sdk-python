@@ -167,7 +167,7 @@ class EsimBase(Resource):
         *,
         options: RequestOptions | None = None,
     ) -> Esim:
-        """Suspend an eSIM's data service (reversible; validity keeps running). Confirmed by the esim.suspended event. Use resume to restore service."""
+        """Suspend an eSIM's data service (reversible; validity keeps running). Completes asynchronously; call `esim.get` to confirm it reaches `suspended`. Use resume to restore service."""
         return self._action(
             "POST",
             f"/v1/esim/sims/{quote(esim_id, safe='')}/suspend",
@@ -181,7 +181,7 @@ class EsimBase(Resource):
         *,
         options: RequestOptions | None = None,
     ) -> Esim:
-        """Resume a suspended eSIM so it can use data again. Confirmed by the esim.resumed event."""
+        """Resume a suspended eSIM so it can use data again. Completes asynchronously; call `esim.get` to confirm it settles to `active` (or `ready` if not yet activated), or returns to `suspended` if rejected."""
         return self._action(
             "POST",
             f"/v1/esim/sims/{quote(esim_id, safe='')}/resume",
@@ -308,7 +308,7 @@ class AsyncEsimBase(AsyncResource):
         *,
         options: RequestOptions | None = None,
     ) -> Esim:
-        """Suspend an eSIM's data service (reversible; validity keeps running). Confirmed by the esim.suspended event. Use resume to restore service."""
+        """Suspend an eSIM's data service (reversible; validity keeps running). Completes asynchronously; call `esim.get` to confirm it reaches `suspended`. Use resume to restore service."""
         return await self._action(
             "POST",
             f"/v1/esim/sims/{quote(esim_id, safe='')}/suspend",
@@ -322,7 +322,7 @@ class AsyncEsimBase(AsyncResource):
         *,
         options: RequestOptions | None = None,
     ) -> Esim:
-        """Resume a suspended eSIM so it can use data again. Confirmed by the esim.resumed event."""
+        """Resume a suspended eSIM so it can use data again. Completes asynchronously; call `esim.get` to confirm it settles to `active` (or `ready` if not yet activated), or returns to `suspended` if rejected."""
         return await self._action(
             "POST",
             f"/v1/esim/sims/{quote(esim_id, safe='')}/resume",

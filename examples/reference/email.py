@@ -730,6 +730,12 @@ def seed_tests_list() -> None:
     print(report.model_dump_json())
 
 
+def seed_tests_get() -> None:
+    # Requires inbox_insights:read permission in the target workspace.
+    test = client.email.inbox_insights.seed_tests.get("91901", sending_domain="mail.example.com")
+    print(test.model_dump_json())
+
+
 def seed_tests_create() -> None:
     # Requires inbox_insights:write permission in the target workspace.
     import os
@@ -921,3 +927,57 @@ def email_blocks_languages_revisions_get() -> None:
         "ebr_01krdgeqcxet5s7t44vh8rt9mg",
     )
     print(revision.version_number, revision.fragment.fragment_html)
+
+
+def email_stats_unsubscribes() -> None:
+    stats = client.email.stats.unsubscribes(from_="2026-12-01", to="2026-12-28")
+    for row in stats.data:
+        print(row.topic_name or "All marketing", row.unsubscribes)
+
+
+def email_topics_list() -> None:
+    for topic in client.email.topics.list():
+        print(topic.id, topic.name, topic.default, topic.opt_out_count)
+
+
+def email_topics_get() -> None:
+    topic = client.email.topics.get("etp_01krdgeqcxet5s7t44vh8rt9mg")
+    print(topic.name, topic.opt_out_count, topic.opt_in_count)
+
+
+def email_topics_create() -> None:
+    topic = client.email.topics.create(
+        name="Product newsletter",
+        description="Monthly product releases and roadmap updates.",
+        default="subscribed",
+        one_click="topic",
+        visibility="public",
+    )
+    print(topic.id, topic.name)
+
+
+def email_topics_update() -> None:
+    topic = client.email.topics.update(
+        "etp_01krdgeqcxet5s7t44vh8rt9mg",
+        description="Monthly release notes and roadmap updates.",
+        one_click="topic",
+    )
+    print(topic.id, topic.description)
+
+
+def email_topics_archive() -> None:
+    topic = client.email.topics.archive("etp_01krdgeqcxet5s7t44vh8rt9mg")
+    print(topic.id, topic.archived_at)
+
+
+def email_topics_unarchive() -> None:
+    topic = client.email.topics.unarchive("etp_01krdgeqcxet5s7t44vh8rt9mg")
+    print(topic.id, topic.archived_at)
+
+
+def email_topics_validate_recipient() -> None:
+    check = client.email.topics.validate_recipient(
+        "etp_01krdgeqcxet5s7t44vh8rt9mg",
+        email="alex@example.com",
+    )
+    print(check.eligible, check.reason)

@@ -86,6 +86,24 @@ from bird.resources.whatsapp_groups_join_requests_gen import (
     WhatsappGroupsJoinRequestsRejectParams,
 )
 from bird.resources.whatsapp_groups_pins_gen import WhatsappGroupsPinsCreateParams
+from bird.resources.whatsapp_numbers_calling_gen import (
+    WhatsappNumbersCallingUpdateParams,
+)
+from bird.resources.whatsapp_numbers_calling_gen import (
+    WhatsAppNumberCallButton as WhatsAppNumberCallButtonParams,
+)
+from bird.resources.whatsapp_numbers_calling_gen import (
+    WhatsAppNumberCallHoliday as WhatsAppNumberCallHolidayParams,
+)
+from bird.resources.whatsapp_numbers_calling_gen import (
+    WhatsAppNumberCallHours as WhatsAppNumberCallHoursParams,
+)
+from bird.resources.whatsapp_numbers_calling_gen import (
+    WhatsAppNumberCallHoursRange as WhatsAppNumberCallHoursRangeParams,
+)
+from bird.resources.whatsapp_numbers_calling_gen import (
+    WhatsAppNumberCallHoursWeekly as WhatsAppNumberCallHoursWeeklyParams,
+)
 from bird.resources.whatsapp_numbers_gen import (
     WhatsappNumbersCreateParams,
     WhatsappNumbersListEventsParams,
@@ -206,6 +224,10 @@ from bird._generated import (
     EmailStatsResponse,
     EmailStatsSummary,
     EmailStatsTagsResponse,
+    EmailStatsUnsubscribesResponse,
+    EmailTopic,
+    EmailTopicList,
+    EmailTopicRecipientCheckResponse,
     Label,
     LabelList,
     Preference,
@@ -305,6 +327,12 @@ from bird._generated import (
     WhatsAppBusinessAccount,
     WhatsAppBusinessAccountList,
     WhatsAppNumber,
+    WhatsAppNumberCallButton,
+    WhatsAppNumberCallHoliday,
+    WhatsAppNumberCallHours,
+    WhatsAppNumberCallHoursRange,
+    WhatsAppNumberCallHoursWeekly,
+    WhatsAppNumberCalling,
     WhatsAppNumberEvent,
     WhatsAppNumberEventList,
     WhatsAppNumberList,
@@ -380,6 +408,13 @@ from bird.resources.email_stats_gen import (
     EmailStatsQueryTagFilter,
     EmailStatsQueryTemplateFilter,
     EmailStatsSummaryParams,
+    EmailStatsUnsubscribesParams,
+)
+from bird.resources.email_topics_gen import (
+    EmailTopicsCreateParams,
+    EmailTopicsListParams,
+    EmailTopicsUpdateParams,
+    EmailTopicsValidateRecipientParams,
 )
 from bird.resources.email_templates_broadcasts_gen import (
     EmailTemplatesBroadcastsListParams,
@@ -844,6 +879,7 @@ from bird._open_enums import (
     WhatsAppBusinessPortfolioMarketingMessagesStatus,
     WhatsAppBusinessVerificationStatus,
     WhatsAppBusinessVertical,
+    WhatsAppCallPermissionResponse,
     WhatsAppConversationControl,
     WhatsAppConversationEventType,
     WhatsAppDisplayNameStatus,
@@ -929,6 +965,7 @@ from bird.resources.email_inbox_insights_domains_gen import (
 )
 from bird.resources.email_inbox_insights_seed_tests_gen import (
     EmailInboxInsightsSeedTestsCreateParams,
+    EmailInboxInsightsSeedTestsGetParams,
     EmailInboxInsightsSeedTestsListParams,
     EmailInboxInsightsSeedTestsPreviewParams,
 )
@@ -978,6 +1015,7 @@ from bird._generated import (
     EmailInboxInsightsIndustryBenchmark,
     EmailInboxInsightsPlacement,
     EmailInboxInsightsSpamTraps,
+    EmailInboxInsightsSeedTest,
     EmailInboxInsightsSeedTestCreate,
     EmailInboxInsightsSeedTestRegistration,
     EmailInboxInsightsSeedTests,
@@ -1302,12 +1340,14 @@ __all__ = [
     "EmailInboxInsightsIndustryBenchmark",
     "EmailInboxInsightsPlacement",
     "EmailInboxInsightsSpamTraps",
+    "EmailInboxInsightsSeedTest",
     "EmailInboxInsightsSeedTestCreate",
     "EmailInboxInsightsSeedTestRegistration",
     "EmailInboxInsightsSeedTests",
     "EmailInboxInsightsSeedTestConfiguration",
     "EmailInboxInsightsSeedTestCoverage",
     "EmailInboxInsightsSeedTestsCreateParams",
+    "EmailInboxInsightsSeedTestsGetParams",
     "EmailInboxInsightsSeedTestsListParams",
     "EmailInboxInsightsSeedTestsConfigurationGetParams",
     "EmailInboxInsightsSeedTestsPreviewParams",
@@ -1456,7 +1496,16 @@ __all__ = [
     "EmailStatsByBounceCodeResponse",
     "EmailStatsByComplaintTypeResponse",
     "EmailStatsByBroadcastResponse",
+    "EmailStatsUnsubscribesResponse",
+    "EmailTopic",
+    "EmailTopicList",
+    "EmailTopicRecipientCheckResponse",
+    "EmailTopicsCreateParams",
+    "EmailTopicsListParams",
+    "EmailTopicsUpdateParams",
+    "EmailTopicsValidateRecipientParams",
     "EmailStatsSummaryParams",
+    "EmailStatsUnsubscribesParams",
     "EmailStatsDailyParams",
     "EmailStatsHourlyParams",
     "EmailStatsByTagParams",
@@ -1562,6 +1611,18 @@ __all__ = [
     "WhatsAppNumberEvent",
     "WhatsAppNumberEventList",
     "WhatsAppNumberProfile",
+    "WhatsAppNumberCalling",
+    "WhatsAppNumberCallButton",
+    "WhatsAppNumberCallHours",
+    "WhatsAppNumberCallHoursWeekly",
+    "WhatsAppNumberCallHoursRange",
+    "WhatsAppNumberCallHoliday",
+    "WhatsAppNumberCallButtonParams",
+    "WhatsAppNumberCallHoursParams",
+    "WhatsAppNumberCallHoursWeeklyParams",
+    "WhatsAppNumberCallHoursRangeParams",
+    "WhatsAppNumberCallHolidayParams",
+    "WhatsappNumbersCallingUpdateParams",
     "WhatsappNumbersListParams",
     "WhatsappNumbersListEventsParams",
     "WhatsappNumbersCreateParams",
@@ -1743,6 +1804,7 @@ __all__ = [
     "WhatsAppBusinessPortfolioMarketingMessagesStatus",
     "WhatsAppBusinessVerificationStatus",
     "WhatsAppBusinessVertical",
+    "WhatsAppCallPermissionResponse",
     "WhatsAppConversationControl",
     "WhatsAppConversationEventType",
     "WhatsAppDisplayNameStatus",

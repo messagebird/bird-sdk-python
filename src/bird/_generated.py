@@ -616,7 +616,7 @@ class WorkspaceQuotaUsage(BaseModel):
     )]
     observed_at: Annotated[str, Field(description="When usage was read.", min_length=1)]
     organization_limit: Annotated[int, Field(
-        description="The organization limit requests were checked against when usage was read. The value `9223372036854775807` represents no limit.",
+        description="The organization limit requests were checked against when usage was read. The value `9223372036854775807` represents no limit and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`).",
         ge=0,
     )]
     organization_used: Annotated[Optional[int], Field(
@@ -628,7 +628,7 @@ class WorkspaceQuotaUsage(BaseModel):
         ge=0,
     )]
     organization_remaining: Annotated[Optional[int], Field(
-        description="How much more the whole organization can add, shared by all its workspaces. `null` on the current-workspace endpoint or when usage is unavailable.",
+        description="How much more the whole organization can add, shared by all its workspaces. `null` on the current-workspace endpoint or when usage is unavailable. When the organization has no limit, this value approaches `9223372036854775807` and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`).",
         ge=0,
     )]
     workspace_remaining: Annotated[Optional[int], Field(
@@ -636,7 +636,7 @@ class WorkspaceQuotaUsage(BaseModel):
         ge=0,
     )]
     remaining: Annotated[Optional[int], Field(
-        description="How much more this workspace can add now, the lower of `organization_remaining` and any `workspace_remaining`. `null` on the current-workspace endpoint or when usage is unavailable.",
+        description="How much more this workspace can add now, the lower of `organization_remaining` and any `workspace_remaining`. `null` on the current-workspace endpoint or when usage is unavailable. When neither limit caps usage, `remaining` is `null` if organization usage is zero. Otherwise, the value can approach `9223372036854775807` and lose precision in IEEE-754 double-precision numbers (such as JavaScript `number`).",
         ge=0,
     )]
 
@@ -673,9 +673,13 @@ class WorkspaceQuota(BaseModel):
         ge=0,
     )]
     organization_limit: Annotated[int, Field(
-        description="The organization's limit, shared by all its workspaces. The value `9223372036854775807` represents no limit.",
+        description="The organization's limit, shared by all its workspaces. The value `9223372036854775807` represents no limit and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`). Check `organization_unlimited` to detect an unlimited quota.",
         ge=0,
     )]
+    organization_unlimited: Annotated[Optional[bool], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Whether the organization has no limit for this quota.",
+    )] = None
     organization_source: Annotated[Annotated[Union[QuotaSource, str], Field(union_mode="left_to_right")], Field(
         description="Where the organization limit comes from.\n\n- `default`: Bird's standard limit.\n- `plan`: the organization's plan.\n- `override`: a limit Bird set for the organization.",
     )]
@@ -683,9 +687,13 @@ class WorkspaceQuota(BaseModel):
         description="The workspace's own saved limit. `null` when none is saved; `limit_source` and `automatic_limit` then show whether an automatic share applies.",
     )]
     limit: Annotated[int, Field(
-        description="The lower of the organization limit currently applied to requests and the workspace's active limit or automatic share. The applied organization limit can briefly differ from the configured `organization_limit` after a change. A request can still be refused below this value when other workspaces use the shared organization limit. The value `9223372036854775807` represents no limit.",
+        description="The lower of the organization limit currently applied to requests and the workspace's active limit or automatic share. The applied organization limit can briefly differ from the configured `organization_limit` after a change. A request can still be refused below this value when other workspaces use the shared organization limit. The value `9223372036854775807` represents no limit and rounds in IEEE-754 double-precision numbers (such as JavaScript `number`). Check `unlimited` to detect an unlimited quota.",
         ge=0,
     )]
+    unlimited: Annotated[Optional[bool], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Whether this workspace's effective limit has no cap.",
+    )] = None
     limit_source: Annotated[Annotated[Union[WorkspaceQuotaLimitSource, str], Field(union_mode="left_to_right")], Field(
         description="Which limit bounds the workspace's own usage.\n\n- `manual`: the workspace's own active limit.\n- `automatic`: the workspace's share of the organization limit under its automatic allocation.\n- `organization`: no workspace limit applies; only the shared organization limit does. This includes an automatic allocation of an unlimited organization limit.",
     )]
@@ -3387,6 +3395,11 @@ class WhatsAppNumber(BaseModel):
         description="Whether Bird keeps a conversation for every contact or group this number messages. While it is on, each thread appears in the conversation list with its unread count, labels and most recent message. Turning it off stops new conversations from being kept and stops existing ones from being updated; it deletes nothing. Existing conversations and their labels stay as they are, and only their messages expire.",
         examples=[False],
     )] = None
+    calling_enabled: Annotated[Optional[bool], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Whether people can call this number. Read and change the calling settings with `/v1/whatsapp/numbers/{number_id}/calling`.",
+        examples=[False],
+    )] = None
     waba: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="The WhatsApp Business Account this number is connected under. Present only for a number your workspace connected itself.",
@@ -6011,7 +6024,7 @@ class LabelDescription(RootModel[str]):
 
 
 class Label(BaseModel):
-    "A label in the workspace catalogue. Its `id` is accepted by every operation that takes a `label_id` and stays the same when the label is renamed."
+    "A label in the workspace catalogue. Its `id` identifies the catalogue entry on `/v1/labels/{label_id}` and stays the same when the label is renamed. Conversation and thread endpoints take the label `name` string."
     model_config = ConfigDict(extra="allow")
     id: Annotated[str, Field(
         examples=["lbl_01krdgeqcxet5s7t44vh8rt9mg"],
@@ -7769,7 +7782,7 @@ class TemplateVariable(BaseModel):
     "A single variable slot a template fills in when it sends. Most slots are filled from the values supplied when sending; a slot with `system` true is filled by Bird itself, per recipient. The same shape on email, SMS and WhatsApp, so reading what a template needs works the same way whichever channel you are sending on."
     model_config = ConfigDict(extra="allow")
     key: Annotated[str, Field(
-        description="The key this slot is filled by. When `system` is true it is the reserved `bird` key or a dotted path beneath it, such as `bird.contact.first_name`, and naming it in a send is rejected. Otherwise, on email and SMS it is the key you set in the send's `parameters` object, and on WhatsApp the key in the send's `template.parameters`, or the `name` on the matching parameter inside `components`. A WhatsApp template whose placeholders are positional uses the position itself as `1`, `2` and so on, and values with no placeholder use fixed keys: `header_url`, `header_filename`, `header_location` and `code`, plus `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a url button whose suffix is numbered.",
+        description="The key this slot is filled by. When `system` is true it is the reserved `bird` key or a dotted path beneath it, such as `bird.contact.first_name`, and naming it in a send is rejected. Otherwise, on email and SMS it is the key you set in the send's `parameters` object, and on WhatsApp the key in the send's `template.parameters`, or the `name` on the matching parameter inside `components`. A WhatsApp template whose placeholders are positional uses the position itself as `1`, `2` and so on, and values with no placeholder use fixed keys: `header_url`, `header_filename`, `header_location` and `code`, plus `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a url button whose suffix is numbered, and `button_payload` for your own reference on a call button.",
         min_length=1,
     )]
     type: Annotated[Annotated[Union[TemplateVariableType, str], Field(union_mode="left_to_right")], Field(
@@ -10753,7 +10766,7 @@ class WhatsAppCallingPermission(BaseModel):
         min_length=1,
     )]
     request_message_id: Annotated[Optional[str], Field(
-        description="Your most recent call permission request that the contact accepted. Null when WhatsApp granted the permission because the contact called you.",
+        description="Your most recent call permission request that the contact accepted. Null when WhatsApp granted the permission because the contact called you, or when Bird could not match the contact's reply to your request.",
         examples=["wam_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^wam_[0-9a-hjkmnp-tv-z]{26}$",
@@ -10838,6 +10851,7 @@ class WhatsAppTemplateButtonType(StrEnum):
     otp = "otp"
     copy_code = "copy_code"
     request_contact_info = "request_contact_info"
+    voice_call = "voice_call"
 
 
 class WhatsAppTemplateButtonOtpType(StrEnum):
@@ -10849,7 +10863,7 @@ class WhatsAppTemplateButtonOtpType(StrEnum):
 class WhatsAppTemplateButton(BaseModel):
     model_config = ConfigDict(extra="allow")
     type: Annotated[Annotated[Union[WhatsAppTemplateButtonType, str], Field(union_mode="left_to_right")], Field(
-        description="The button's behavior.\n\n- `url`: opens a link.\n- `quick_reply`: sends its own label back to you as an inbound message.\n- `phone_number`: dials the number it carries.\n- `otp`: delivers a one-time passcode, in the way its `otp_type` names.\n  It belongs only on an authentication template, and that template\n  takes no other button type. Once the language is submitted, WhatsApp\n  returns this button as a `url` button whose address names the\n  delivery type, so a submitted language reads back with `url`. It\n  also adds a `quick_reply` button labeled `I didn't request a code`,\n  which the preview shows too.\n- `copy_code`: copies a coupon code to the recipient's clipboard. It\n  belongs only on a marketing template, which takes at most one.\n- `request_contact_info`: asks the recipient to share the phone number\n  their WhatsApp account carries. It belongs only on a utility or\n  marketing template, as that template's only button.\n\nThis is an open enum. Accept unrecognized values.",
+        description="The button's behavior.\n\n- `url`: opens a link.\n- `quick_reply`: sends its own label back to you as an inbound message.\n- `phone_number`: dials the number it carries.\n- `otp`: delivers a one-time passcode, in the way its `otp_type` names.\n  It belongs only on an authentication template, and that template\n  takes no other button type. Once the language is submitted, WhatsApp\n  returns this button as a `url` button whose address names the\n  delivery type, so a submitted language reads back with `url`. It\n  also adds a `quick_reply` button labeled `I didn't request a code`,\n  which the preview shows too.\n- `copy_code`: copies a coupon code to the recipient's clipboard. It\n  belongs only on a marketing template, which takes at most one.\n- `request_contact_info`: asks the recipient to share the phone number\n  their WhatsApp account carries. It belongs only on a utility or\n  marketing template, as that template's only button.\n- `voice_call`: starts a WhatsApp call to the number that sent the\n  message.\n\nThis is an open enum. Accept unrecognized values.",
         examples=["url"],
         min_length=1,
     )]
@@ -10885,6 +10899,11 @@ class WhatsAppTemplateButton(BaseModel):
         description="The address the button opens, with any variable placeholder shown inline. Present on link buttons.",
         examples=["https://www.example.com/orders/{{1}}"],
         min_length=1,
+    )] = None
+    ttl_minutes: Annotated[Optional[int], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="How long a `voice_call` button stays active, in minutes. Absent when the button left it to WhatsApp.",
+        examples=[1440],
     )] = None
     phone_number: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -10953,6 +10972,7 @@ class WhatsAppTemplateComponentType(StrEnum):
     footer = "footer"
     buttons = "buttons"
     carousel = "carousel"
+    call_permission_request = "call_permission_request"
 
 
 class WhatsAppTemplateComponentFormat(StrEnum):
@@ -10967,7 +10987,7 @@ class WhatsAppTemplateComponentFormat(StrEnum):
 class WhatsAppTemplateComponent(BaseModel):
     model_config = ConfigDict(extra="allow")
     type: Annotated[Annotated[Union[WhatsAppTemplateComponentType, str], Field(union_mode="left_to_right")], Field(
-        description="The content block's type within the template.",
+        description="The content block's type within the template. A `call_permission_request` block carries only its `type`, because WhatsApp writes its content.",
         examples=["body"],
         min_length=1,
     )]
@@ -11215,7 +11235,7 @@ class WhatsAppMessageTemplate(BaseModel):
         description="The `template.parameters` map the message was sent with, keeping only the keys the template language reads; keys the send ignored are dropped. `components` shows the values the template rendered from it. Absent for a `components` send, for an authentication template, and for messages sent before Bird stored it.",
     )] = None
     components: Annotated[List[WhatsAppMessageTemplateComponent], Field(
-        description="The values that filled the template's placeholders. Empty for an authentication template, whose content is never returned.",
+        description="The values that filled the template's placeholders. Empty for an authentication template, whose content is never returned. If you sent `button_payload` in `template.parameters`, the call button's parameter reads back with the type `payload` and your reference in `text`.",
     )]
 
 
@@ -11579,6 +11599,8 @@ class WhatsAppInteractiveType(StrEnum):
     carousel = "carousel"
     location_request_message = "location_request_message"
     request_contact_info = "request_contact_info"
+    call_permission_request = "call_permission_request"
+    voice_call = "voice_call"
 
 
 class WhatsAppInteractiveHeaderType(StrEnum):
@@ -11719,8 +11741,30 @@ class WhatsAppInteractiveCard(BaseModel):
     )]
 
 
+class WhatsAppInteractiveVoiceCall(BaseModel):
+    "The call button the message offered, as the send supplied it. A field the send left out is absent, and WhatsApp applied its own default."
+    model_config = ConfigDict(extra="allow")
+    text: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The button's label.",
+        examples=["Call us"],
+        min_length=1,
+    )] = None
+    ttl_minutes: Annotated[Optional[int], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="How long the button stays active, in minutes.",
+        examples=[1440],
+    )] = None
+    payload: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Your own reference for this button, as the send supplied it.",
+        examples=["order-A-4192"],
+        min_length=1,
+    )] = None
+
+
 class WhatsAppInteractive(BaseModel):
-    "Interactive content of a WhatsApp message: body text plus something the recipient can tap. The field named by `type` is the one that is present, except on `location_request_message` and `request_contact_info`, which name no field: each is a single button asking the recipient for something, so `body_text` is the whole message. Outbound only, and so an echo of what the send asked for: a contact cannot send interactive content, and a tap on it reads as `interactive_reply`, or on a location or contact request as the message the recipient shared in answer. Unlike the send schema, this one does not pin each `type` to its field. The vocabulary in `type` is open, so dispatch on it and treat an unrecognized value as a kind added since. Only the discriminator is open: this schema declares no additional properties, so a new kind's own payload field arrives here in the same change that introduces the kind, which is additive."
+    "Interactive content of a WhatsApp message: body text plus something the recipient can tap. The field named by `type` is the one that is present, except on `location_request_message`, `request_contact_info` and `call_permission_request`, which name no field: each asks the recipient for something, so `body_text` is the whole message. A `voice_call` message whose send left the button at its defaults omits `voice_call` too. Outbound only, and so an echo of what the send asked for: a contact cannot send interactive content, and a tap on it reads as `interactive_reply`, or on a location or contact request as the message the recipient shared in answer. Unlike the send schema, this one does not pin each `type` to its field. The vocabulary in `type` is open, so dispatch on it and treat an unrecognized value as a kind added since. Only the discriminator is open: this schema declares no additional properties, so a new kind's own payload field arrives here in the same change that introduces the kind, which is additive."
     model_config = ConfigDict(extra="allow")
     type: Annotated[Annotated[Union[WhatsAppInteractiveType, str], Field(union_mode="left_to_right")], Field(
         description="Which kind of interactive message this is, and which field carries it.",
@@ -11754,6 +11798,10 @@ class WhatsAppInteractive(BaseModel):
     cards: Annotated[Optional[List[WhatsAppInteractiveCard]], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="The cards the message offered, in the order they appeared, left to right.",
+    )] = None
+    voice_call: Annotated[Optional[WhatsAppInteractiveVoiceCall], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The call button of a `voice_call` message. A `call_permission_request` message carries no field of its own: WhatsApp renders the request itself.",
     )] = None
 
 
@@ -11845,13 +11893,47 @@ class WhatsAppReferral(BaseModel):
 class WhatsAppInteractiveReplyType(StrEnum):
     button = "button"
     list = "list"
+    call_permission = "call_permission"
+
+
+class WhatsAppCallPermissionResponse(StrEnum):
+    accept = "accept"
+    reject = "reject"
+
+
+class WhatsAppCallPermissionReplySource(StrEnum):
+    user_action = "user_action"
+    automatic = "automatic"
+
+
+class WhatsAppCallPermissionReply(BaseModel):
+    "Whether you may call the contact on WhatsApp, and for how long."
+    model_config = ConfigDict(extra="allow")
+    response: Annotated[Annotated[Union[WhatsAppCallPermissionResponse, str], Field(union_mode="left_to_right")], Field(
+        description="The contact's answer.",
+    )]
+    is_permanent: Annotated[Optional[bool], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Whether the permission never expires. Present only on `accept`; a temporary permission ends at `expires_at`.",
+        examples=[False],
+    )] = None
+    expires_at: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="When a temporary permission ends. Absent when the permission is permanent or the answer is `reject`.",
+        examples=["2026-11-18T17:01:27Z"],
+    )] = None
+    source: Annotated[Annotated[Union[WhatsAppCallPermissionReplySource, str], Field(union_mode="left_to_right")], Field(
+        description="Who made the change. `user_action` is the contact's own choice. `automatic` is WhatsApp's: it grants a temporary permission after the contact calls you, and withdraws it after four unanswered calls in a row. Open enum: treat an unrecognized value as a future source.",
+        examples=["user_action"],
+        min_length=1,
+    )]
 
 
 class WhatsAppInteractiveReply(BaseModel):
-    "What the contact tapped, on an inbound message answering an interactive message or a template's quick-reply button. `type` names the kind and the field it names carries it, as everywhere else in this arm. Inbound only: a message that offers something to tap reads as `interactive` instead, and the two never appear together."
+    "What the contact answered, on an inbound message responding to an interactive message, a template's quick-reply button or a request for permission to call. `type` names the kind and the field it names carries it, as everywhere else in this arm. Inbound only: a message that offers something to tap reads as `interactive` instead, and the two never appear together."
     model_config = ConfigDict(extra="allow")
     type: Annotated[Annotated[Union[WhatsAppInteractiveReplyType, str], Field(union_mode="left_to_right")], Field(
-        description="Which kind of tap this reply came from, and which field carries it.",
+        description="Which kind of reply this is, and which field carries it.",
     )]
     button: Annotated[Optional[WhatsAppInteractiveQuickReplyButton], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -11860,6 +11942,10 @@ class WhatsAppInteractiveReply(BaseModel):
     list: Annotated[Optional[WhatsAppInteractiveListRow], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="The row the contact chose, as you declared it. `description` is present only when the row carried one.",
+    )] = None
+    call_permission: Annotated[Optional[WhatsAppCallPermissionReply], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The contact's answer to a `call_permission_request` message or template, or WhatsApp's own change to that permission. Each answer is its own message.",
     )] = None
 
 
@@ -12010,7 +12096,7 @@ class WhatsAppMessage(BaseModel):
     )] = None
     interactive: Annotated[Optional[WhatsAppInteractive], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Interactive content the message carried. Outbound only: a contact cannot send one. A tap on a reply button or a list row reads back as `interactive_reply` on the contact's inbound message; a `cta_url` link sends nothing back, and the two request kinds are answered by an inbound `location` or `contact_cards` message.",
+        description="Interactive content the message carried. Outbound only: a contact cannot send one. A tap on a reply button or a list row, or an answer to a call permission request, reads back as `interactive_reply` on the contact's inbound message; a `cta_url` link sends nothing back, and the location and contact requests are answered by an inbound `location` or `contact_cards` message. To check whether a call permission is still active, use [List WhatsApp calling permissions](/docs/api/reference/list-whatsapp-calling-permissions).",
     )] = None
     in_reply_to_message_id: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -12025,7 +12111,7 @@ class WhatsAppMessage(BaseModel):
     )] = None
     interactive_reply: Annotated[Optional[WhatsAppInteractiveReply], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="What the contact tapped, on a message answering an interactive message or a template's quick-reply button. Inbound only.",
+        description="What the contact answered, on a message responding to an interactive message, a template's quick-reply button or a request for permission to call. Inbound only.",
     )] = None
     unsupported: Annotated[Optional[WhatsAppUnsupported], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -12142,7 +12228,7 @@ class WhatsAppTemplateSend(BaseModel):
     )] = None
     parameters: Annotated[Optional[Dict[str, Any]], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The template's inputs as one map, instead of `components`. Each key is a name in the version's `variables`: a placeholder's own name, or its number (`1`, `2`) for a numbered placeholder, `header_url` (or `header_url_1`, `header_url_2` for a carousel card), `header_filename`, `header_location` and `code` for values with no placeholder, `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a numbered URL suffix, or an input a parameter binding reads. A media header left out, or whose value is empty, sends the template's approved sample; a template without one, such as one imported from WhatsApp, needs its media URL. To send a file uploaded with `POST /v1/whatsapp/files` as the header instead, give its ID as `header_file_id` (or `header_file_id_1`, `header_file_id_2`) in place of the matching `header_url`, unless the template derives `header_url` through a parameter binding or reads it elsewhere, which then takes `header_url`. A value is a string, number or boolean, except `header_location`, an object with `latitude` and `longitude`, and optionally `name` and `address`. Keys the language does not use are ignored, and `bird` is reserved. At most 16 KB. Send `parameters` or `components`, not both. A template with parameter bindings, or with named variables in a card or a button URL, takes only `parameters`.",
+        description="The template's inputs as one map, instead of `components`. Each key is a name in the version's `variables`: a placeholder's own name, or its number (`1`, `2`) for a numbered placeholder, `header_url` (or `header_url_1`, `header_url_2` for a carousel card), `header_filename`, `header_location` and `code` for values with no placeholder, `button_url` (or `button_url_1`, `button_url_2` for a carousel card) for a numbered URL suffix, `button_payload` for your own reference on a `voice_call` button (at most 512 characters), or an input a parameter binding reads. A media header left out, or whose value is empty, sends the template's approved sample; a template without one, such as one imported from WhatsApp, needs its media URL. To send a file uploaded with `POST /v1/whatsapp/files` as the header instead, give its ID as `header_file_id` (or `header_file_id_1`, `header_file_id_2`) in place of the matching `header_url`, unless the template derives `header_url` through a parameter binding or reads it elsewhere, which then takes `header_url`. A value is a string, number or boolean, except `header_location`, an object with `latitude` and `longitude`, and optionally `name` and `address`. Keys the language does not use are ignored, and `bird` is reserved. At most 16 KB. Send `parameters` or `components`, not both. A template with parameter bindings, or with named variables in a card or a button URL, takes only `parameters`.",
     )] = None
     components: Annotated[Optional[List[WhatsAppMessageTemplateComponent]], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -12291,6 +12377,8 @@ class WhatsAppInteractiveTypeWrite(StrEnum):
     carousel = "carousel"
     location_request_message = "location_request_message"
     request_contact_info = "request_contact_info"
+    call_permission_request = "call_permission_request"
+    voice_call = "voice_call"
 
 
 class WhatsAppInteractiveHeaderTypeWrite(StrEnum):
@@ -12513,17 +12601,43 @@ class WhatsAppInteractiveCardSend(RootModel[WhatsAppInteractiveCardSend1 | Whats
     root: WhatsAppInteractiveCardSend1 | WhatsAppInteractiveCardSend2
 
 
+class WhatsAppInteractiveVoiceCallSend(BaseModel):
+    "Button that starts a WhatsApp voice call to your number. Every field is optional."
+    model_config = ConfigDict(extra="allow")
+    text: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The button's label. Defaults to WhatsApp's own `Call Now`.",
+        examples=["Call us"],
+        max_length=20,
+        min_length=1,
+    )] = None
+    ttl_minutes: Annotated[Optional[int], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="How long the button stays active, in minutes, up to 30 days. Defaults to 10,080 (7 days).",
+        examples=[1440],
+        ge=1,
+        le=43200,
+    )] = None
+    payload: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Your own reference for this button, such as an order number. Returned when you read the message, not on the calls it starts. The recipient never sees it.",
+        examples=["order-A-4192"],
+        max_length=512,
+        min_length=1,
+    )] = None
+
+
 class WhatsAppInteractiveSend1(BaseModel):
     model_config = ConfigDict(extra="allow")
     type: Literal["button"]
     header: Annotated[Optional[WhatsAppInteractiveHeaderSend], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="For `list`: text only. For `button` and `cta_url`: text, image, video, or document. Unsupported for carousel and request kinds.",
+        description="For `list`: text only. For `button`, `cta_url` and `voice_call`: text, image, video, or document. Unsupported for carousel and request kinds.",
     )] = None
     body_text: Annotated[Any, Field(max_length=1024)]
     footer_text: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Small print below the body. Unsupported for carousel and request kinds.",
+        description="Small print below the body. Unsupported for `voice_call`, carousel and request kinds.",
         examples=["Dates are subject to change."],
         max_length=60,
         min_length=1,
@@ -12534,6 +12648,9 @@ class WhatsAppInteractiveSend1(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
     )] = None
     cards: Annotated[Optional[Any], Field(json_schema_extra={"x-bird-nullable": False})] = None
+    voice_call: Annotated[Optional[Any], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
 
 
 class WhatsAppInteractiveSend2Header(BaseModel):
@@ -12558,7 +12675,7 @@ class WhatsAppInteractiveSend2(BaseModel):
     )]
     footer_text: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Small print below the body. Unsupported for carousel and request kinds.",
+        description="Small print below the body. Unsupported for `voice_call`, carousel and request kinds.",
         examples=["Dates are subject to change."],
         max_length=60,
         min_length=1,
@@ -12573,6 +12690,9 @@ class WhatsAppInteractiveSend2(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
     )] = None
     cards: Annotated[Optional[Any], Field(json_schema_extra={"x-bird-nullable": False})] = None
+    voice_call: Annotated[Optional[Any], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
 
 
 class WhatsAppInteractiveSend3(BaseModel):
@@ -12580,12 +12700,12 @@ class WhatsAppInteractiveSend3(BaseModel):
     type: Literal["cta_url"]
     header: Annotated[Optional[WhatsAppInteractiveHeaderSend], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="For `list`: text only. For `button` and `cta_url`: text, image, video, or document. Unsupported for carousel and request kinds.",
+        description="For `list`: text only. For `button`, `cta_url` and `voice_call`: text, image, video, or document. Unsupported for carousel and request kinds.",
     )] = None
     body_text: Annotated[Any, Field(max_length=1024)]
     footer_text: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Small print below the body. Unsupported for carousel and request kinds.",
+        description="Small print below the body. Unsupported for `voice_call`, carousel and request kinds.",
         examples=["Dates are subject to change."],
         max_length=60,
         min_length=1,
@@ -12598,6 +12718,9 @@ class WhatsAppInteractiveSend3(BaseModel):
         description="Link button for a `cta_url` message.",
     )]
     cards: Annotated[Optional[Any], Field(json_schema_extra={"x-bird-nullable": False})] = None
+    voice_call: Annotated[Optional[Any], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
 
 
 class WhatsAppInteractiveSend4(BaseModel):
@@ -12622,6 +12745,9 @@ class WhatsAppInteractiveSend4(BaseModel):
         max_length=10,
         min_length=2,
     )]
+    voice_call: Annotated[Optional[Any], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
 
 
 class WhatsAppInteractiveSend5(BaseModel):
@@ -12642,6 +12768,9 @@ class WhatsAppInteractiveSend5(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
     )] = None
     cards: Annotated[Optional[Any], Field(json_schema_extra={"x-bird-nullable": False})] = None
+    voice_call: Annotated[Optional[Any], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
 
 
 class WhatsAppInteractiveSend6(BaseModel):
@@ -12662,10 +12791,61 @@ class WhatsAppInteractiveSend6(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
     )] = None
     cards: Annotated[Optional[Any], Field(json_schema_extra={"x-bird-nullable": False})] = None
+    voice_call: Annotated[Optional[Any], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
 
 
-class WhatsAppInteractiveSend(RootModel[WhatsAppInteractiveSend1 | WhatsAppInteractiveSend2 | WhatsAppInteractiveSend3 | WhatsAppInteractiveSend4 | WhatsAppInteractiveSend5 | WhatsAppInteractiveSend6]):
-    root: WhatsAppInteractiveSend1 | WhatsAppInteractiveSend2 | WhatsAppInteractiveSend3 | WhatsAppInteractiveSend4 | WhatsAppInteractiveSend5 | WhatsAppInteractiveSend6
+class WhatsAppInteractiveSend7(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    type: Literal["call_permission_request"]
+    header: Annotated[Optional[Any], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
+    body_text: Annotated[Any, Field(max_length=1024)]
+    footer_text: Annotated[Optional[Any], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
+    buttons: Annotated[Optional[Any], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
+    list: Annotated[Optional[Any], Field(json_schema_extra={"x-bird-nullable": False})] = None
+    cta_url: Annotated[Optional[Any], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
+    cards: Annotated[Optional[Any], Field(json_schema_extra={"x-bird-nullable": False})] = None
+    voice_call: Annotated[Optional[Any], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
+
+
+class WhatsAppInteractiveSend8(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    type: Literal["voice_call"]
+    header: Annotated[Optional[WhatsAppInteractiveHeaderSend], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="For `list`: text only. For `button`, `cta_url` and `voice_call`: text, image, video, or document. Unsupported for carousel and request kinds.",
+    )] = None
+    body_text: Annotated[Any, Field(max_length=1024)]
+    footer_text: Annotated[Optional[Any], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
+    buttons: Annotated[Optional[Any], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
+    list: Annotated[Optional[Any], Field(json_schema_extra={"x-bird-nullable": False})] = None
+    cta_url: Annotated[Optional[Any], Field(
+        json_schema_extra={"x-bird-nullable": False},
+    )] = None
+    cards: Annotated[Optional[Any], Field(json_schema_extra={"x-bird-nullable": False})] = None
+    voice_call: Annotated[Optional[WhatsAppInteractiveVoiceCallSend], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="The call button of a `voice_call` message. Optional; without it WhatsApp shows its own label and keeps the button active for 7 days.",
+    )] = None
+
+
+class WhatsAppInteractiveSend(RootModel[WhatsAppInteractiveSend1 | WhatsAppInteractiveSend2 | WhatsAppInteractiveSend3 | WhatsAppInteractiveSend4 | WhatsAppInteractiveSend5 | WhatsAppInteractiveSend6 | WhatsAppInteractiveSend7 | WhatsAppInteractiveSend8]):
+    root: WhatsAppInteractiveSend1 | WhatsAppInteractiveSend2 | WhatsAppInteractiveSend3 | WhatsAppInteractiveSend4 | WhatsAppInteractiveSend5 | WhatsAppInteractiveSend6 | WhatsAppInteractiveSend7 | WhatsAppInteractiveSend8
 
 
 class WhatsAppContactNameSend(BaseModel):
@@ -12898,7 +13078,7 @@ class WhatsAppMessageSendRequest(BaseModel):
     )] = None
     interactive: Annotated[Optional[WhatsAppInteractiveSend], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Reply buttons, a list, a link button, media cards, or a location/contact request. Requires an open customer service window; unsupported for groups.",
+        description="Reply buttons, a list, a link button, media cards, a location/contact/call-permission request, or a call button. Requires an open customer service window; unsupported for groups.",
     )] = None
     contact_cards: Annotated[Optional[List[WhatsAppContactCardSend]], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -14113,6 +14293,7 @@ class WhatsAppTemplateComponentTypeWrite(StrEnum):
     footer = "footer"
     buttons = "buttons"
     carousel = "carousel"
+    call_permission_request = "call_permission_request"
 
 
 class WhatsAppTemplateHeaderFormatWrite(StrEnum):
@@ -14163,6 +14344,7 @@ class WhatsAppTemplateButtonTypeWrite(StrEnum):
     otp = "otp"
     copy_code = "copy_code"
     request_contact_info = "request_contact_info"
+    voice_call = "voice_call"
 
 
 class WhatsAppTemplateButtonOtpTypeWrite(StrEnum):
@@ -14192,7 +14374,7 @@ class WhatsAppTemplateButtonWrite(BaseModel):
     "One button, as written to a draft."
     model_config = ConfigDict(extra="allow")
     type: Annotated[WhatsAppTemplateButtonTypeWrite, Field(
-        description="A button's behavior.\n\n- `url`: opens a link.\n- `quick_reply`: sends its own label back to you as an inbound message.\n- `phone_number`: dials the number it carries.\n- `otp`: copies a one-time passcode. It belongs only on an authentication\n  template, and that template takes no other button type.\n- `copy_code`: copies a coupon code to the recipient's clipboard. It belongs\n  only on a marketing template, which takes at most one.\n- `request_contact_info`: asks the recipient to share the phone number their\n  WhatsApp account carries. It belongs only on a utility or marketing\n  template, as that template's only button.\n\nAny other value is rejected.",
+        description="A button's behavior.\n\n- `url`: opens a link.\n- `quick_reply`: sends its own label back to you as an inbound message.\n- `phone_number`: dials the number it carries.\n- `otp`: copies a one-time passcode. It belongs only on an authentication\n  template, and that template takes no other button type.\n- `copy_code`: copies a coupon code to the recipient's clipboard. It belongs\n  only on a marketing template, which takes at most one.\n- `request_contact_info`: asks the recipient to share the phone number their\n  WhatsApp account carries. It belongs only on a utility or marketing\n  template, as that template's only button.\n- `voice_call`: starts a WhatsApp call to the number that sent the message.\n  It belongs only on a utility or marketing template, which takes at most\n  one, and never on a carousel card. Calling must be turned on for that\n  number.\n\nAny other value is rejected.",
     )]
     otp_type: Annotated[Optional[WhatsAppTemplateButtonOtpTypeWrite], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -14200,7 +14382,7 @@ class WhatsAppTemplateButtonWrite(BaseModel):
     )] = None
     text: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The button's label, which each button type treats differently.\n\n- `url`, `quick_reply`, `phone_number`: your own label. Required.\n- `otp`: omit it, whatever the `otp_type`. WhatsApp writes and\n  translates this label itself. The template preview shows it before\n  you submit.\n- `copy_code`: omit it. WhatsApp fixes this label and does not let you\n  change it.\n- `request_contact_info`: omit it. WhatsApp fixes this label too and\n  writes `Share Contact Info`, which is also what a submitted button\n  reads back as, so a read button can be written back unchanged.\n\nA draft takes any label, so this may be empty on a draft and is required\nonly before submission. A label a fixed-label button may not carry is\nrefused rather than silently replaced: the submit comes back as\n`valid: false` with an `errors` entry naming this field, in every\nlanguage.",
+        description="The button's label, which each button type treats differently.\n\n- `url`, `quick_reply`, `phone_number`: your own label. Required.\n- `otp`: omit it, whatever the `otp_type`. WhatsApp writes and\n  translates this label itself. The template preview shows it before\n  you submit.\n- `copy_code`: omit it. WhatsApp fixes this label and does not let you\n  change it.\n- `request_contact_info`: omit it. WhatsApp fixes this label too and\n  writes `Share Contact Info`, which is also what a submitted button\n  reads back as, so a read button can be written back unchanged.\n- `voice_call`: optional, up to 20 characters. WhatsApp shows\n  `Call Now` when you omit it.\n\nA draft takes any label, so this may be empty on a draft and is required\nonly before submission. A label a fixed-label button may not carry is\nrefused rather than silently replaced: the submit comes back as\n`valid: false` with an `errors` entry naming this field, in every\nlanguage.",
         examples=["Track order"],
         max_length=25,
     )] = None
@@ -14215,6 +14397,13 @@ class WhatsAppTemplateButtonWrite(BaseModel):
         description="The number a `phone_number` button dials, in international format. Some countries publish numbers with a leading zero after the country calling code; WhatsApp strips that zero, so give a number that dials without it. May be empty on a draft; required before submission.",
         examples=["+14155550100"],
         max_length=20,
+    )] = None
+    ttl_minutes: Annotated[Optional[int], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="How long a `voice_call` button stays active, in minutes: 1,440 (1 day) to 43,200 (30 days). Send it only on a `voice_call` button; omit it to leave the duration to WhatsApp.",
+        examples=[1440],
+        ge=1440,
+        le=43200,
     )] = None
     supported_apps: Annotated[Optional[List[WhatsAppTemplateSupportedAppWrite]], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -14264,7 +14453,7 @@ class WhatsAppTemplateCardComponentWrite(BaseModel):
     )] = None
     buttons: Annotated[Optional[List[WhatsAppTemplateButtonWrite]], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The buttons this card carries, at most two. Send it only on a card's `buttons` block. Every card must carry the same buttons in the same order. A card takes a `quick_reply`, `phone_number` or `url` button; a `copy_code` or `request_contact_info` button belongs on the template itself.",
+        description="The buttons this card carries, at most two. Send it only on a card's `buttons` block. Every card must carry the same buttons in the same order. A card takes a `quick_reply`, `phone_number` or `url` button; a `copy_code`, `request_contact_info` or `voice_call` button belongs on the template itself.",
         max_length=2,
     )] = None
 
@@ -14283,7 +14472,7 @@ class WhatsAppTemplateComponentWrite(BaseModel):
     "One content block, as written to a draft."
     model_config = ConfigDict(extra="allow")
     type: Annotated[WhatsAppTemplateComponentTypeWrite, Field(
-        description="A content block's type. A `body` block is required on every language; `header`, `footer`, `buttons` and `carousel` are optional and appear at most once each. A `carousel` holds the cards a marketing template scrolls through, and is the one block type that nests: its cards carry blocks of their own. Any other value is rejected.",
+        description="A content block's type. A `body` block is required on every language; `header`, `footer`, `buttons`, `carousel` and `call_permission_request` are optional and appear at most once each. A `carousel` holds the cards a marketing template scrolls through, and is the one block type that nests: its cards carry blocks of their own. A `call_permission_request` asks the recipient to let your business call them. Send only its `type`, on a utility or marketing template without `buttons` or a `carousel`. Any other value is rejected.",
     )]
     format: Annotated[Optional[WhatsAppTemplateHeaderFormatWrite], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -14291,7 +14480,7 @@ class WhatsAppTemplateComponentWrite(BaseModel):
     )] = None
     text: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="The block's text, with each variable written as a placeholder. Send it on a `body`, a `footer`, and a `text` header. Four blocks refuse it. A `buttons` block carries text on the buttons themselves. A media or `location` header shows a file or map and has nowhere to put copy. A `carousel` carries text on its cards. For an authentication template's body and footer, WhatsApp writes the copy from the two settings below. May be empty on a draft; required before submission.",
+        description="The block's text, with each variable written as a placeholder. Send it on a `body`, a `footer`, and a `text` header. Five blocks refuse it. A `buttons` block carries text on the buttons themselves. A media or `location` header shows a file or map and has nowhere to put copy. A `carousel` carries text on its cards. WhatsApp writes a `call_permission_request` block itself. For an authentication template's body and footer, WhatsApp writes the copy from the two settings below. May be empty on a draft; required before submission.",
         examples=["Your order {{order_id}} has shipped."],
     )] = None
     add_security_recommendation: Annotated[Optional[bool], Field(
@@ -15348,6 +15537,7 @@ class WhatsAppNumberEventType(StrEnum):
     whatsapp_number_quality_rating_updated = "whatsapp_number.quality_rating_updated"
     whatsapp_number_status_changed = "whatsapp_number.status_changed"
     whatsapp_number_conversations_updated = "whatsapp_number.conversations_updated"
+    whatsapp_number_calling_updated = "whatsapp_number.calling_updated"
 
 
 class WhatsAppNumberEvent(BaseModel):
@@ -15392,6 +15582,226 @@ class WhatsAppNumberEventList(BaseModel):
         description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
         examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
     )]
+
+
+class WhatsAppNumberCallButton(BaseModel):
+    "The call button WhatsApp shows in the chat with this number and on its business profile."
+    model_config = ConfigDict(extra="allow")
+    enabled: Annotated[bool, Field(
+        description="Whether WhatsApp shows the call button.",
+        examples=[True],
+    )]
+    countries: Annotated[Optional[List[str]], Field(
+        description="Show the button only to contacts whose phone number is from one of these countries. `null` shows it to every contact.",
+        max_length=250,
+        min_length=1,
+    )]
+
+
+class WhatsAppNumberCallTime(RootModel[str]):
+    root: str
+
+
+class WhatsAppNumberCallHoursRange(BaseModel):
+    "A span of one day when calls are taken, in 24-hour `HH:MM` local time. `open` is before `close`, so a span cannot run past midnight, and a day's spans do not overlap."
+    model_config = ConfigDict(extra="allow")
+    open: Annotated[str, Field(
+        description="When calls start being taken.",
+        examples=["09:00"],
+        max_length=5,
+        min_length=5,
+        pattern="^([01][0-9]|2[0-3]):[0-5][0-9]$",
+    )]
+    close: Annotated[str, Field(
+        description="When calls stop being taken.",
+        examples=["17:00"],
+        max_length=5,
+        min_length=5,
+        pattern="^([01][0-9]|2[0-3]):[0-5][0-9]$",
+    )]
+
+
+class WhatsAppNumberCallHoursDay(RootModel[List[WhatsAppNumberCallHoursRange]]):
+    root: List[WhatsAppNumberCallHoursRange]
+
+
+class WhatsAppNumberCallHoursWeekly(BaseModel):
+    "The hours calls are taken on each day of the week, at most two spans a day. An empty list closes that day. At least one day has hours."
+    model_config = ConfigDict(extra="allow")
+    monday: Annotated[List[WhatsAppNumberCallHoursRange], Field(
+        description="The spans calls are taken in on one day. An empty list closes the day.",
+        max_length=2,
+    )]
+    tuesday: Annotated[List[WhatsAppNumberCallHoursRange], Field(
+        description="The spans calls are taken in on one day. An empty list closes the day.",
+        max_length=2,
+    )]
+    wednesday: Annotated[List[WhatsAppNumberCallHoursRange], Field(
+        description="The spans calls are taken in on one day. An empty list closes the day.",
+        max_length=2,
+    )]
+    thursday: Annotated[List[WhatsAppNumberCallHoursRange], Field(
+        description="The spans calls are taken in on one day. An empty list closes the day.",
+        max_length=2,
+    )]
+    friday: Annotated[List[WhatsAppNumberCallHoursRange], Field(
+        description="The spans calls are taken in on one day. An empty list closes the day.",
+        max_length=2,
+    )]
+    saturday: Annotated[List[WhatsAppNumberCallHoursRange], Field(
+        description="The spans calls are taken in on one day. An empty list closes the day.",
+        max_length=2,
+    )]
+    sunday: Annotated[List[WhatsAppNumberCallHoursRange], Field(
+        description="The spans calls are taken in on one day. An empty list closes the day.",
+        max_length=2,
+    )]
+
+
+class WhatsAppNumberCallHoliday(BaseModel):
+    "A window on one date when calls are not taken, such as a public holiday. It applies on top of the weekly hours, and one date can hold several windows."
+    model_config = ConfigDict(extra="allow")
+    date: Annotated[str, Field(
+        description="The date, in the timezone of the call hours. WhatsApp refuses a date in the past.",
+        examples=["2027-11-25"],
+        max_length=10,
+        min_length=10,
+    )]
+    start: Annotated[str, Field(
+        description="When calls stop being taken.",
+        examples=["00:00"],
+        max_length=5,
+        min_length=5,
+        pattern="^([01][0-9]|2[0-3]):[0-5][0-9]$",
+    )]
+    end: Annotated[str, Field(
+        description="When calls are taken again, after `start`. Use `23:59` for the rest of the day.",
+        examples=["23:59"],
+        max_length=5,
+        min_length=5,
+        pattern="^([01][0-9]|2[0-3]):[0-5][0-9]$",
+    )]
+
+
+class WhatsAppNumberCallHours(BaseModel):
+    "The hours contacts can call this number: a weekly schedule, and times on given dates when calls are not taken."
+    model_config = ConfigDict(extra="allow")
+    timezone: Annotated[str, Field(
+        description="The IANA timezone the hours are in.",
+        examples=["America/Los_Angeles"],
+        min_length=1,
+    )]
+    weekly: Annotated[WhatsAppNumberCallHoursWeekly, Field(
+        description="The hours calls are taken on each day of the week, at most two spans a day. An empty list closes that day. At least one day has hours.",
+    )]
+    holidays: Annotated[List[WhatsAppNumberCallHoliday], Field(
+        description="Windows on given dates when calls are not taken, such as public holidays.",
+        max_length=20,
+    )]
+
+
+class WhatsAppNumberCallDirection(StrEnum):
+    inbound = "inbound"
+    outbound = "outbound"
+
+
+class WhatsAppNumberCallingRestriction(BaseModel):
+    "A limit WhatsApp places on calls in one direction."
+    model_config = ConfigDict(extra="allow")
+    direction: Annotated[WhatsAppNumberCallDirection, Field(
+        description="Which calls are meant: `inbound` calls from contacts to your number, or `outbound` calls from your number to contacts.",
+    )]
+    description: Annotated[str, Field(
+        description="Why WhatsApp placed the limit, in its own words. Empty when WhatsApp gave no reason.",
+        examples=["WhatsApp does not allow calls placed from United States business numbers."],
+        min_length=0,
+    )]
+    expires_at: Annotated[Optional[str], Field(
+        description="When WhatsApp lifts the limit. `null` when it gave no end.",
+    )]
+
+
+class WhatsAppNumberCallingPermissionMode(StrEnum):
+    allow_approved_permission_only = "allow_approved_permission_only"
+    allow_unless_permission_revoked = "allow_unless_permission_revoked"
+
+
+class WhatsAppNumberCallingCallQualityRating(StrEnum):
+    green = "green"
+    yellow = "yellow"
+    red = "red"
+
+
+class WhatsAppNumberCallingCallLimit(StrEnum):
+    tier_no_access = "tier_no_access"
+    tier_1k = "tier_1k"
+    tier_15k = "tier_15k"
+    tier_unlimited = "tier_unlimited"
+
+
+class WhatsAppNumberCalling(BaseModel):
+    "Whether people can call this WhatsApp number, and how WhatsApp offers the call. Every number has these settings; a number that has never had calling turned on reads `enabled: false`."
+    model_config = ConfigDict(extra="allow")
+    enabled: Annotated[bool, Field(
+        description="Whether calling is on. While it is off, contacts cannot call the number and calls cannot be placed from it.",
+        examples=[True],
+    )]
+    call_button: Annotated[WhatsAppNumberCallButton, Field(
+        description="The call button WhatsApp shows in the chat with this number and on its business profile.",
+    )]
+    callback_permission_prompt: Annotated[bool, Field(
+        description="Whether WhatsApp asks a contact who called you to let you call them back.",
+        examples=[False],
+    )]
+    call_hours: Annotated[Optional[WhatsAppNumberCallHours], Field(
+        description="When contacts can call. Outside these hours WhatsApp shows the contact your next open time and does not place the call. `null` means calls are taken at any time.",
+    )]
+    voice_number_id: Annotated[Optional[str], Field(
+        description="The voice number that answers and places this number's calls. Set the first time calling is turned on, and kept when it is turned off. Change where incoming calls go on that voice number in the dashboard; the voice number endpoints do not return it. `null` until Bird has set it up, which can be while `enabled` is `true`: after a `503` to a request that turned calling on, WhatsApp can have calling on with no voice number to take the calls. Send that same request again to finish the setup.",
+        examples=["vnu_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^vnu_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    restrictions: Annotated[List[WhatsAppNumberCallingRestriction], Field(
+        description="Limits WhatsApp currently places on calling from or to this number. Empty when calls work in both directions.",
+    )]
+    permission_mode: Annotated[WhatsAppNumberCallingPermissionMode, Field(
+        description="Which contacts the number can call, as WhatsApp's own token, lower-cased. `allow_approved_permission_only` calls only contacts who gave permission. `allow_unless_permission_revoked` also calls contacts who have not been asked, unless they declined or later revoked permission. WhatsApp limits how many of those calls the number can place each day (`call_limit`), and offers `allow_unless_permission_revoked` only on some numbers.",
+    )]
+    call_quality_rating: Annotated[Optional[Annotated[Union[WhatsAppNumberCallingCallQualityRating, str], Field(union_mode="left_to_right")]], Field(
+        description="WhatsApp's rating of the calls this number places, from how contacts respond to them over the last 7 days. This is separate from the number's messaging `quality_rating`. `null` until we receive a rating from WhatsApp, which rates a number only once it has placed enough calls. Accept unrecognized values.",
+        examples=["green"],
+    )]
+    call_limit: Annotated[Optional[Annotated[Union[WhatsAppNumberCallingCallLimit, str], Field(union_mode="left_to_right")]], Field(
+        description="How many calls the number can place in a rolling 24 hours to contacts who have not given permission, as WhatsApp's tier token, lower-cased. Every attempt counts, including repeat calls to one contact. `tier_no_access` means none. Applies only while `permission_mode` is `allow_unless_permission_revoked`. WhatsApp starts a number at `tier_1k` and raises it over time. `null` until we receive one from WhatsApp. Accept unrecognized values.",
+        examples=["tier_1k"],
+    )]
+
+
+class WhatsAppNumberCallingUpdate(BaseModel):
+    "The calling settings to change. Every field is optional and an omitted one is left as it is."
+    model_config = ConfigDict(extra="allow")
+    enabled: Annotated[Optional[bool], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Turn calling on or off. Turning it off keeps the voice number and every setting, so turning it back on is immediate. Every `true` points the number's calls at Bird and replaces any other call destination, even when calling is already on. Omit to leave it as it is.",
+        examples=[True],
+    )] = None
+    call_button: Annotated[Optional[WhatsAppNumberCallButton], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Whether WhatsApp shows a call button, and in which countries. Replaces the whole setting. Omit to leave it as it is.",
+    )] = None
+    callback_permission_prompt: Annotated[Optional[bool], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Whether WhatsApp asks a contact who called you to let you call them back. Omit to leave it as it is.",
+        examples=[False],
+    )] = None
+    call_hours: Annotated[Optional[WhatsAppNumberCallHours], Field(
+        description="When contacts can call. Replaces the whole schedule, so send every day and holiday you are keeping. Send `null` to take calls at any time. Omit to leave it as it is.",
+    )] = None
+    permission_mode: Annotated[Optional[WhatsAppNumberCallingPermissionMode], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Which contacts the number can call. WhatsApp refuses `allow_unless_permission_revoked` with `422` and its reason on a number it does not offer it to. Omit to leave it as it is. When calling is first turned on without it, WhatsApp can choose `allow_unless_permission_revoked` itself on a number it offers that mode to.",
+    )] = None
 
 
 class WhatsAppDisplayNameStatus(StrEnum):
@@ -21900,6 +22310,61 @@ class EmailInboxInsightsSeedTestCoverage(BaseModel):
     )]
 
 
+class EmailInboxInsightsSeedTest(BaseModel):
+    "The fields every view of a seed test carries.\n\nThere is no status field. The measurement reports none for a test it has\nalready run, and nothing else on the surface stands in for one, so a test\nthat is still waiting for its send says so by having no subject and no\ntested-at date rather than by being labelled."
+    model_config = ConfigDict(extra="allow")
+    test_id: Annotated[str, Field(
+        description="The test's identifier. It is a string and needs to stay one: the values are long enough that any language storing every number as a floating point value will round them, and a rounded identifier matches no test.",
+        examples=["91901"],
+        min_length=1,
+    )]
+    subject: Annotated[Optional[str], Field(
+        description="Subject line of the tested send, or null before the send goes out. With `tested_at`, this is what distinguishes a test that has run from one still waiting for its send.",
+        examples=["Fall Preview, first look"],
+    )]
+    tested_at: Annotated[Optional[str], Field(
+        description="The time the test was detected, or a reporting day represented as midnight UTC when only the date is available. The timestamp does not identify its precision. Display midnight UTC as a UTC date without inferring a send time. Null while the test awaits a send.",
+        examples=["2026-08-13T09:12:00Z"],
+    )]
+    list_type: Annotated[Optional[Annotated[Union[EmailInboxInsightsSeedListType, str], Field(union_mode="left_to_right")]], Field(
+        description="The seed pool the test used, or null on a test that predates the recording of it.",
+    )]
+    engagement_profile: Annotated[Optional[Annotated[Union[EmailInboxInsightsSeedEngagementProfile, str], Field(union_mode="left_to_right")]], Field(
+        description="The engagement behaviour the seeds simulated, or null on a test that predates the recording of it.",
+    )]
+    seed_count: Annotated[Optional[int], Field(
+        description="How many seed addresses the test used.",
+        examples=[212],
+        ge=0,
+    )]
+    inbox_rate_percent: Annotated[Optional[float], Field(
+        description="Share of the test's seed addresses that received the message in the inbox, as a percentage. Null until results arrive.",
+        examples=[89.2],
+    )]
+    providers: Annotated[EmailInboxInsightsSeedTestProviders, Field(
+        description="The per-provider grid for one seed test.",
+    )]
+    auth: Annotated[EmailInboxInsightsSeedTestAuth, Field(
+        description="Authentication measured at seed mailboxes for this test. Historical tests from before registration can include multiple sends from a recurring campaign. This status applies only to authentication. Read inbox placement independently. When status is `ok`, a zero rate is measured and a null rate is unknown. Each check can evaluate a different number of messages. The test's `seed_count` does not give those counts. A result other than pass can include a missing verdict, so the remaining percentage does not establish an explicit failure rate.",
+    )]
+    engagement_split: Annotated[EmailInboxInsightsSeedEngagementSplit, Field(
+        description="Engaged against dormant placement, per provider. The status is `not_applicable` for a test run with a single-cohort engagement profile, where there is no second group to compare: hide the comparison rather than showing a zero gap.",
+    )]
+    domain: Annotated[str, Field(
+        description="The sending domain the test was run for.",
+        examples=["mail.acme.com"],
+        min_length=1,
+    )]
+    regions: Annotated[Optional[List[str]], Field(
+        description="The regions the test placed seeds in, as the seed-test options name them. Null on a test that predates registration, whose regions were never recorded.",
+    )]
+    cached_at: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Present when the response was served from a short-lived copy rather than fetched for this request: when that copy was fetched.",
+        examples=["2026-08-18T09:40:02Z"],
+    )] = None
+
+
 class EmailInboxInsightsDomain(BaseModel):
     "One of the workspace's verified sending domains, and whether Inbox Insights is switched on for it."
     model_config = ConfigDict(extra="allow")
@@ -23099,6 +23564,41 @@ class EmailStatsByBrandResponse(BaseModel):
     )]
 
 
+class EmailUnsubscribeScopeStatsPoint(BaseModel):
+    "Distinct recipients who unsubscribed from one scope (an email topic, or all marketing when `topic_id` is `null`) in the requested period. Rows overlap when a recipient unsubscribes from multiple scopes and do not sum to the total unsubscribes count."
+    model_config = ConfigDict(extra="allow")
+    topic_id: Annotated[Optional[str], Field(
+        description="Email topic that the unsubscribe applied to, or `null` for all-marketing opt-outs.",
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    topic_name: Annotated[Optional[str], Field(
+        description="Current name of the topic when `topic_id` is set, or `null` for all-marketing opt-outs.",
+        examples=["Newsletter"],
+    )]
+    topic_archived: Annotated[bool, Field(
+        description="Returns `true` when `topic_id` refers to an archived topic; `false` for active topics and all-marketing opt-outs.",
+        examples=[False],
+    )]
+    unsubscribes: Annotated[int, Field(
+        description="Distinct recipients who unsubscribed from this scope during the period.",
+        examples=[14],
+        ge=0,
+    )]
+
+
+class EmailStatsUnsubscribesResponse(BaseModel):
+    "Unsubscribe counts broken down by scope (each email topic plus all marketing). Rows overlap because one recipient can opt out of a topic and then all marketing from the same email."
+    model_config = ConfigDict(extra="allow")
+    period: Annotated[EmailStatsBrandPeriod, Field(
+        description="The window this Brand breakdown was actually computed against. Bounds are either inclusive calendar days (YYYY-MM-DD in the requested `timezone`, UTC when omitted) or RFC 3339 UTC instants marking the starts of the first and last included 15-minute quarters (aligned to local quarter-hour boundaries when `timezone` is set).",
+    )]
+    data: Annotated[List[EmailUnsubscribeScopeStatsPoint], Field(
+        description="Unsubscribe rows by scope, ordered by `unsubscribes` descending. A row with `topic_id` set to `null` represents all-marketing opt-outs.",
+    )]
+
+
 class EmailHealthSignalThresholdsDirection(StrEnum):
     above = "above"
     below = "below"
@@ -23716,6 +24216,11 @@ class SuppressionCreate(BaseModel):
     )]
 
 
+class EmailTopicSortField(StrEnum):
+    created_at = "created_at"
+    archived_at = "archived_at"
+
+
 class EmailTopicDefault(StrEnum):
     subscribed = "subscribed"
     unsubscribed = "unsubscribed"
@@ -23729,6 +24234,153 @@ class EmailTopicOneClick(StrEnum):
 class EmailTopicVisibility(StrEnum):
     public = "public"
     private = "private"
+
+
+class EmailTopic(BaseModel):
+    "A named kind of marketing email that recipients can opt out of or opt in to separately per Brand."
+    model_config = ConfigDict(extra="allow")
+    id: Annotated[str, Field(
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
+    )]
+    name: Annotated[str, Field(
+        description="Topic name shown to recipients on the hosted unsubscribe page. Unique case-insensitively among active topics in this workspace.",
+        examples=["Product updates"],
+        max_length=100,
+        min_length=1,
+    )]
+    description: Annotated[Optional[str], Field(
+        description="Optional short description shown beneath the topic name on the hosted unsubscribe page.",
+        examples=["Releases, new features, and changelog highlights."],
+        max_length=500,
+    )]
+    default: Annotated[EmailTopicDefault, Field(
+        description="Who receives marketing emails naming this topic when they have not recorded a choice for it:\n\n- `subscribed`: Everyone receives the topic until they opt out.\n- `unsubscribed`: Only people who have explicitly opted in for this topic and Brand receive it.\n\nFixed at creation and cannot be changed later.",
+    )]
+    one_click: Annotated[EmailTopicOneClick, Field(
+        description="What the mailbox one-click Unsubscribe button stops for an email sent under this topic:\n\n- `topic`: Stops only this topic for the sending Brand.\n- `all_marketing`: Stops all marketing email from the sending Brand.\n\nRequired when creating a topic, with no default. Updating this setting applies to emails sent afterward; links already sent keep the scope recorded when they were sent.",
+    )]
+    visibility: Annotated[EmailTopicVisibility, Field(
+        description="Which recipient unsubscribe pages list this topic as a switch:\n\n- `public`: Listed on every recipient page for this workspace.\n- `private`: Listed only when the page was opened from an email of this topic.",
+    )]
+    opt_out_count: Annotated[int, Field(
+        description="Number of current opt-outs from this topic, across all Brands.",
+        examples=[42],
+        ge=0,
+    )]
+    opt_in_count: Annotated[int, Field(
+        description="Number of current opt-ins to this topic, across all Brands.",
+        examples=[128],
+        ge=0,
+    )]
+    archived_at: Annotated[Optional[str], Field(
+        description="When this topic was archived, or `null` while active.",
+    )]
+    created_at: Annotated[str, Field(examples=["2026-05-20T09:14:52Z"], min_length=1)]
+    updated_at: Annotated[str, Field(examples=["2026-05-25T16:42:01Z"], min_length=1)]
+
+
+class EmailTopicList(BaseModel):
+    "Email topics in this workspace. Active lists return all active topics (capped at 10) on one page; archived lists are cursor-paginated, most recently archived first."
+    model_config = ConfigDict(extra="allow")
+    data: Annotated[List[EmailTopic], Field(description="Email topics on this page.")]
+    next_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the next page. Pass back as `starting_after` to advance forward. `null` when no next page exists.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE0OjAzOjEwWlwiIiwiaSI6IjAxOTJmM2IxLTRjN2UtN2EyYi05ZDYxLThmM2E1YzJlN2I0MCJ9"],
+    )]
+    prev_cursor: Annotated[Optional[str], Field(
+        description="Cursor for the previous page. Pass back as `ending_before` to step backward. `null` when no previous page exists.",
+    )]
+    refresh_cursor: Annotated[Optional[str], Field(
+        description="Refresh anchor, the first row of this response. Pass back as `ending_before` to fetch what precedes it in the current sort order. On a newest-first sort those are the items that have appeared since; on any other sort they are the items that sort earlier, so refreshing such a list means re-fetching it instead. Non-`null` whenever `data` is non-empty; `null` only on an empty page. Distinct from `prev_cursor`.",
+        examples=["eyJ2IjoxLCJzIjoiXCIyMDI2LTA1LTI1VDE2OjQyOjAxWlwiIiwiaSI6IjAxOTJmM2IxLTllMDQtN2NkMy1iODE3LTJhNmY0ZDFjOGUwOSJ9"],
+    )]
+
+
+class EmailTopicCreate(BaseModel):
+    "Create a workspace email topic."
+    model_config = ConfigDict(extra="allow")
+    name: Annotated[str, Field(
+        description="Topic name shown to recipients. Trimmed; unique case-insensitively among active topics in this workspace.",
+        examples=["Newsletter"],
+        max_length=100,
+        min_length=1,
+    )]
+    description: Annotated[Optional[str], Field(
+        description="Optional description shown to recipients on the hosted unsubscribe page.",
+        examples=["Monthly product news and guides."],
+        max_length=500,
+    )] = None
+    default: Annotated[EmailTopicDefault, Field(
+        description="Who receives marketing emails naming this topic when they have not recorded a choice for it:\n\n- `subscribed`: Everyone receives the topic until they opt out.\n- `unsubscribed`: Only people who have explicitly opted in for this topic and Brand receive it.\n\nFixed at creation and cannot be changed later.",
+    )]
+    one_click: Annotated[EmailTopicOneClick, Field(
+        description="What the mailbox one-click Unsubscribe button stops for an email sent under this topic:\n\n- `topic`: Stops only this topic for the sending Brand.\n- `all_marketing`: Stops all marketing email from the sending Brand.\n\nRequired when creating a topic, with no default. Updating this setting applies to emails sent afterward; links already sent keep the scope recorded when they were sent.",
+    )]
+    visibility: Annotated[Optional[EmailTopicVisibility], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Which recipient unsubscribe pages list this topic as a switch:\n\n- `public`: Listed on every recipient page for this workspace.\n- `private`: Listed only when the page was opened from an email of this topic.",
+    )] = None
+
+
+class EmailTopicUpdate(BaseModel):
+    "Update an active email topic. Omitted fields stay unchanged. The `default` rule is fixed at creation and cannot be changed."
+    model_config = ConfigDict(extra="allow")
+    name: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="New topic name shown to recipients. Trimmed; unique case-insensitively among active topics in this workspace.",
+        examples=["Monthly newsletter"],
+        max_length=100,
+        min_length=1,
+    )] = None
+    description: Annotated[Optional[str], Field(
+        description="Updated description shown to recipients. Send `null` or an empty string to clear it.",
+        max_length=500,
+    )] = None
+    one_click: Annotated[Optional[EmailTopicOneClick], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="What the mailbox one-click Unsubscribe button stops for an email sent under this topic:\n\n- `topic`: Stops only this topic for the sending Brand.\n- `all_marketing`: Stops all marketing email from the sending Brand.\n\nRequired when creating a topic, with no default. Updating this setting applies to emails sent afterward; links already sent keep the scope recorded when they were sent.",
+    )] = None
+    visibility: Annotated[Optional[EmailTopicVisibility], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        description="Which recipient unsubscribe pages list this topic as a switch:\n\n- `public`: Listed on every recipient page for this workspace.\n- `private`: Listed only when the page was opened from an email of this topic.",
+    )] = None
+
+
+class EmailTopicRecipientCheckRequest(BaseModel):
+    "Check whether a recipient's preferences allow marketing email for this topic and Brand."
+    model_config = ConfigDict(extra="allow")
+    email: Annotated[str, Field(
+        description="Recipient email address to evaluate.",
+        examples=["alice@example.com"],
+        max_length=320,
+        min_length=1,
+    )]
+    brand_id: Annotated[Optional[str], Field(
+        description="Brand whose preferences to evaluate. Omit or pass `null` to use the workspace's default Brand.",
+        examples=["bnd_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^bnd_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
+
+
+class EmailTopicRecipientIneligibleReason(StrEnum):
+    topic_unsubscribed = "topic_unsubscribed"
+    topic_not_subscribed = "topic_not_subscribed"
+    unsubscribed_from_marketing = "unsubscribed_from_marketing"
+
+
+class EmailTopicRecipientCheckResponse(BaseModel):
+    "Preference eligibility result for one recipient on this email topic and Brand. Delivery suppressions such as hard bounces are evaluated at send time and are not part of this check."
+    model_config = ConfigDict(extra="allow")
+    eligible: Annotated[bool, Field(
+        description="Returns `true` when the recipient's stated preferences allow receiving marketing email for this topic from the selected Brand.",
+        examples=[True],
+    )]
+    reason: Annotated[Optional[EmailTopicRecipientIneligibleReason], Field(
+        description="Why the recipient is not eligible when `eligible` is `false`; `null` or absent when eligible.",
+    )] = None
 
 
 class EmailCompetitivePeriod(BaseModel):
@@ -33188,15 +33840,21 @@ class VoiceSessionID(RootModel[str]):
 
 
 class EventVoiceCallAnsweredData(BaseModel):
-    "Identity fields shared by every voice call lifecycle event payload."
+    "Identity fields shared by voice call lifecycle event payloads. `leg_id` and `call_id` both hold the call-leg ID. `session_id` holds the call ID accepted by call-level endpoints such as `GET /v1/voice/calls/{call_id}/recordings` and `GET /v1/voice/legs?call_id={call_id}`, and emitted as `call_id` on `voice_call.transcript_completed`. Events emitted before `leg_id` was added omit `leg_id` on retry or replay."
     model_config = ConfigDict(extra="allow")
     call_id: Annotated[str, Field(
         examples=["vcl_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^vcl_[0-9a-hjkmnp-tv-z]{26}$",
     )]
+    leg_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        examples=["vcl_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^vcl_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
     session_id: Annotated[Optional[str], Field(
-        description="Session identifier shared across all legs of a multi-party or transferred call. Use this to correlate related call records. Null when session correlation is not available for the call.",
+        description="Call identifier shared across legs of a multi-party or transferred call. Pass this as `{call_id}` to `GET /v1/voice/calls/{call_id}/recordings`, `GET /v1/voice/calls/{call_id}/transcript`, and `GET /v1/voice/legs?call_id={call_id}`. `null` when session correlation is unavailable for the leg.",
         examples=["vcs_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^vcs_[0-9a-hjkmnp-tv-z]{26}$",
@@ -33236,20 +33894,26 @@ class EventVoiceCallAnswered(BaseModel):
         min_length=1,
     )]
     data: Annotated[EventVoiceCallAnsweredData, Field(
-        description="Payload of the voice_call.answered event.",
+        description="Payload of the voice_call.answered event. `leg_id` and `call_id` identify the leg; `session_id` identifies the call. Events emitted before `leg_id` was added omit `leg_id` on retry or replay.",
     )]
 
 
 class EventVoiceCallEndedData(BaseModel):
-    "Identity fields shared by every voice call lifecycle event payload."
+    "Identity fields shared by voice call lifecycle event payloads. `leg_id` and `call_id` both hold the call-leg ID. `session_id` holds the call ID accepted by call-level endpoints such as `GET /v1/voice/calls/{call_id}/recordings` and `GET /v1/voice/legs?call_id={call_id}`, and emitted as `call_id` on `voice_call.transcript_completed`. Events emitted before `leg_id` was added omit `leg_id` on retry or replay."
     model_config = ConfigDict(extra="allow")
     call_id: Annotated[str, Field(
         examples=["vcl_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^vcl_[0-9a-hjkmnp-tv-z]{26}$",
     )]
+    leg_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        examples=["vcl_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^vcl_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
     session_id: Annotated[Optional[str], Field(
-        description="Session identifier shared across all legs of a multi-party or transferred call. Use this to correlate related call records. Null when session correlation is not available for the call.",
+        description="Call identifier shared across legs of a multi-party or transferred call. Pass this as `{call_id}` to `GET /v1/voice/calls/{call_id}/recordings`, `GET /v1/voice/calls/{call_id}/transcript`, and `GET /v1/voice/legs?call_id={call_id}`. `null` when session correlation is unavailable for the leg.",
         examples=["vcs_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^vcs_[0-9a-hjkmnp-tv-z]{26}$",
@@ -33307,20 +33971,26 @@ class EventVoiceCallEnded(BaseModel):
         min_length=1,
     )]
     data: Annotated[EventVoiceCallEndedData, Field(
-        description="Payload of the voice_call.ended event.",
+        description="Payload of the voice_call.ended event. `leg_id` and `call_id` identify the leg; `session_id` identifies the call. Events emitted before `leg_id` was added omit `leg_id` on retry or replay.",
     )]
 
 
 class EventVoiceCallInitiatedData(BaseModel):
-    "Identity fields shared by every voice call lifecycle event payload."
+    "Identity fields shared by voice call lifecycle event payloads. `leg_id` and `call_id` both hold the call-leg ID. `session_id` holds the call ID accepted by call-level endpoints such as `GET /v1/voice/calls/{call_id}/recordings` and `GET /v1/voice/legs?call_id={call_id}`, and emitted as `call_id` on `voice_call.transcript_completed`. Events emitted before `leg_id` was added omit `leg_id` on retry or replay."
     model_config = ConfigDict(extra="allow")
     call_id: Annotated[str, Field(
         examples=["vcl_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^vcl_[0-9a-hjkmnp-tv-z]{26}$",
     )]
+    leg_id: Annotated[Optional[str], Field(
+        json_schema_extra={"x-bird-nullable": False},
+        examples=["vcl_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^vcl_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
     session_id: Annotated[Optional[str], Field(
-        description="Session identifier shared across all legs of a multi-party or transferred call. Use this to correlate related call records. Null when session correlation is not available for the call.",
+        description="Call identifier shared across legs of a multi-party or transferred call. Pass this as `{call_id}` to `GET /v1/voice/calls/{call_id}/recordings`, `GET /v1/voice/calls/{call_id}/transcript`, and `GET /v1/voice/legs?call_id={call_id}`. `null` when session correlation is unavailable for the leg.",
         examples=["vcs_01krdgeqcxet5s7t44vh8rt9mg"],
         min_length=1,
         pattern="^vcs_[0-9a-hjkmnp-tv-z]{26}$",
@@ -33360,7 +34030,7 @@ class EventVoiceCallInitiated(BaseModel):
         min_length=1,
     )]
     data: Annotated[EventVoiceCallInitiatedData, Field(
-        description="Payload of the voice_call.initiated event.",
+        description="Payload of the voice_call.initiated event. `leg_id` and `call_id` identify the leg; `session_id` identifies the call. Events emitted before `leg_id` was added omit `leg_id` on retry or replay.",
     )]
 
 
@@ -33907,7 +34577,7 @@ class EventWhatsAppReceivedData(BaseModel):
     )] = None
     interactive_reply: Annotated[Optional[WhatsAppInteractiveReply], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="What the contact tapped, when the message answers an interactive message or a template's quick-reply button.",
+        description="What the contact answered, when the message responds to an interactive message, a template's quick-reply button or a request for permission to call.",
     )] = None
     unsupported: Annotated[Optional[WhatsAppUnsupported], Field(
         json_schema_extra={"x-bird-nullable": False},

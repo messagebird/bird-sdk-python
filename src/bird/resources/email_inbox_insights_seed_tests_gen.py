@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from typing import TypedDict
+from urllib.parse import quote
 
 from bird._generated import (
+    EmailInboxInsightsSeedTest,
     EmailInboxInsightsSeedTestCoverage,
     EmailInboxInsightsSeedTestCreate,
     EmailInboxInsightsSeedTestRegistration,
@@ -51,6 +53,16 @@ class EmailInboxInsightsSeedTestsListParams(_EmailInboxInsightsSeedTestsListPara
 
     from_: str
     to: str
+
+
+class _EmailInboxInsightsSeedTestsGetParamsRequired(TypedDict):
+    sending_domain: str
+
+
+class EmailInboxInsightsSeedTestsGetParams(_EmailInboxInsightsSeedTestsGetParamsRequired, total=False):
+    """Query params for ``client.email.inbox_insights.seed_tests.get``. Keys on the base class are required."""
+
+    pass
 
 
 class EmailInboxInsightsSeedTestsBase(Resource):
@@ -177,6 +189,30 @@ class EmailInboxInsightsSeedTestsBase(Resource):
             options,
         )
 
+    def get(
+        self,
+        test_id: str,
+        *,
+        sending_domain: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> EmailInboxInsightsSeedTest:
+        """Quote non-null authentication rates only when auth.status is ok. Read inbox_rate_percent independently. Historical tests from before registration can include multiple sends from a recurring campaign. Null rates are unknown. The seed_count is not a per-check count. Do not infer failures from pass rates or equate seed results with domain reports. Read one seed test's full results for an owned sending domain: each mailbox provider's inbox and spam seeds, authentication results and the engagement split. Take test_id from tests.items[].test_id in the seed-test history, from a row with a tested_at date: a test still waiting for its send has no results and answers not-found until it is measured. A test run for another sending domain also answers not-found. Compare only a dated result with a non-null inbox_rate_percent. Each observed seed counts equally for one send. Check the UTC day of tested_at and seed_count. When providers.status is ok, count arrivals in each row as inbox_seeds plus spam_seeds before comparing coverage with placement. Gmail category shares cover messages with category data across inbox and spam. Do not infer how many inbox messages had that category. Report each engagement gap with both seed counts. A difference in inbox rates between simulated groups does not establish the cause.
+
+        ```python
+        # Requires inbox_insights:read permission in the target workspace.
+        test = client.email.inbox_insights.seed_tests.get("91901", sending_domain="mail.example.com")
+        print(test.model_dump_json())
+        ```
+        """
+        return self._get(
+            f"/v1/email/inbox-insights/seed-tests/{quote(test_id, safe='')}",
+            {
+                "sending_domain": sending_domain,
+            },
+            EmailInboxInsightsSeedTest,
+            options,
+        )
+
 
 class AsyncEmailInboxInsightsSeedTestsBase(AsyncResource):
     async def preview(
@@ -299,5 +335,29 @@ class AsyncEmailInboxInsightsSeedTestsBase(AsyncResource):
                 "to": to,
             },
             EmailInboxInsightsSeedTests,
+            options,
+        )
+
+    async def get(
+        self,
+        test_id: str,
+        *,
+        sending_domain: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> EmailInboxInsightsSeedTest:
+        """Quote non-null authentication rates only when auth.status is ok. Read inbox_rate_percent independently. Historical tests from before registration can include multiple sends from a recurring campaign. Null rates are unknown. The seed_count is not a per-check count. Do not infer failures from pass rates or equate seed results with domain reports. Read one seed test's full results for an owned sending domain: each mailbox provider's inbox and spam seeds, authentication results and the engagement split. Take test_id from tests.items[].test_id in the seed-test history, from a row with a tested_at date: a test still waiting for its send has no results and answers not-found until it is measured. A test run for another sending domain also answers not-found. Compare only a dated result with a non-null inbox_rate_percent. Each observed seed counts equally for one send. Check the UTC day of tested_at and seed_count. When providers.status is ok, count arrivals in each row as inbox_seeds plus spam_seeds before comparing coverage with placement. Gmail category shares cover messages with category data across inbox and spam. Do not infer how many inbox messages had that category. Report each engagement gap with both seed counts. A difference in inbox rates between simulated groups does not establish the cause.
+
+        ```python
+        # Requires inbox_insights:read permission in the target workspace.
+        test = await client.email.inbox_insights.seed_tests.get("91901", sending_domain="mail.example.com")
+        print(test.model_dump_json())
+        ```
+        """
+        return await self._get(
+            f"/v1/email/inbox-insights/seed-tests/{quote(test_id, safe='')}",
+            {
+                "sending_domain": sending_domain,
+            },
+            EmailInboxInsightsSeedTest,
             options,
         )

@@ -1473,6 +1473,12 @@ async def _ex_212() -> None:
 
 async def _ex_213() -> None:
     # Requires inbox_insights:read permission in the target workspace.
+    test = client.email.inbox_insights.seed_tests.get("91901", sending_domain="mail.example.com")
+    print(test.model_dump_json())
+
+
+async def _ex_214() -> None:
+    # Requires inbox_insights:read permission in the target workspace.
     sending_domain = None
     for domain in client.email.inbox_insights.domains.list(search="mail.example.com"):
         if domain.domain == "mail.example.com":
@@ -1484,7 +1490,7 @@ async def _ex_213() -> None:
     print(report.model_dump_json())
 
 
-async def _ex_214() -> None:
+async def _ex_215() -> None:
     # Requires inbox_insights:read permission in the target workspace. Spends no allowance.
     preview = client.email.inbox_insights.seed_tests.preview(
         sending_domain="mail.example.com",
@@ -1496,7 +1502,7 @@ async def _ex_214() -> None:
         print(provider.mailbox_provider, provider.seed_count)
 
 
-async def _ex_215() -> None:
+async def _ex_216() -> None:
     # Requires inbox_insights:read permission in the target workspace.
     sending_domain = None
     for domain in client.email.inbox_insights.domains.list(search="mail.example.com"):
@@ -1509,49 +1515,49 @@ async def _ex_215() -> None:
     print(report.model_dump_json())
 
 
-async def _ex_216() -> None:
+async def _ex_217() -> None:
     async with AsyncBird() as client:
         async for message in client.email.list(status="delivered"):
             print(message.id)
 
 
-async def _ex_217() -> None:
+async def _ex_218() -> None:
     for message in client.email.list(status="delivered"):
         print(message.id)
 
 
-async def _ex_218() -> None:
+async def _ex_219() -> None:
     for message in client.email.list(status="delivered"):
         print(message.id)
     page = client.email.list(status="delivered")  # page.data, page.next_cursor
     print(len(page.data), page.next_cursor)
 
 
-async def _ex_219() -> None:
+async def _ex_220() -> None:
     mailbox = client.email.mailboxes.create(name="Acme Support")
     print(mailbox.id)
 
 
-async def _ex_220() -> None:
+async def _ex_221() -> None:
     client.email.mailboxes.delete("mbx_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_221() -> None:
+async def _ex_222() -> None:
     mailbox = client.email.mailboxes.forwarding_address.create("mbx_01krdgeqcxet5s7t44vh8rt9mg")
     print(mailbox.forwarding_address)
 
 
-async def _ex_222() -> None:
+async def _ex_223() -> None:
     mailbox = client.email.mailboxes.get("mbx_01krdgeqcxet5s7t44vh8rt9mg")
     print(mailbox.address)
 
 
-async def _ex_223() -> None:
+async def _ex_224() -> None:
     for mailbox in client.email.mailboxes.list():
         print(mailbox.id, mailbox.address)
 
 
-async def _ex_224() -> None:
+async def _ex_225() -> None:
     msg = client.email.mailboxes.messages.create(
         "mbx_01krdgeqcxet5s7t44vh8rt9mg",
         to=[{"address": "user@example.com"}],
@@ -1561,47 +1567,47 @@ async def _ex_224() -> None:
     print(msg.id, msg.thread_id)
 
 
-async def _ex_225() -> None:
+async def _ex_226() -> None:
     rule = client.email.mailboxes.receive_rules.create(
         "mbx_01krdgeqcxet5s7t44vh8rt9mg", action="block", entry="spam.example.com"
     )
     print(rule.id)
 
 
-async def _ex_226() -> None:
+async def _ex_227() -> None:
     client.email.mailboxes.receive_rules.delete(
         "mbx_01krdgeqcxet5s7t44vh8rt9mg", "rrule_01krdgeqcxet5s7t44vh8rt9mg"
     )
 
 
-async def _ex_227() -> None:
+async def _ex_228() -> None:
     for rule in client.email.mailboxes.receive_rules.list("mbx_01krdgeqcxet5s7t44vh8rt9mg"):
         print(rule.id, rule.action)
 
 
-async def _ex_228() -> None:
+async def _ex_229() -> None:
     mailbox = client.email.mailboxes.restore("mbx_01krdgeqcxet5s7t44vh8rt9mg")
     print(mailbox.id)
 
 
-async def _ex_229() -> None:
+async def _ex_230() -> None:
     mailbox = client.email.mailboxes.resume("mbx_01krdgeqcxet5s7t44vh8rt9mg")
     print(mailbox.state)
 
 
-async def _ex_230() -> None:
+async def _ex_231() -> None:
     stats = client.email.mailboxes.stats("mbx_01krdgeqcxet5s7t44vh8rt9mg")
     print(stats.summary)
 
 
-async def _ex_231() -> None:
+async def _ex_232() -> None:
     mailbox = client.email.mailboxes.update(
         "mbx_01krdgeqcxet5s7t44vh8rt9mg", name="Billing"
     )
     print(mailbox.name)
 
 
-async def _ex_232() -> None:
+async def _ex_233() -> None:
     client.email.send(
         from_={"email": "onboarding@messagebird.dev", "name": "Bird"},
         to=["delivered@messagebird.dev"],
@@ -1611,43 +1617,43 @@ async def _ex_232() -> None:
     )
 
 
-async def _ex_233() -> None:
+async def _ex_234() -> None:
     for recipient in client.email.recipients("em_01krdgeqcxet5s7t44vh8rt9mg"):
         print(recipient.id, recipient.subject)
 
 
-async def _ex_234() -> None:
+async def _ex_235() -> None:
     # Requires inbox_insights:write permission in the target workspace.
     current = client.email.seeding.settings.get()
     settings = client.email.seeding.address.rotate(expected_revision=current.revision)
     print(settings.model_dump_json())
 
 
-async def _ex_235() -> None:
+async def _ex_236() -> None:
     # Requires inbox_insights:write permission in the target workspace.
     run = client.email.seeding.runs.cancel("esrun_01krdgeqcxet5s7t44vh8rt9mg")
     print(run.model_dump_json())
 
 
-async def _ex_236() -> None:
+async def _ex_237() -> None:
     # Requires inbox_insights:read permission in the target workspace.
     run = client.email.seeding.runs.get("esrun_01krdgeqcxet5s7t44vh8rt9mg")
     print(run.model_dump_json())
 
 
-async def _ex_237() -> None:
+async def _ex_238() -> None:
     # Requires inbox_insights:read permission in the target workspace.
     for run in client.email.seeding.runs.list(source_email_id="em_01krdgeqcxet5s7t44vh8rt9mg"):
         print(run.model_dump_json())
 
 
-async def _ex_238() -> None:
+async def _ex_239() -> None:
     # Requires inbox_insights:read permission in the target workspace.
     settings = client.email.seeding.settings.get()
     print(settings.model_dump_json())
 
 
-async def _ex_239() -> None:
+async def _ex_240() -> None:
     # Requires inbox_insights:write permission in the target workspace.
     current = client.email.seeding.settings.get()
     settings = client.email.seeding.settings.update(
@@ -1660,13 +1666,13 @@ async def _ex_239() -> None:
     print(settings.model_dump_json())
 
 
-async def _ex_240() -> None:
+async def _ex_241() -> None:
     # Requires inbox_insights:read permission in the target workspace.
     for source in client.email.seeding.sources.list(source_email_id="em_01krdgeqcxet5s7t44vh8rt9mg"):
         print(source.model_dump_json())
 
 
-async def _ex_241() -> None:
+async def _ex_242() -> None:
     msg = client.email.send(
         from_={"email": "onboarding@messagebird.dev", "name": "Bird"},
         to=["delivered@messagebird.dev"],
@@ -1676,7 +1682,7 @@ async def _ex_241() -> None:
     print(msg.id, msg.status)
 
 
-async def _ex_242() -> None:
+async def _ex_243() -> None:
     msg = client.email.send(
         from_={"email": "onboarding@messagebird.dev", "name": "Bird"},
         to=["bounce+signup-flow@messagebird.dev"],
@@ -1688,7 +1694,7 @@ async def _ex_242() -> None:
     print(msg.id, msg.status)
 
 
-async def _ex_243() -> None:
+async def _ex_244() -> None:
     batch = client.email.send_batch(
         messages=[
             {
@@ -1709,7 +1715,7 @@ async def _ex_243() -> None:
         print(item.id, item.status)
 
 
-async def _ex_244() -> None:
+async def _ex_245() -> None:
     msg = client.email.send(
         from_={"email": "onboarding@messagebird.dev", "name": "Bird"},
         to=["delivered@messagebird.dev"],
@@ -1720,31 +1726,31 @@ async def _ex_244() -> None:
     print(msg.id, msg.status)
 
 
-async def _ex_245() -> None:
+async def _ex_246() -> None:
     stats = client.email.stats.by_bounce_code(from_="2026-05-01", to="2026-05-25")
     for row in stats.data:
         print(row)
 
 
-async def _ex_246() -> None:
+async def _ex_247() -> None:
     stats = client.email.stats.by_brand(sort="open_rate", limit=25)
     for row in stats.data:
         print(row)
 
 
-async def _ex_247() -> None:
+async def _ex_248() -> None:
     stats = client.email.stats.by_broadcast(from_="2026-05-01", to="2026-05-25")
     for row in stats.data:
         print(row)
 
 
-async def _ex_248() -> None:
+async def _ex_249() -> None:
     stats = client.email.stats.by_category(from_="2026-05-01", to="2026-05-25")
     for row in stats.data:
         print(row)
 
 
-async def _ex_249() -> None:
+async def _ex_250() -> None:
     stats = client.email.stats.by_client(
         from_="2026-05-01", to="2026-05-25", group_by="email_client",
     )
@@ -1752,13 +1758,13 @@ async def _ex_249() -> None:
         print(row)
 
 
-async def _ex_250() -> None:
+async def _ex_251() -> None:
     stats = client.email.stats.by_complaint_type(from_="2026-05-01", to="2026-05-25")
     for row in stats.data:
         print(row)
 
 
-async def _ex_251() -> None:
+async def _ex_252() -> None:
     stats = client.email.stats.by_location(
         from_="2026-05-01", to="2026-05-25", group_by="country",
     )
@@ -1766,31 +1772,31 @@ async def _ex_251() -> None:
         print(row)
 
 
-async def _ex_252() -> None:
+async def _ex_253() -> None:
     stats = client.email.stats.by_mailbox_provider(from_="2026-05-01", to="2026-05-25")
     for row in stats.data:
         print(row)
 
 
-async def _ex_253() -> None:
+async def _ex_254() -> None:
     stats = client.email.stats.by_mailbox_provider_region(from_="2026-05-01", to="2026-05-25")
     for row in stats.data:
         print(row)
 
 
-async def _ex_254() -> None:
+async def _ex_255() -> None:
     stats = client.email.stats.by_recipient_domain(from_="2026-05-01", to="2026-05-25")
     for row in stats.data:
         print(row)
 
 
-async def _ex_255() -> None:
+async def _ex_256() -> None:
     stats = client.email.stats.by_sending_domain(from_="2026-05-01", to="2026-05-25")
     for row in stats.data:
         print(row)
 
 
-async def _ex_256() -> None:
+async def _ex_257() -> None:
     stats = client.email.stats.by_sending_ip(
         from_="2026-05-01", to="2026-05-25", sort="bounces.block",
     )
@@ -1798,26 +1804,26 @@ async def _ex_256() -> None:
         print(row)
 
 
-async def _ex_257() -> None:
+async def _ex_258() -> None:
     stats = client.email.stats.by_tag(from_="2026-05-01", to="2026-05-25", sort="delivered")
     for row in stats.data:
         print(row)
     print(stats.total)
 
 
-async def _ex_258() -> None:
+async def _ex_259() -> None:
     stats = client.email.stats.by_template(from_="2026-05-01", to="2026-05-25")
     for row in stats.data:
         print(row)
 
 
-async def _ex_259() -> None:
+async def _ex_260() -> None:
     stats = client.email.stats.daily(from_="2026-05-01", to="2026-05-25")
     for point in stats.data:
         print(point.bucket, point.sends_accepted)
 
 
-async def _ex_260() -> None:
+async def _ex_261() -> None:
     stats = client.email.stats.hourly(
         from_="2026-05-25T00:00:00Z",
         to="2026-05-25T23:59:59Z",
@@ -1826,7 +1832,7 @@ async def _ex_260() -> None:
         print(point.bucket, point.delivery)
 
 
-async def _ex_261() -> None:
+async def _ex_262() -> None:
     stats = client.email.stats.query(
         from_="2026-09-23",
         to="2026-09-24",
@@ -1839,12 +1845,18 @@ async def _ex_261() -> None:
         print(group.dimensions, group.metrics, group.series)
 
 
-async def _ex_262() -> None:
+async def _ex_263() -> None:
     summary = client.email.stats.summary(from_="2026-05-01", to="2026-05-25")
     print(summary.sends_accepted, summary.delivery)
 
 
-async def _ex_263() -> None:
+async def _ex_264() -> None:
+    stats = client.email.stats.unsubscribes(from_="2026-12-01", to="2026-12-28")
+    for row in stats.data:
+        print(row.topic_name or "All marketing", row.unsubscribes)
+
+
+async def _ex_265() -> None:
     template = client.email.templates.create(
         slug="welcome-email",
         category="transactional",
@@ -1860,7 +1872,7 @@ async def _ex_263() -> None:
     print(template.id, template.draft_version_id)
 
 
-async def _ex_264() -> None:
+async def _ex_266() -> None:
     language = client.email.templates.versions.languages.get(
         "TEMPLATE_ID",
         "DRAFT_VERSION_ID",
@@ -1870,17 +1882,17 @@ async def _ex_264() -> None:
         print(language.content.html)
 
 
-async def _ex_265() -> None:
+async def _ex_267() -> None:
     for template in client.email.templates.list(scope="workspace"):
         print(template.slug, template.name)
 
 
-async def _ex_266() -> None:
+async def _ex_268() -> None:
     discovery = client.email.templates.parameters("emt_01krdgeqcxet5s7t44vh8rt9mg")
     print(discovery.parameters, discovery.variables)
 
 
-async def _ex_267() -> None:
+async def _ex_269() -> None:
     template_id = "TEMPLATE_ID"
     draft_version_id = "DRAFT_VERSION_ID"
     check = client.email.templates.versions.submit(template_id, draft_version_id, validate_only=True)
@@ -1892,21 +1904,21 @@ async def _ex_267() -> None:
             print(result.version.version_number)
 
 
-async def _ex_268() -> None:
+async def _ex_270() -> None:
     client.email.threads.delete("thr_01krdgeqcxet5s7t44vh8rt9mg", permanent=True)
 
 
-async def _ex_269() -> None:
+async def _ex_271() -> None:
     thread = client.email.threads.get("thr_01krdgeqcxet5s7t44vh8rt9mg")
     print(thread.subject)
 
 
-async def _ex_270() -> None:
+async def _ex_272() -> None:
     for thread in client.email.threads.list(mailbox_id="mbx_01krdgeqcxet5s7t44vh8rt9mg"):
         print(thread.id, thread.subject)
 
 
-async def _ex_271() -> None:
+async def _ex_273() -> None:
     result = client.email.threads.messages.attachments(
         "thr_01krdgeqcxet5s7t44vh8rt9mg", "rem_01krdgeqcxet5s7t44vh8rt9mg",
     )
@@ -1914,26 +1926,26 @@ async def _ex_271() -> None:
         print(attachment.filename, attachment.size)
 
 
-async def _ex_272() -> None:
+async def _ex_274() -> None:
     body = client.email.threads.messages.body(
         "thr_01krdgeqcxet5s7t44vh8rt9mg", "rem_01krdgeqcxet5s7t44vh8rt9mg",
     )
     print(body.html)
 
 
-async def _ex_273() -> None:
+async def _ex_275() -> None:
     message = client.email.threads.messages.get(
         "thr_01krdgeqcxet5s7t44vh8rt9mg", "rem_01krdgeqcxet5s7t44vh8rt9mg",
     )
     print(message.subject)
 
 
-async def _ex_274() -> None:
+async def _ex_276() -> None:
     for message in client.email.threads.messages.list("thr_01krdgeqcxet5s7t44vh8rt9mg"):
         print(message.id, message.subject)
 
 
-async def _ex_275() -> None:
+async def _ex_277() -> None:
     reply = client.email.threads.messages.reply(
         "thr_01krdgeqcxet5s7t44vh8rt9mg", "rem_01krdgeqcxet5s7t44vh8rt9mg",
         text="Thanks for reaching out!",
@@ -1941,19 +1953,67 @@ async def _ex_275() -> None:
     print(reply.id)
 
 
-async def _ex_276() -> None:
+async def _ex_278() -> None:
     thread = client.email.threads.restore("thr_01krdgeqcxet5s7t44vh8rt9mg")
     print(thread.id)
 
 
-async def _ex_277() -> None:
+async def _ex_279() -> None:
     thread = client.email.threads.update(
         "thr_01krdgeqcxet5s7t44vh8rt9mg", folder="archive"
     )
     print(thread.id)
 
 
-async def _ex_278() -> None:
+async def _ex_280() -> None:
+    topic = client.email.topics.archive("etp_01krdgeqcxet5s7t44vh8rt9mg")
+    print(topic.id, topic.archived_at)
+
+
+async def _ex_281() -> None:
+    topic = client.email.topics.create(
+        name="Product newsletter",
+        description="Monthly product releases and roadmap updates.",
+        default="subscribed",
+        one_click="topic",
+        visibility="public",
+    )
+    print(topic.id, topic.name)
+
+
+async def _ex_282() -> None:
+    topic = client.email.topics.get("etp_01krdgeqcxet5s7t44vh8rt9mg")
+    print(topic.name, topic.opt_out_count, topic.opt_in_count)
+
+
+async def _ex_283() -> None:
+    for topic in client.email.topics.list():
+        print(topic.id, topic.name, topic.default, topic.opt_out_count)
+
+
+async def _ex_284() -> None:
+    topic = client.email.topics.unarchive("etp_01krdgeqcxet5s7t44vh8rt9mg")
+    print(topic.id, topic.archived_at)
+
+
+async def _ex_285() -> None:
+    topic = client.email.topics.update(
+        "etp_01krdgeqcxet5s7t44vh8rt9mg",
+        description="Monthly release notes and roadmap updates.",
+        one_click="topic",
+    )
+    print(topic.id, topic.description)
+
+
+async def _ex_286() -> None:
+    check = client.email.topics.validate_recipient(
+        "etp_01krdgeqcxet5s7t44vh8rt9mg",
+        email="alex@example.com",
+    )
+    print(check.eligible, check.reason)
+
+
+async def _ex_287() -> None:
     label = client.labels.create(
         name="refund-request",
         color="#E5484D",
@@ -1962,22 +2022,22 @@ async def _ex_278() -> None:
     print(label.id)
 
 
-async def _ex_279() -> None:
+async def _ex_288() -> None:
     client.labels.delete("lbl_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_280() -> None:
+async def _ex_289() -> None:
     label = client.labels.get("lbl_01krdgeqcxet5s7t44vh8rt9mg")
     print(label.name, label.description)
 
 
-async def _ex_281() -> None:
+async def _ex_290() -> None:
     labels = client.labels.list()
     for label in labels.data:
         print(label.id, label.name)
 
 
-async def _ex_282() -> None:
+async def _ex_291() -> None:
     label = client.labels.update(
         "lbl_01krdgeqcxet5s7t44vh8rt9mg",
         name="refund",
@@ -1986,19 +2046,19 @@ async def _ex_282() -> None:
     print(label.name)
 
 
-async def _ex_283() -> None:
+async def _ex_292() -> None:
     answer = client.lookup.email(email="aisha.khan@example.com")
     # result is an open vocabulary; delivery_confidence is always comparable.
     print(answer.result, answer.delivery_confidence)
 
 
-async def _ex_284() -> None:
+async def _ex_293() -> None:
     answer = client.lookup.email_batch(emails=["aisha.khan@example.com", "not-an-email"])
     for item in answer.data:
         print(item.email, item.result)
 
 
-async def _ex_285() -> None:
+async def _ex_294() -> None:
     answer = client.lookup.phone_number(
         phone_number="+31612345678", type=["classification", "score"]
     )
@@ -2008,28 +2068,28 @@ async def _ex_285() -> None:
         print(answer.score.value)
 
 
-async def _ex_286() -> None:
+async def _ex_295() -> None:
     # A number a carrier supplies is only on sale while the carrier still has
     # it, so a 404 here means someone else took it.
     candidate = client.numbers.available.get("+447700900201")
     print(candidate.country_code, candidate.capabilities)
 
 
-async def _ex_287() -> None:
+async def _ex_296() -> None:
     # The search is always country-scoped, so country_code is required.
     page = client.numbers.available.list(country_code="GB", capabilities=["sms", "voice"])
     for candidate in page.data:
         print(candidate.number, candidate.number_type)
 
 
-async def _ex_288() -> None:
+async def _ex_297() -> None:
     # A billed number stays yours until its paid period ends, then is released;
     # releases_at says when. One with no subscription is released now.
     allocated = client.numbers.cancel("nda_01krdgeqcxet5s7t44vh8rt9mg")
     print(allocated.releases_at)
 
 
-async def _ex_289() -> None:
+async def _ex_298() -> None:
     answer = client.numbers.cancel_bulk(
         number_ids=["nda_01krdgeqcxet5s7t44vh8rt9mg", "nda_01krdgeqcxet5s7t44vh8rt9mh"]
     )
@@ -2037,18 +2097,18 @@ async def _ex_289() -> None:
         print(item.number_id, item.outcome)
 
 
-async def _ex_290() -> None:
+async def _ex_299() -> None:
     allocated = client.numbers.get("nda_01krdgeqcxet5s7t44vh8rt9mg")
     # A country that asks for ownership paperwork answers here; most answer None.
     print(allocated.status, allocated.ownership or "no paperwork required")
 
 
-async def _ex_291() -> None:
+async def _ex_300() -> None:
     for allocated in client.numbers.list(country_code="GB"):
         print(allocated.number, allocated.kind, allocated.status)
 
 
-async def _ex_292() -> None:
+async def _ex_301() -> None:
     order = client.numbers.orders.create(number="+447700900201")
     # Most orders finish inside the request. One that has to wait on a carrier
     # comes back without a number_id. Poll it until completed or failed.
@@ -2058,56 +2118,56 @@ async def _ex_292() -> None:
         print("still", order.status, "; poll", order.id)
 
 
-async def _ex_293() -> None:
+async def _ex_302() -> None:
     order = client.numbers.orders.get("nor_01krdgeqcxet5s7t44vh8rt9mg")
     # failure_reason says what went wrong, and only ever on a failed order.
     print(order.status, order.failure_reason or "")
 
 
-async def _ex_294() -> None:
+async def _ex_303() -> None:
     page = client.numbers.orders.list(status="failed")
     for order in page.data:
         print(order.number, order.failure_reason or "")
 
 
-async def _ex_295() -> None:
+async def _ex_304() -> None:
     # Releasing stops the recurring charge and the number stops working for you.
     # Only a dedicated number can be released; a shared one answers E14002.
     client.numbers.release("nda_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_296() -> None:
+async def _ex_305() -> None:
     allocated = client.numbers.update(
         "nda_01krdgeqcxet5s7t44vh8rt9mg", name="Support line", reference="STORE-042"
     )
     print(allocated.name, allocated.reference)
 
 
-async def _ex_297() -> None:
+async def _ex_306() -> None:
     workspace = client.organization.workspaces.create(name="Staging")
     print(workspace.id)
 
 
-async def _ex_298() -> None:
+async def _ex_307() -> None:
     client.organization.workspaces.delete("ws_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_299() -> None:
+async def _ex_308() -> None:
     workspace = client.organization.workspaces.get("ws_01krdgeqcxet5s7t44vh8rt9mg")
     print(workspace.name)
 
 
-async def _ex_300() -> None:
+async def _ex_309() -> None:
     for workspace in client.organization.workspaces.list(name="Staging"):
         print(workspace.id, workspace.name)
 
 
-async def _ex_301() -> None:
+async def _ex_310() -> None:
     workspace = client.organization.workspaces.update("ws_01krdgeqcxet5s7t44vh8rt9mg", name="Production")
     print(workspace.name)
 
 
-async def _ex_302() -> None:
+async def _ex_311() -> None:
     number = client.organization.workspaces.whatsapp_numbers.create(
         "ws_01krdgeqcxet5s7t44vh8rt9mg",
         waba="102290129340398",
@@ -2117,7 +2177,7 @@ async def _ex_302() -> None:
     print(number.id, number.status)
 
 
-async def _ex_303() -> None:
+async def _ex_312() -> None:
     result = client.preferences.create(
         channel="email",
         handle="jane@acme.com",
@@ -2129,30 +2189,30 @@ async def _ex_303() -> None:
         print(result.preference.id)
 
 
-async def _ex_304() -> None:
+async def _ex_313() -> None:
     result = client.preferences.delete("prf_01krdgeqcxet5s7t44vh8rt9mg")
     if not result.applied and result.preference:
         print("refused, current statement:", result.preference.status)
 
 
-async def _ex_305() -> None:
+async def _ex_314() -> None:
     preference = client.preferences.get("prf_01krdgeqcxet5s7t44vh8rt9mg")
     print(preference.status, preference.coverage)
 
 
-async def _ex_306() -> None:
+async def _ex_315() -> None:
     for preference in client.preferences.list(channel="email"):
         print(preference.id, preference.handle, preference.status)
 
 
-async def _ex_307() -> None:
+async def _ex_316() -> None:
     channel = client.realtime.channels.get(
         "rap_01krdgeqcxet5s7t44vh8rt9mg", "presence-lobby", include=["member_count"]
     )
     print(channel.occupied, channel.member_count)
 
 
-async def _ex_308() -> None:
+async def _ex_317() -> None:
     channels = client.realtime.channels.list(
         "rap_01krdgeqcxet5s7t44vh8rt9mg", prefix="presence-", include=["member_count"]
     )
@@ -2160,7 +2220,7 @@ async def _ex_308() -> None:
         print(channel.name, channel.member_count)
 
 
-async def _ex_309() -> None:
+async def _ex_318() -> None:
     members = client.realtime.channels.members(
         "rap_01krdgeqcxet5s7t44vh8rt9mg", "presence-lobby"
     )
@@ -2168,11 +2228,11 @@ async def _ex_309() -> None:
         print(member.member_id)
 
 
-async def _ex_310() -> None:
+async def _ex_319() -> None:
     client.realtime.members.disconnect("rap_01krdgeqcxet5s7t44vh8rt9mg", "user_42")
 
 
-async def _ex_311() -> None:
+async def _ex_320() -> None:
     client.realtime.members.send(
         "rap_01krdgeqcxet5s7t44vh8rt9mg",
         "user_42",
@@ -2181,7 +2241,7 @@ async def _ex_311() -> None:
     )
 
 
-async def _ex_312() -> None:
+async def _ex_321() -> None:
     result = client.realtime.publish(
         "rap_01krdgeqcxet5s7t44vh8rt9mg",
         event="order.updated",
@@ -2191,7 +2251,7 @@ async def _ex_312() -> None:
     print(result.data)
 
 
-async def _ex_313() -> None:
+async def _ex_322() -> None:
     client.realtime.publish_batch(
         "rap_01krdgeqcxet5s7t44vh8rt9mg",
         events=[
@@ -2201,30 +2261,30 @@ async def _ex_313() -> None:
     )
 
 
-async def _ex_314() -> None:
+async def _ex_323() -> None:
     message = client.sms.get("sms_abc123")
     print(message.id, message.status)
 
 
-async def _ex_315() -> None:
+async def _ex_324() -> None:
     for message in client.sms.list(direction="outbound"):
         print(message.id, message.status)
 
 
-async def _ex_316() -> None:
+async def _ex_325() -> None:
     events = client.sms.list_events("sms_abc123")
     for event in events.data:
         print(event.type, event.occurred_at)
 
 
-async def _ex_317() -> None:
+async def _ex_326() -> None:
     media = client.sms.messages.media(
         "sms_01kya19eknftrs2s6p82asmvnh", "smf_01kyb2m4xq7whs0d8n3prv6tez"
     )
     print(media.content_type, media.content_length)
 
 
-async def _ex_318() -> None:
+async def _ex_327() -> None:
     msg = client.sms.send(
         from_="+15557654321",
         to="+15551234567",
@@ -2234,7 +2294,7 @@ async def _ex_318() -> None:
     print(msg.id, msg.status)
 
 
-async def _ex_319() -> None:
+async def _ex_328() -> None:
     batch = client.sms.send_batch(
         messages=[
             {
@@ -2255,7 +2315,7 @@ async def _ex_319() -> None:
         print(msg.id, msg.status)
 
 
-async def _ex_320() -> None:
+async def _ex_329() -> None:
     client.sms.send(
         to="+14155550100",
         template="bird_otp_verification",
@@ -2263,25 +2323,25 @@ async def _ex_320() -> None:
     )
 
 
-async def _ex_321() -> None:
+async def _ex_330() -> None:
     stats = client.sms.stats.by_carrier(from_="2026-05-01", to="2026-05-31")
     for row in stats.data or []:
         print(row.carrier, row.delivery)
 
 
-async def _ex_322() -> None:
+async def _ex_331() -> None:
     stats = client.sms.stats.by_category(from_="2026-05-01", to="2026-05-31")
     for row in stats.data or []:
         print(row.category, row.delivery)
 
 
-async def _ex_323() -> None:
+async def _ex_332() -> None:
     stats = client.sms.stats.by_content_type(from_="2026-05-01", to="2026-05-31")
     for row in stats.data or []:
         print(row.content_type, row.delivery)
 
 
-async def _ex_324() -> None:
+async def _ex_333() -> None:
     stats = client.sms.stats.by_cost_center(from_="2026-05-01", to="2026-05-31")
     for row in stats.data:
         # Messages sent without a cost center are not counted, so rows do not
@@ -2289,32 +2349,32 @@ async def _ex_324() -> None:
         print(row.cost_center, row.delivery)
 
 
-async def _ex_325() -> None:
+async def _ex_334() -> None:
     stats = client.sms.stats.by_country(from_="2026-05-01", to="2026-05-31", sort="delivery_rate")
     for row in stats.data or []:
         print(row.country, row.delivery)
 
 
-async def _ex_326() -> None:
+async def _ex_335() -> None:
     stats = client.sms.stats.by_error_code(from_="2026-05-01", to="2026-05-31")
     for row in stats.data or []:
         # The same value as the error_code filter on client.sms.list.
         print(row.error_code, row.delivery)
 
 
-async def _ex_327() -> None:
+async def _ex_336() -> None:
     stats = client.sms.stats.by_originator(from_="2026-05-01", to="2026-05-31")
     for row in stats.data or []:
         print(row.originator, row.delivery)
 
 
-async def _ex_328() -> None:
+async def _ex_337() -> None:
     stats = client.sms.stats.by_status(from_="2026-05-01", to="2026-05-31")
     for row in stats.data or []:
         print(row.status, row.count)
 
 
-async def _ex_329() -> None:
+async def _ex_338() -> None:
     stats = client.sms.stats.by_tag(from_="2026-05-01", to="2026-05-31")
     for row in stats.data or []:
         # A message carrying several tags counts once under each, so rows do not
@@ -2322,37 +2382,37 @@ async def _ex_329() -> None:
         print(row.tag, row.delivery)
 
 
-async def _ex_330() -> None:
+async def _ex_339() -> None:
     stats = client.sms.stats.daily(from_="2026-05-01", to="2026-05-31")
     for point in stats.data or []:
         print(point.bucket, point.delivery)
 
 
-async def _ex_331() -> None:
+async def _ex_340() -> None:
     stats = client.sms.stats.hourly(from_="2026-05-30T00:00:00Z", to="2026-05-31T00:00:00Z")
     for point in stats.data or []:
         print(point.bucket, point.delivery)
 
 
-async def _ex_332() -> None:
+async def _ex_341() -> None:
     stats = client.sms.stats.inbound.by_content_type(from_="2026-05-01", to="2026-05-31")
     for row in stats.data or []:
         print(row.content_type, row.received)
 
 
-async def _ex_333() -> None:
+async def _ex_342() -> None:
     stats = client.sms.stats.inbound.by_country(from_="2026-05-01", to="2026-05-31")
     for row in stats.data or []:
         print(row.country, row.received)
 
 
-async def _ex_334() -> None:
+async def _ex_343() -> None:
     stats = client.sms.stats.inbound.by_number(from_="2026-05-01", to="2026-05-31")
     for row in stats.data or []:
         print(row.number, row.received)
 
 
-async def _ex_335() -> None:
+async def _ex_344() -> None:
     stats = client.sms.stats.inbound.by_operator(from_="2026-05-01", to="2026-05-31")
     for row in stats.data or []:
         # Messages whose operator the carrier did not report are excluded, so these
@@ -2360,13 +2420,13 @@ async def _ex_335() -> None:
         print(row.mcc_mnc, row.received)
 
 
-async def _ex_336() -> None:
+async def _ex_345() -> None:
     stats = client.sms.stats.inbound.daily(from_="2026-05-01", to="2026-05-31")
     for point in stats.data or []:
         print(point.bucket, point.received)
 
 
-async def _ex_337() -> None:
+async def _ex_346() -> None:
     stats = client.sms.stats.inbound.hourly(
         from_="2026-05-30T00:00:00Z", to="2026-05-31T00:00:00Z"
     )
@@ -2374,41 +2434,41 @@ async def _ex_337() -> None:
         print(point.bucket, point.received)
 
 
-async def _ex_338() -> None:
+async def _ex_347() -> None:
     summary = client.sms.stats.inbound.summary(from_="2026-05-01", to="2026-05-31")
     print(summary.received)
 
 
-async def _ex_339() -> None:
+async def _ex_348() -> None:
     summary = client.sms.stats.summary(from_="2026-05-01", to="2026-05-31")
     print(summary.delivery, summary.latency)
 
 
-async def _ex_340() -> None:
+async def _ex_349() -> None:
     template = client.sms_templates.get("bird_otp_verification")
     print(template.default_language, template.live_version_id)
 
 
-async def _ex_341() -> None:
+async def _ex_350() -> None:
     for template in client.sms_templates.list(scope="system"):
         print(template.id, template.slug)
 
 
-async def _ex_342() -> None:
+async def _ex_351() -> None:
     version = client.sms_templates.versions.get(
         "bird_otp_verification", "smv_01ky4x8e4genzb7way45txfkm1"
     )
     print(version.id, list(version.languages))
 
 
-async def _ex_343() -> None:
+async def _ex_352() -> None:
     language = client.sms_templates.versions.languages.get(
         "bird_otp_verification", "smv_01ky4x8e4genzb7way45txfkm1", "en"
     )
     print(language.language, language.text)
 
 
-async def _ex_344() -> None:
+async def _ex_353() -> None:
     languages = client.sms_templates.versions.languages.list(
         "bird_otp_verification", "smv_01ky4x8e4genzb7way45txfkm1"
     )
@@ -2416,12 +2476,12 @@ async def _ex_344() -> None:
         print(language.language, language.revision)
 
 
-async def _ex_345() -> None:
+async def _ex_354() -> None:
     for version in client.sms_templates.versions.list("bird_otp_verification"):
         print(version.id, version.version_number)
 
 
-async def _ex_346() -> None:
+async def _ex_355() -> None:
     rule = client.sms_keyword_rules.create(
         operation="stop",
         country="NL",
@@ -2431,22 +2491,22 @@ async def _ex_346() -> None:
     print(rule.id, rule.effective_keywords)
 
 
-async def _ex_347() -> None:
+async def _ex_356() -> None:
     client.sms_keyword_rules.delete("skr_abc123")
 
 
-async def _ex_348() -> None:
+async def _ex_357() -> None:
     rule = client.sms_keyword_rules.get("skr_abc123")
     print(rule.operation, rule.reply)
 
 
-async def _ex_349() -> None:
+async def _ex_358() -> None:
     rules = client.sms_keyword_rules.list(country="NL")
     for rule in rules.data:
         print(rule.operation, rule.keywords)
 
 
-async def _ex_350() -> None:
+async def _ex_359() -> None:
     # Omitting keywords leaves the set alone; an empty list clears your additions
     # back to Bird's.
     rule = client.sms_keyword_rules.update(
@@ -2455,27 +2515,27 @@ async def _ex_350() -> None:
     print(rule.reply)
 
 
-async def _ex_351() -> None:
+async def _ex_360() -> None:
     client.sms_sender_registrations.create("snd_01krdgeqcxet5s7t44vh8rt9mg", country_code="NL")
 
 
-async def _ex_352() -> None:
+async def _ex_361() -> None:
     client.sms_sender_requirements.list("snd_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_353() -> None:
+async def _ex_362() -> None:
     client.sms_senders.create(type="alpha", sender="GOLDCREST")
 
 
-async def _ex_354() -> None:
+async def _ex_363() -> None:
     client.sms_senders.get("snd_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_355() -> None:
+async def _ex_364() -> None:
     client.sms_senders.list()
 
 
-async def _ex_356() -> None:
+async def _ex_365() -> None:
     # A suppression covers one sender and one subscriber, so stopping every sender
     # means one call per sender.
     suppression = client.sms_suppressions.add(
@@ -2484,50 +2544,50 @@ async def _ex_356() -> None:
     print(suppression.id)
 
 
-async def _ex_357() -> None:
+async def _ex_366() -> None:
     suppression = client.sms_suppressions.get("sup_abc123")
     print(suppression.reason, suppression.blocking)
 
 
-async def _ex_358() -> None:
+async def _ex_367() -> None:
     for suppression in client.sms_suppressions.list():
         print(suppression.originator, suppression.destination, suppression.reason)
 
 
-async def _ex_359() -> None:
+async def _ex_368() -> None:
     # Only a `manual` suppression can be ended: a subscriber's own stop keyword and
     # a carrier's opt-out are refused.
     client.sms_suppressions.remove("sup_abc123")
 
 
-async def _ex_360() -> None:
+async def _ex_369() -> None:
     # Adding is idempotent, so an address that already carries a manual
     # suppression returns the existing record.
     suppression = client.suppressions.add(email="blocked@example.com")
     print(suppression.id)
 
 
-async def _ex_361() -> None:
+async def _ex_370() -> None:
     suppression = client.suppressions.get("sup_abc123")
     print(suppression.reason, suppression.applies_to)
 
 
-async def _ex_362() -> None:
+async def _ex_371() -> None:
     for suppression in client.suppressions.list():
         print(suppression.email, suppression.reason)
 
 
-async def _ex_363() -> None:
+async def _ex_372() -> None:
     # An API key cannot remove a `complaint` record; those come off in the dashboard.
     client.suppressions.remove("sup_abc123")
 
 
-async def _ex_364() -> None:
+async def _ex_373() -> None:
     result = client.verify.flash_calls.check(to={"phone_number": "+14155552671"}, code="0042")
     print(result.success, result.reason)
 
 
-async def _ex_365() -> None:
+async def _ex_374() -> None:
     # Save a unique key and the first request time. Reuse the key for retries
     # within three hours of that first request. Later retries or lost responses
     # do not restart the window. An expired key can place another billable call.
@@ -2537,35 +2597,35 @@ async def _ex_365() -> None:
     print(verification.id, verification.flash_call)
 
 
-async def _ex_366() -> None:
+async def _ex_375() -> None:
     settings = client.verify.flash_calls.settings.get()
     print(settings.enabled, settings.countries, settings.spend_limit)
 
 
-async def _ex_367() -> None:
+async def _ex_376() -> None:
     # Use a key with verify_management:write. Omit the limit to keep it.
     settings = client.verify.flash_calls.settings.update(allowed_countries=["US"])
     print(settings.allowed_countries, settings.workspace_spend_limit)
 
 
-async def _ex_368() -> None:
+async def _ex_377() -> None:
     result = client.verify.verifications.check(
         to={"phone_number": "+15551234567"}, code="123456"
     )
     print(result.success)
 
 
-async def _ex_369() -> None:
+async def _ex_378() -> None:
     verification = client.verify.verifications.create(to={"phone_number": "+15551234567"})
     print(verification.id, verification.status)
 
 
-async def _ex_370() -> None:
+async def _ex_379() -> None:
     verification = client.verify.verifications.get("vrf_01krdgeqcxet5s7t44vh8rt9mg")
     print(verification.status, verification.flash_call)
 
 
-async def _ex_371() -> None:
+async def _ex_380() -> None:
     # For an uncertain request at 10:00 UTC, include the preceding 120 seconds.
     # Iteration follows pagination. Do not filter by the last-used channel.
     for verification in client.verify.verifications.list(
@@ -2580,14 +2640,14 @@ async def _ex_371() -> None:
     # result does not prove no call occurred. Reads can lag recent changes.
 
 
-async def _ex_372() -> None:
+async def _ex_381() -> None:
     verification = client.verify.verifications.next_channel(
         to={"phone_number": "+15551234567"}
     )
     print(verification.last_channel)
 
 
-async def _ex_373() -> None:
+async def _ex_382() -> None:
     call = client.voice.calls.create(
         from_="+12025550100",
         to="+12025550101",
@@ -2600,76 +2660,76 @@ async def _ex_373() -> None:
     print(call.id, call.initial_leg_id)
 
 
-async def _ex_374() -> None:
+async def _ex_383() -> None:
     inventory = client.voice.calls.recordings.list("vcs_01krdgeqcxet5s7t44vh8rt9mg")
     for recording in inventory.recordings:
         print(recording.leg_id, recording.id)
 
 
-async def _ex_375() -> None:
+async def _ex_384() -> None:
     transcript = client.voice.calls.transcript("vcs_01krdgeqcxet5s7t44vh8rt9mg")
     for cue in transcript.cues:
         print(cue.text)
 
 
-async def _ex_376() -> None:
+async def _ex_385() -> None:
     destinations = client.voice.destinations.list()
     for destination in destinations.data:
         print(destination.country_code, destination.enabled, destination.status)
 
 
-async def _ex_377() -> None:
+async def _ex_386() -> None:
     destinations = client.voice.destinations.update(
         destinations=[{"country_code": "PT", "enabled": True}]
     )
     print(len(destinations.data))
 
 
-async def _ex_378() -> None:
+async def _ex_387() -> None:
     call = client.voice.legs.get("vcl_01k0p3v9wera3v6q6xw3e9y2mh")
     # A call still ringing or connected carries no economics yet.
     print(call.status, call.duration_ms, call.cost)
 
 
-async def _ex_379() -> None:
+async def _ex_388() -> None:
     audio = client.voice.legs.recordings.audio(
         "vcl_01krdgeqcxet5s7t44vh8rt9mg", "vrc_01krdgeqcxet5s7t44vh8rt9mg"
     )
     print(audio.content_type, audio.content_length)
 
 
-async def _ex_380() -> None:
+async def _ex_389() -> None:
     for leg in client.voice.legs.list():
         print(leg.id, leg.status)
 
 
-async def _ex_381() -> None:
+async def _ex_390() -> None:
     number = client.voice.numbers.get("number-id")
     print(number.phone_number, number.directions)
 
 
-async def _ex_382() -> None:
+async def _ex_391() -> None:
     for number in client.voice.numbers.list():
         print(number.id, number.phone_number, number.country_code)
 
 
-async def _ex_383() -> None:
+async def _ex_392() -> None:
     number = client.voice.numbers.update("number-id", name="Support line")
     print(number.id, number.name)
 
 
-async def _ex_384() -> None:
+async def _ex_393() -> None:
     registration = client.voice.registrations.get("vur_01krdgeqcxet5s7t44vh8rt9mg")
     print(registration.root.type, registration.root.connected, registration.root.expires_at)
 
 
-async def _ex_385() -> None:
+async def _ex_394() -> None:
     registrations = client.voice.registrations.list(sip_user_id="vsu_01krdgeqcxet5s7t44vh8rt9mg")
     for registration in registrations:
         print(registration.root.id, registration.root.type, registration.root.connected)
 
 
-async def _ex_386() -> None:
+async def _ex_395() -> None:
     # Only a signed-in user can change their own browser-phone registration;
     # an API key acts for no user and gets 403 Forbidden.
     registration = client.voice.registrations.update(
@@ -2678,58 +2738,58 @@ async def _ex_386() -> None:
     print(registration.root.type, registration.root.connected)
 
 
-async def _ex_387() -> None:
+async def _ex_396() -> None:
     group = client.voice.ring_groups.create(name="Support")
     print(group.id, group.name)
 
 
-async def _ex_388() -> None:
+async def _ex_397() -> None:
     client.voice.ring_groups.delete("RING_GROUP_ID")
 
 
-async def _ex_389() -> None:
+async def _ex_398() -> None:
     group = client.voice.ring_groups.get("RING_GROUP_ID")
     print(group.id, group.name, group.online_member_count)
 
 
-async def _ex_390() -> None:
+async def _ex_399() -> None:
     groups = client.voice.ring_groups.list()
     for group in groups.data:
         print(group.id, group.name, group.online_member_count)
 
 
-async def _ex_391() -> None:
+async def _ex_400() -> None:
     member = client.voice.ring_groups.members.create("RING_GROUP_ID", user_id="USER_ID")
     print(member.root.user_id)
 
 
-async def _ex_392() -> None:
+async def _ex_401() -> None:
     client.voice.ring_groups.members.delete("RING_GROUP_ID", "USER_ID")
 
 
-async def _ex_393() -> None:
+async def _ex_402() -> None:
     members = client.voice.ring_groups.members.list("RING_GROUP_ID")
     for member in members.data:
         print(member.root.user_id)
 
 
-async def _ex_394() -> None:
+async def _ex_403() -> None:
     group = client.voice.ring_groups.update("RING_GROUP_ID", name="Tier 2 support")
     print(group.id, group.name)
 
 
-async def _ex_395() -> None:
+async def _ex_404() -> None:
     credential = client.voice.session_credentials.create()
     # The password is returned once. Until expires_at it can place billed calls.
     print(credential.username, credential.realm, credential.expires_at)
 
 
-async def _ex_396() -> None:
+async def _ex_405() -> None:
     settings = client.voice.settings.get()
     print(settings.inbound_configuration.route.root.type)
 
 
-async def _ex_397() -> None:
+async def _ex_406() -> None:
     settings = client.voice.settings.update(
         inbound_configuration=VoiceSettingsInboundConfigurationPut(
             route=VoiceCallRouteWritable(
@@ -2740,7 +2800,7 @@ async def _ex_397() -> None:
     print(settings.inbound_configuration.route.root.type)
 
 
-async def _ex_398() -> None:
+async def _ex_407() -> None:
     user = client.voice.sip_users.create(
         external_id="agent-1042",
         display_name="Ada Lovelace",
@@ -2749,17 +2809,17 @@ async def _ex_398() -> None:
     print(user.id, user.external_id)
 
 
-async def _ex_399() -> None:
+async def _ex_408() -> None:
     # Remove the user from its ring groups in the dashboard first.
     client.voice.sip_users.delete("vsu_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_400() -> None:
+async def _ex_409() -> None:
     user = client.voice.sip_users.get("vsu_01krdgeqcxet5s7t44vh8rt9mg")
     print(user.external_id, user.enabled, user.credential_version)
 
 
-async def _ex_401() -> None:
+async def _ex_410() -> None:
     # A static credential is for a phone: enter username, password and domain,
     # and leave its Auth ID blank.
     credential = client.voice.sip_users.issue_credential(
@@ -2771,35 +2831,35 @@ async def _ex_401() -> None:
     print(credential.username, credential.domain)
 
 
-async def _ex_402() -> None:
+async def _ex_411() -> None:
     for user in client.voice.sip_users.list(external_id="agent-1042"):
         print(user.id, user.external_id, user.enabled)
 
 
-async def _ex_403() -> None:
+async def _ex_412() -> None:
     # Every static password stops working; issue a new one for the user's phones.
     user = client.voice.sip_users.revoke_credentials("vsu_01krdgeqcxet5s7t44vh8rt9mg")
     print(user.credential_version, user.not_before)
 
 
-async def _ex_404() -> None:
+async def _ex_413() -> None:
     # Disabling refuses registration and removes the user's current registrations.
     user = client.voice.sip_users.update("vsu_01krdgeqcxet5s7t44vh8rt9mg", enabled=False)
     print(user.id, user.enabled)
 
 
-async def _ex_405() -> None:
+async def _ex_414() -> None:
     trunk = client.voice.trunks.create(
         name="Lisbon office", sip_trunking_enabled=True, did_delivery_enabled=True
     )
     print(trunk.id, trunk.domain)
 
 
-async def _ex_406() -> None:
+async def _ex_415() -> None:
     client.voice.trunks.delete("trunk-id")
 
 
-async def _ex_407() -> None:
+async def _ex_416() -> None:
     gateway = client.voice.trunks.gateways.create(
         "TRUNK_ID",
         sip_uri="sip:pbx.example.com:5060",
@@ -2809,38 +2869,38 @@ async def _ex_407() -> None:
     print(gateway.id, gateway.priority)
 
 
-async def _ex_408() -> None:
+async def _ex_417() -> None:
     client.voice.trunks.gateways.delete("TRUNK_ID", "GATEWAY_ID")
 
 
-async def _ex_409() -> None:
+async def _ex_418() -> None:
     gateway = client.voice.trunks.gateways.get("TRUNK_ID", "GATEWAY_ID")
     print(gateway.id, gateway.priority)
 
 
-async def _ex_410() -> None:
+async def _ex_419() -> None:
     gateways = client.voice.trunks.gateways.list("TRUNK_ID")
     for gateway in gateways.data:
         print(gateway.id, gateway.priority)
 
 
-async def _ex_411() -> None:
+async def _ex_420() -> None:
     gateway = client.voice.trunks.gateways.update("TRUNK_ID", "GATEWAY_ID", priority=10)
     print(gateway.id, gateway.priority)
 
 
-async def _ex_412() -> None:
+async def _ex_421() -> None:
     trunk = client.voice.trunks.get("trunk-id")
     print(trunk.name, trunk.did_delivery_enabled, trunk.sip_trunking_enabled)
 
 
-async def _ex_413() -> None:
+async def _ex_422() -> None:
     for trunk in client.voice.trunks.list():
         # A trunk with no allow list and no session credentials admits nothing.
         print(trunk.id, trunk.domain, trunk.did_delivery_enabled)
 
 
-async def _ex_414() -> None:
+async def _ex_423() -> None:
     trunk = client.voice.trunks.update(
         "spt_01krdgeqcxet5s7t44vh8rt9mg",
         # Each list replaces the previous one, so send what you want to end up with.
@@ -2849,42 +2909,42 @@ async def _ex_414() -> None:
     print(trunk.ip_acls)
 
 
-async def _ex_415() -> None:
+async def _ex_424() -> None:
     # This places a verification call to the number that reads out a code.
     verified_number = client.voice.verified_numbers.create(phone_number="+14155551234", name="Support line")
     print(verified_number.id, verified_number.status)
 
 
-async def _ex_416() -> None:
+async def _ex_425() -> None:
     client.voice.verified_numbers.delete("vvn_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_417() -> None:
+async def _ex_426() -> None:
     verified_number = client.voice.verified_numbers.get("vvn_01krdgeqcxet5s7t44vh8rt9mg")
     print(verified_number.phone_number, verified_number.status, verified_number.verified_at)
 
 
-async def _ex_418() -> None:
+async def _ex_427() -> None:
     for verified_number in client.voice.verified_numbers.list():
         print(verified_number.id, verified_number.phone_number, verified_number.status)
 
 
-async def _ex_419() -> None:
+async def _ex_428() -> None:
     verified_number = client.voice.verified_numbers.update("vvn_01krdgeqcxet5s7t44vh8rt9mg", name="Sales line")
     print(verified_number.name)
 
 
-async def _ex_420() -> None:
+async def _ex_429() -> None:
     verified_number = client.voice.verified_numbers.verify("vvn_01krdgeqcxet5s7t44vh8rt9mg", code="123456")
     print(verified_number.id, verified_number.status)
 
 
-async def _ex_421() -> None:
+async def _ex_430() -> None:
     for attempt in client.webhooks.attempts("whk_01krdgeqcxet5s7t44vh8rt9mg"):
         print(attempt.status, attempt.response_status_code)
 
 
-async def _ex_422() -> None:
+async def _ex_431() -> None:
     created = client.webhooks.create(
         url="https://acme.com/hooks/bird",
         events=["email.delivered", "email.bounced"],
@@ -2893,31 +2953,31 @@ async def _ex_422() -> None:
     print(created.id, created.secret)
 
 
-async def _ex_423() -> None:
+async def _ex_432() -> None:
     client.webhooks.delete("whk_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_424() -> None:
+async def _ex_433() -> None:
     endpoint = client.webhooks.get("whk_01krdgeqcxet5s7t44vh8rt9mg")
     print(endpoint.url, endpoint.events)
 
 
-async def _ex_425() -> None:
+async def _ex_434() -> None:
     for endpoint in client.webhooks.list():
         print(endpoint.id, endpoint.url, endpoint.status)
 
 
-async def _ex_426() -> None:
+async def _ex_435() -> None:
     since = datetime.now(timezone.utc) - timedelta(hours=6)
     client.webhooks.replay("whk_01krdgeqcxet5s7t44vh8rt9mg", since=since.isoformat())
 
 
-async def _ex_427() -> None:
+async def _ex_436() -> None:
     rotated = client.webhooks.rotate_secret("whk_01krdgeqcxet5s7t44vh8rt9mg")
     print(rotated.secret)
 
 
-async def _ex_428() -> None:
+async def _ex_437() -> None:
     result = client.webhooks.test(
         "whk_01krdgeqcxet5s7t44vh8rt9mg",
         event_type="email.delivered",
@@ -2925,14 +2985,14 @@ async def _ex_428() -> None:
     print(result.status)
 
 
-async def _ex_429() -> None:
+async def _ex_438() -> None:
     # Pass the RAW request body (bytes) and the request headers.
     event = client.webhooks.unwrap(request.body, request.headers)
     if event.root.type == "email.delivered":
         print(event.root.data.email_id)
 
 
-async def _ex_430() -> None:
+async def _ex_439() -> None:
     endpoint = client.webhooks.update(
         "whk_01krdgeqcxet5s7t44vh8rt9mg",
         events=["email.delivered"],
@@ -2940,7 +3000,7 @@ async def _ex_430() -> None:
     print(endpoint.events)
 
 
-async def _ex_431() -> None:
+async def _ex_440() -> None:
     # The agent decides whether and how to tell the contact. The answer reads
     # accepted; read it back to see whether the agent acted on it.
     notification = client.whatsapp.agents.notifications.create(
@@ -2953,14 +3013,14 @@ async def _ex_431() -> None:
     print(notification.id, notification.status)
 
 
-async def _ex_432() -> None:
+async def _ex_441() -> None:
     # A notification still on its way to WhatsApp is not readable yet, so a read
     # straight after create can raise a not-found error.
     notification = client.whatsapp.agents.notifications.get("waan_01krdgeqcxet5s7t44vh8rt9m7")
     print(notification.status, notification.skipped_reason or notification.error)
 
 
-async def _ex_433() -> None:
+async def _ex_442() -> None:
     notifications = client.whatsapp.agents.notifications.list(
         from_="+13124495648", status="skipped"
     )
@@ -2968,23 +3028,23 @@ async def _ex_433() -> None:
         print(notification.name, notification.skipped_reason)
 
 
-async def _ex_434() -> None:
+async def _ex_443() -> None:
     account = client.whatsapp.business_accounts.get("waa_01krdgeqcxet5s7t44vh8rt9mg")
     print(account.account_review_status, account.business_verification_status)
 
 
-async def _ex_435() -> None:
+async def _ex_444() -> None:
     for account in client.whatsapp.business_accounts.list():
         print(account.id, account.name, account.status)
 
 
-async def _ex_436() -> None:
+async def _ex_445() -> None:
     # A rejected, withdrawn or expired permission is not found.
     permission = client.whatsapp.calling_permissions.get("wacp_01kc3m9z7ffqsv5d0c4cwg8xhn")
     print(permission.to.phone_number or permission.to.bsuid, permission.expires_at or "permanent")
 
 
-async def _ex_437() -> None:
+async def _ex_446() -> None:
     # A live permission means the contact agreed to calls from that number. An empty page
     # only means none matches this identifier: try their other one (phone number or BSUID)
     # before asking again.
@@ -2996,19 +3056,19 @@ async def _ex_437() -> None:
         print(permission.id, "permanent" if permission.is_permanent else permission.expires_at)
 
 
-async def _ex_438() -> None:
+async def _ex_447() -> None:
     conversation = client.whatsapp.conversations.get("wacv_01krdgeqcxet5s7t44vh8rt9mg")
     print(conversation.control, conversation.assigned_to, conversation.labels)
 
 
-async def _ex_439() -> None:
+async def _ex_448() -> None:
     message = client.whatsapp.conversations.get_message(
         "wacv_01krdgeqcxet5s7t44vh8rt9mg", "wam_01krdgeqcxet5s7t44vh8rt9mg"
     )
     print(message.direction, message.status)
 
 
-async def _ex_440() -> None:
+async def _ex_449() -> None:
     conversations = client.whatsapp.conversations.list(
         inbox_status="open", control="bird", assigned_to="unassigned"
     )
@@ -3016,19 +3076,19 @@ async def _ex_440() -> None:
         print(conversation.id, conversation.unread_count)
 
 
-async def _ex_441() -> None:
+async def _ex_450() -> None:
     events = client.whatsapp.conversations.list_events("wacv_01krdgeqcxet5s7t44vh8rt9mg")
     for event in events.data or []:
         print(event.created_at, event.type, event.summary)
 
 
-async def _ex_442() -> None:
+async def _ex_451() -> None:
     messages = client.whatsapp.conversations.list_messages("wacv_01krdgeqcxet5s7t44vh8rt9mg", direction="inbound")
     for message in messages.data or []:
         print(message.id, message.created_at)
 
 
-async def _ex_443() -> None:
+async def _ex_452() -> None:
     # labels replaces the whole set, so send every label to keep.
     conversation = client.whatsapp.conversations.update(
         "wacv_01krdgeqcxet5s7t44vh8rt9mg",
@@ -3039,7 +3099,7 @@ async def _ex_443() -> None:
     print(conversation.inbox_status)
 
 
-async def _ex_444() -> None:
+async def _ex_453() -> None:
     with open("invoice-4821.pdf", "rb") as f:
         file = client.whatsapp.files.create(
             from_="+13124495648",
@@ -3050,23 +3110,23 @@ async def _ex_444() -> None:
     print(file.id, file.expires_at)
 
 
-async def _ex_445() -> None:
+async def _ex_454() -> None:
     content = client.whatsapp.files.download("waf_01kyb2m4xq7whs0d8n3prv6tez")
     print(content.filename, content.content_type, len(content.data))
 
 
-async def _ex_446() -> None:
+async def _ex_455() -> None:
     file = client.whatsapp.files.get("waf_01kyb2m4xq7whs0d8n3prv6tez")
     # Only a message from file.from_ can send it, until expires_at.
     print(file.name, file.mime_type, file.size, file.expires_at)
 
 
-async def _ex_447() -> None:
+async def _ex_456() -> None:
     msg = client.whatsapp.get("wa_abc123")
     print(msg.id, msg.status)
 
 
-async def _ex_448() -> None:
+async def _ex_457() -> None:
     group = client.whatsapp.groups.create(
         whatsapp_number_id="wan_01krdgeqcxet5s7t44vh8rt9mg",
         subject="Norwood Fleet — Tuesday route",
@@ -3074,23 +3134,23 @@ async def _ex_448() -> None:
     print(group.id, group.status)  # pending; read it back for the invite link
 
 
-async def _ex_449() -> None:
+async def _ex_458() -> None:
     group = client.whatsapp.groups.delete("wag_01krdgeqcxet5s7t44vh8rt9mg")
     if group.last_operation:
         print(group.last_operation.status)  # pending until WhatsApp confirms it
 
 
-async def _ex_450() -> None:
+async def _ex_459() -> None:
     group = client.whatsapp.groups.get("wag_01krdgeqcxet5s7t44vh8rt9mg")
     print(group.status, group.invite_link)
 
 
-async def _ex_451() -> None:
+async def _ex_460() -> None:
     link = client.whatsapp.groups.invite_link.rotate("wag_01krdgeqcxet5s7t44vh8rt9mg")
     print(link.invite_link)  # every earlier link has stopped working
 
 
-async def _ex_452() -> None:
+async def _ex_461() -> None:
     result = client.whatsapp.groups.join_requests.approve(
         "wag_01krdgeqcxet5s7t44vh8rt9mg",
         join_request_ids=["wgj_01krdgeqcxet5s7t44vh8rt9mg"],
@@ -3098,12 +3158,12 @@ async def _ex_452() -> None:
     print(len(result.decided), len(result.failed))
 
 
-async def _ex_453() -> None:
+async def _ex_462() -> None:
     for request in client.whatsapp.groups.join_requests.list("wag_01krdgeqcxet5s7t44vh8rt9mg"):
         print(request.id, request.bsuid)
 
 
-async def _ex_454() -> None:
+async def _ex_463() -> None:
     result = client.whatsapp.groups.join_requests.reject(
         "wag_01krdgeqcxet5s7t44vh8rt9mg",
         join_request_ids=["wgj_01krdgeqcxet5s7t44vh8rt9mg"],
@@ -3112,12 +3172,12 @@ async def _ex_454() -> None:
         print(failure.join_request_id, failure.error.description)
 
 
-async def _ex_455() -> None:
+async def _ex_464() -> None:
     for group in client.whatsapp.groups.list():
         print(group.id, group.subject, group.participant_count)
 
 
-async def _ex_456() -> None:
+async def _ex_465() -> None:
     group = client.whatsapp.groups.participants.remove(
         "wag_01krdgeqcxet5s7t44vh8rt9mg",
         "BR.1566655121691972",
@@ -3125,7 +3185,7 @@ async def _ex_456() -> None:
     print(len(group.participants or []))
 
 
-async def _ex_457() -> None:
+async def _ex_466() -> None:
     pin = client.whatsapp.groups.pins.create(
         "wag_01krdgeqcxet5s7t44vh8rt9mg",
         message_id="wam_01kya19eknftrs2s6p82asmvnh",
@@ -3133,7 +3193,7 @@ async def _ex_457() -> None:
     print(pin.pinned_until)
 
 
-async def _ex_458() -> None:
+async def _ex_467() -> None:
     group = client.whatsapp.groups.pins.delete(
         "wag_01krdgeqcxet5s7t44vh8rt9mg",
         "wam_01kya19eknftrs2s6p82asmvnh",
@@ -3141,7 +3201,7 @@ async def _ex_458() -> None:
     print(len(group.pinned_messages or []))
 
 
-async def _ex_459() -> None:
+async def _ex_468() -> None:
     group = client.whatsapp.groups.update(
         "wag_01krdgeqcxet5s7t44vh8rt9mg",
         subject="Norwood Fleet — Wednesday route",
@@ -3149,7 +3209,7 @@ async def _ex_459() -> None:
     print(group.last_operation)  # pending until WhatsApp reports back
 
 
-async def _ex_460() -> None:
+async def _ex_469() -> None:
     rule = client.whatsapp.keyword_rules.create(
         operation="opt_out",
         country="US",  # the SENDER's country, from their own number
@@ -3159,24 +3219,24 @@ async def _ex_460() -> None:
     print(rule.id, rule.effective_keywords)
 
 
-async def _ex_461() -> None:
+async def _ex_470() -> None:
     # The next rule in the ladder answers the scope, which is another rule of yours if you hold a less specific one.
     client.whatsapp.keyword_rules.delete("wkr_01m2kj8x4te9p0rr7e5w2n1abc")
 
 
-async def _ex_462() -> None:
+async def _ex_471() -> None:
     # Bird's rules and yours share the wkr_ id space; scope tells them apart.
     rule = client.whatsapp.keyword_rules.get("wkr_01m2kj8x4te9p0rr7e5w2n1abc")
     print(rule.scope, rule.reply)
 
 
-async def _ex_463() -> None:
+async def _ex_472() -> None:
     rules = client.whatsapp.keyword_rules.list(operation="opt_out")
     for rule in rules.data or []:
         print(rule.scope, rule.effective_keywords)
 
 
-async def _ex_464() -> None:
+async def _ex_473() -> None:
     # Omitting keywords leaves the set alone; an empty list clears your additions
     # back to Bird's.
     rule = client.whatsapp.keyword_rules.update(
@@ -3185,30 +3245,44 @@ async def _ex_464() -> None:
     print(rule.effective_keywords)
 
 
-async def _ex_465() -> None:
+async def _ex_474() -> None:
     for msg in client.whatsapp.list(status=["delivered"]):
         print(msg.id, msg.status)
 
 
-async def _ex_466() -> None:
+async def _ex_475() -> None:
     events = client.whatsapp.list_events("wa_abc123")
     for event in events.data:
         print(event.type, event.occurred_at)
 
 
-async def _ex_467() -> None:
+async def _ex_476() -> None:
     ack = client.whatsapp.mark_read("wam_01krdgeqcxet5s7t44vh8rt9mg", typing_indicator=True)
     print(ack.typing_indicator)
 
 
-async def _ex_468() -> None:
+async def _ex_477() -> None:
     media = client.whatsapp.messages.media(
         "wam_01kya19eknftrs2s6p82asmvnh", "waf_01kyb2m4xq7whs0d8n3prv6tez"
     )
     print(media.content_type, media.content_length)
 
 
-async def _ex_469() -> None:
+async def _ex_478() -> None:
+    calling = client.whatsapp.numbers.calling.get("wan_01krdgeqcxet5s7t44vh8rt9mg")
+    print(calling.enabled, calling.permission_mode, calling.restrictions)
+
+
+async def _ex_479() -> None:
+    calling = client.whatsapp.numbers.calling.update(
+        "wan_01krdgeqcxet5s7t44vh8rt9mg",
+        enabled=True,
+        call_button={"enabled": True, "countries": ["NL", "BE"]},
+    )
+    print(calling.enabled, calling.voice_number_id)
+
+
+async def _ex_480() -> None:
     number = client.whatsapp.numbers.create(
         number_id="nda_01krdgeqcxet5s7t44vh8rt9mg", name="Support US"
     )
@@ -3216,52 +3290,52 @@ async def _ex_469() -> None:
     print(number.id, number.status)
 
 
-async def _ex_470() -> None:
+async def _ex_481() -> None:
     client.whatsapp.numbers.delete("wan_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_471() -> None:
+async def _ex_482() -> None:
     number = client.whatsapp.numbers.get("wan_01krdgeqcxet5s7t44vh8rt9mg")
     print(number.status, number.quality_rating, number.messaging_limit)
 
 
-async def _ex_472() -> None:
+async def _ex_483() -> None:
     for number in client.whatsapp.numbers.list(status=["connected"]):
         print(number.id, number.phone_number, number.status)
 
 
-async def _ex_473() -> None:
+async def _ex_484() -> None:
     for event in client.whatsapp.numbers.list_events("wan_01krdgeqcxet5s7t44vh8rt9mg"):
         print(event.created_at, event.type, event.summary)
 
 
-async def _ex_474() -> None:
+async def _ex_485() -> None:
     profile = client.whatsapp.numbers.profile.get("wan_01krdgeqcxet5s7t44vh8rt9mg")
     print(profile.display_name, profile.description)
 
 
-async def _ex_475() -> None:
+async def _ex_486() -> None:
     number = client.whatsapp.numbers.update(
         "wan_01krdgeqcxet5s7t44vh8rt9mg", name="Support US", conversations_enabled=True
     )
     print(number.name, number.conversations_enabled)
 
 
-async def _ex_476() -> None:
+async def _ex_487() -> None:
     for event in client.whatsapp.reaction.list_events("wam_01krdgeqcxet5s7t44vh8rt9mg"):
         print(event.id, event.emoji, event.status)
 
 
-async def _ex_477() -> None:
+async def _ex_488() -> None:
     client.whatsapp.reaction.remove("wam_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_478() -> None:
+async def _ex_489() -> None:
     reaction = client.whatsapp.reaction.set("wam_01krdgeqcxet5s7t44vh8rt9mg", emoji="\U0001f44d")
     print(reaction.id, reaction.emoji)
 
 
-async def _ex_479() -> None:
+async def _ex_490() -> None:
     msg = client.whatsapp.send(
         to="+15551234567",
         template="bird_otp",
@@ -3271,81 +3345,81 @@ async def _ex_479() -> None:
     print(msg.id, msg.status)
 
 
-async def _ex_480() -> None:
+async def _ex_491() -> None:
     stats = client.whatsapp.stats.by_country(from_="2026-08-01", to="2026-08-31")
     for row in stats.data or []:
         print(row.country, row.delivery)
 
 
-async def _ex_481() -> None:
+async def _ex_492() -> None:
     stats = client.whatsapp.stats.by_error_code(from_="2026-08-01", to="2026-08-31")
     for row in stats.data or []:
         print(row.error_code, row.count)
 
 
-async def _ex_482() -> None:
+async def _ex_493() -> None:
     stats = client.whatsapp.stats.by_phone_number(from_="2026-08-01", to="2026-08-31")
     for row in stats.data or []:
         print(row.phone_number, row.delivery)
 
 
-async def _ex_483() -> None:
+async def _ex_494() -> None:
     stats = client.whatsapp.stats.by_tag(from_="2026-08-01", to="2026-08-31")
     for row in stats.data or []:
         print(row.tag, row.delivery)
 
 
-async def _ex_484() -> None:
+async def _ex_495() -> None:
     stats = client.whatsapp.stats.by_template(from_="2026-08-01", to="2026-08-31")
     for row in stats.data or []:
         print(row.template_id, row.delivery)
 
 
-async def _ex_485() -> None:
+async def _ex_496() -> None:
     stats = client.whatsapp.stats.by_template_category(from_="2026-08-01", to="2026-08-31")
     for row in stats.data or []:
         print(row.category, row.delivery)
 
 
-async def _ex_486() -> None:
+async def _ex_497() -> None:
     stats = client.whatsapp.stats.daily(from_="2026-08-01", to="2026-08-31")
     for point in stats.data or []:
         print(point.bucket, point.delivery)
 
 
-async def _ex_487() -> None:
+async def _ex_498() -> None:
     stats = client.whatsapp.stats.hourly(from_="2026-08-30T00:00:00Z", to="2026-08-31T00:00:00Z")
     for point in stats.data or []:
         print(point.bucket, point.delivery)
 
 
-async def _ex_488() -> None:
+async def _ex_499() -> None:
     # A "post" referral counts in by_post instead.
     stats = client.whatsapp.stats.inbound.by_ad(from_="2026-11-04", to="2026-12-04")
     for row in stats.data or []:
         print(row.ad_id, row.headline, row.received)
 
 
-async def _ex_489() -> None:
+async def _ex_500() -> None:
     stats = client.whatsapp.stats.inbound.by_phone_number(from_="2026-05-01", to="2026-05-31")
     for row in stats.data or []:
         print(row.phone_number, row.received)
 
 
-async def _ex_490() -> None:
+async def _ex_501() -> None:
     # Only referrals with source_type "post" count. Ads are in the by-ad breakdown.
     stats = client.whatsapp.stats.inbound.by_post(from_="2026-11-04", to="2026-12-04")
     for row in stats.data or []:
         print(row.post_id, row.headline, row.received)
 
 
-async def _ex_491() -> None:
+async def _ex_502() -> None:
     stats = client.whatsapp.stats.inbound.daily(from_="2026-05-01", to="2026-05-31")
     for point in stats.data or []:
         print(point.bucket, point.received)
 
 
-async def _ex_492() -> None:
+async def _ex_503() -> None:
     stats = client.whatsapp.stats.inbound.hourly(
         from_="2026-05-30T00:00:00Z", to="2026-05-31T00:00:00Z"
     )
@@ -3353,19 +3427,19 @@ async def _ex_492() -> None:
         print(point.bucket, point.received)
 
 
-async def _ex_493() -> None:
+async def _ex_504() -> None:
     summary = client.whatsapp.stats.inbound.summary(from_="2026-05-01", to="2026-05-31")
     print(summary.received)
 
 
-async def _ex_494() -> None:
+async def _ex_505() -> None:
     summary = client.whatsapp.stats.summary(
         from_="2026-08-01", to="2026-08-31", timezone="Europe/Amsterdam"
     )
     print(summary.delivery, summary.latency)
 
 
-async def _ex_495() -> None:
+async def _ex_506() -> None:
     # Omit waba to block the address for the whole workspace, whichever account
     # sends. With it, your other accounts keep reaching them, and the same
     # address for two accounts is two records.
@@ -3376,26 +3450,26 @@ async def _ex_495() -> None:
     print(suppression.id, suppression.applies_to)
 
 
-async def _ex_496() -> None:
+async def _ex_507() -> None:
     # Resolves a record that has already ended, which the list leaves out.
     suppression = client.whatsapp.suppressions.get("was_01krdgeqcxet5s7t44vh8rt9mg")
     print(suppression.reason, suppression.ended_at or "still in force")
 
 
-async def _ex_497() -> None:
+async def _ex_508() -> None:
     # address matches one complete address exactly; a partial number returns nothing.
     suppressions = client.whatsapp.suppressions.list(address="+15550001234")
     for suppression in suppressions.data or []:
         print(suppression.address, suppression.waba or "every account")
 
 
-async def _ex_498() -> None:
+async def _ex_509() -> None:
     # Only a manual suppression can be ended; a recipient's own opt-out is
     # theirs to reverse. The record is kept and still reads back by id.
     client.whatsapp.suppressions.remove("was_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_499() -> None:
+async def _ex_510() -> None:
     template = client.whatsapp.templates.create(
         waba="102290129340398",
         slug="order_update",
@@ -3419,63 +3493,63 @@ async def _ex_499() -> None:
     print(template.id, template.draft_version_id)
 
 
-async def _ex_500() -> None:
+async def _ex_511() -> None:
     client.whatsapp.templates.delete("order_update")
 
 
-async def _ex_501() -> None:
+async def _ex_512() -> None:
     copy = client.whatsapp.templates.duplicate("bird_otp", waba="102290129340398", slug="acme_otp")
     print(copy.slug, copy.draft_version_id)
 
 
-async def _ex_502() -> None:
+async def _ex_513() -> None:
     tpl = client.whatsapp.templates.get("bird_otp")
     print(tpl.default_language, tpl.available_languages)
 
 
-async def _ex_503() -> None:
+async def _ex_514() -> None:
     for tpl in client.whatsapp.templates.list():
         print(tpl.slug, tpl.status)
 
 
-async def _ex_504() -> None:
+async def _ex_515() -> None:
     for event in client.whatsapp.templates.list_events("order_update", language="en-US"):
         print(event.created_at, event.type, event.summary)
 
 
-async def _ex_505() -> None:
+async def _ex_516() -> None:
     template = client.whatsapp.templates.update("order_update", name="Order shipped")
     print(template.slug, template.name)
 
 
-async def _ex_506() -> None:
+async def _ex_517() -> None:
     draft = client.whatsapp.templates.versions.create("order_update")
     print(draft.id)
 
 
-async def _ex_507() -> None:
+async def _ex_518() -> None:
     client.whatsapp.templates.versions.delete("order_update", "wav_01krdgeqcxet5s7t44vh8rt9mg")
 
 
-async def _ex_508() -> None:
+async def _ex_519() -> None:
     version = client.whatsapp.templates.versions.get("bird_otp", "wav_01ky4x8e4genzb7way45txfkm1")
     print(version.id, list(version.languages))
 
 
-async def _ex_509() -> None:
+async def _ex_520() -> None:
     client.whatsapp.templates.versions.languages.delete(
         "order_update", "wav_01krdgeqcxet5s7t44vh8rt9mg", "es"
     )
 
 
-async def _ex_510() -> None:
+async def _ex_521() -> None:
     restored = client.whatsapp.templates.versions.languages.discard(
         "order_update", "wav_01krdgeqcxet5s7t44vh8rt9mg", "en"
     )
     print(restored.language, restored.revision)
 
 
-async def _ex_511() -> None:
+async def _ex_522() -> None:
     language = client.whatsapp.templates.versions.languages.get(
         "bird_otp", "wav_01ky4x8e4genzb7way45txfkm1", "nl-BE"
     )
@@ -3483,7 +3557,7 @@ async def _ex_511() -> None:
         print(component.type)
 
 
-async def _ex_512() -> None:
+async def _ex_523() -> None:
     languages = client.whatsapp.templates.versions.languages.list(
         "bird_otp", "wav_01ky4x8e4genzb7way45txfkm1"
     )
@@ -3491,7 +3565,7 @@ async def _ex_512() -> None:
         print(language.language, language.status)
 
 
-async def _ex_513() -> None:
+async def _ex_524() -> None:
     saved = client.whatsapp.templates.versions.languages.set(
         "order_update",
         "wav_01krdgeqcxet5s7t44vh8rt9mg",
@@ -3507,12 +3581,12 @@ async def _ex_513() -> None:
     print(saved.language, saved.revision)
 
 
-async def _ex_514() -> None:
+async def _ex_525() -> None:
     for version in client.whatsapp.templates.versions.list("bird_otp"):
         print(version.id, version.version_number)
 
 
-async def _ex_515() -> None:
+async def _ex_526() -> None:
     draft_id = "wav_01krdgeqcxet5s7t44vh8rt9mg"
     check = client.whatsapp.templates.versions.submit("order_update", draft_id, validate_only=True)
     for problem in check.errors:
@@ -3522,18 +3596,18 @@ async def _ex_515() -> None:
         print(submitted.version.id if submitted.version else None)
 
 
-async def _ex_516() -> None:
+async def _ex_527() -> None:
     workspace = client.workspace.get()
     print(workspace.id, workspace.name)
 
 
-async def _ex_517() -> None:
+async def _ex_528() -> None:
     quotas = client.workspace.quotas.list()
     for quota in quotas.data:
         print(quota.key, quota.limit, quota.organization_limit)
 
 
-async def _ex_518() -> None:
+async def _ex_529() -> None:
     # Workspace limits matter with several workspaces, or one that kept a limit after a deletion.
     limits = client.workspace.rate_limits.list()
     for policy in limits.data:

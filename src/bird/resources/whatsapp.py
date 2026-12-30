@@ -168,8 +168,8 @@ class Whatsapp(WhatsappBase):
         ``client.whatsapp.files.create``, as does a template's media header
         parameter. ``interactive``
         is the arm that gives the recipient something to tap — reply buttons, a
-        list menu, a link button, media cards, or a request for their location
-        or contact details. ``contact_cards`` sends up to five contact cards: a
+        list menu, a link button, media cards, a call button, or a request for
+        their location, contact details or permission to call. ``contact_cards`` sends up to five contact cards: a
         card's ``name`` needs ``formatted_name`` plus at least one other part, and
         a ``phone_number`` in E.164 earns the card a button that opens a chat.
         Pass ``in_reply_to_message_id`` to quote an earlier message from the same

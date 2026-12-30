@@ -99,6 +99,26 @@ def test_unwrap_email_opened_accepts_every_is_prefetched_shape(is_prefetched: st
     assert ("is_prefetched" in event.root.data.model_fields_set) is bool(is_prefetched)
 
 
+@pytest.mark.parametrize(
+    ("leg_id", "expected"),
+    [("", None), (',"leg_id":"vcl_01krdgeqcxet5s7t44vh8rt9mg"', "vcl_01krdgeqcxet5s7t44vh8rt9mg")],
+    ids=["emitted-before-the-field", "present"],
+)
+def test_unwrap_voice_call_ended_accepts_optional_leg_id(leg_id: str, expected: str | None) -> None:
+    # Retries and replays resend the stored body, so a voice lifecycle event
+    # emitted before leg_id existed arrives without the key and must still unwrap.
+    base = (
+        '"call_id":"vcl_01krdgeqcxet5s7t44vh8rt9mg","session_id":"vcs_01krdgeqcxet5s7t44vh8rt9mh",'
+        '"workspace_id":"ws_01krdgeqcxet5s7t44vh8rt9mg","direction":"outbound","from":"+14155551234",'
+        '"to":"+16505559876","status":"answered","sip_response_code":200,"duration_ms":65000,"billable_ms":60000'
+    )
+    payload = ('{"type":"voice_call.ended","timestamp":"2026-06-10T14:31:05Z","data":{' + base + leg_id + "}}").encode()
+    event = client().webhooks.unwrap(payload, _headers(payload))
+    assert event.root.type == "voice_call.ended"
+    assert event.root.data.leg_id == expected
+    assert ("leg_id" in event.root.data.model_fields_set) is bool(leg_id)
+
+
 def test_receiver_only_client_unwraps_without_api_key() -> None:
     payload = b'{"type":"domain.failed","timestamp":"2026-06-01T17:00:12Z","data":{"domain_id":"dom_01krdgeqcxet5s7t44vh8rt9mg","domain":"mail.example.com","workspace_id":"ws_01krdgeqcxet5s7t44vh8rt9mg"}}'
     receiver = Bird(webhook_secret=SECRET)
