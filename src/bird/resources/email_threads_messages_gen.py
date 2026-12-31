@@ -14,7 +14,7 @@ from bird._generated import (
 )
 from bird._models import to_wire
 from bird._resource import AsyncResource, Resource
-from bird._types import RequestOptions
+from bird._types import Omit, RequestOptions, omit
 from bird.pagination import AsyncPage, SyncPage
 
 
@@ -60,6 +60,7 @@ class EmailThreadsMessagesReplyParams(TypedDict, total=False):
     tags: Sequence[Tag]
     metadata: Mapping[str, Any]
     category: str
+    topic_id: str | None
     attachments: Sequence[EmailAttachment]
     cancel_on_reply: bool
 
@@ -154,6 +155,7 @@ class EmailThreadsMessages(Resource):
         tags: Sequence[Tag] | None = None,
         metadata: Mapping[str, Any] | None = None,
         category: str | None = None,
+        topic_id: str | None | Omit = omit,
         attachments: Sequence[EmailAttachment] | None = None,
         cancel_on_reply: bool | None = None,
         options: RequestOptions | None = None,
@@ -168,22 +170,32 @@ class EmailThreadsMessages(Resource):
         print(reply.id)
         ```
         """
-        body = to_wire(
-            EmailThreadMessageReplyRequest,
-            {
-                "scheduled_at": scheduled_at,
-                "html": html,
-                "text": text,
-                "cc": cc,
-                "bcc": bcc,
-                "reply_all": reply_all,
-                "tags": tags,
-                "metadata": metadata,
-                "category": category,
-                "attachments": attachments,
-                "cancel_on_reply": cancel_on_reply,
-            },
-        )
+        _body: dict[str, Any] = {}
+        if scheduled_at is not None:
+            _body["scheduled_at"] = scheduled_at
+        if html is not None:
+            _body["html"] = html
+        if text is not None:
+            _body["text"] = text
+        if cc is not None:
+            _body["cc"] = cc
+        if bcc is not None:
+            _body["bcc"] = bcc
+        if reply_all is not None:
+            _body["reply_all"] = reply_all
+        if tags is not None:
+            _body["tags"] = tags
+        if metadata is not None:
+            _body["metadata"] = metadata
+        if category is not None:
+            _body["category"] = category
+        if not isinstance(topic_id, Omit):  # None clears (JSON null); omit leaves it unchanged
+            _body["topic_id"] = topic_id
+        if attachments is not None:
+            _body["attachments"] = attachments
+        if cancel_on_reply is not None:
+            _body["cancel_on_reply"] = cancel_on_reply
+        body = to_wire(EmailThreadMessageReplyRequest, _body)
         return self._write(
             "POST",
             f"/v1/email/threads/{quote(thread_id, safe='')}/messages/{quote(message_id, safe='')}/reply",
@@ -307,6 +319,7 @@ class AsyncEmailThreadsMessages(AsyncResource):
         tags: Sequence[Tag] | None = None,
         metadata: Mapping[str, Any] | None = None,
         category: str | None = None,
+        topic_id: str | None | Omit = omit,
         attachments: Sequence[EmailAttachment] | None = None,
         cancel_on_reply: bool | None = None,
         options: RequestOptions | None = None,
@@ -321,22 +334,32 @@ class AsyncEmailThreadsMessages(AsyncResource):
         print(reply.id)
         ```
         """
-        body = to_wire(
-            EmailThreadMessageReplyRequest,
-            {
-                "scheduled_at": scheduled_at,
-                "html": html,
-                "text": text,
-                "cc": cc,
-                "bcc": bcc,
-                "reply_all": reply_all,
-                "tags": tags,
-                "metadata": metadata,
-                "category": category,
-                "attachments": attachments,
-                "cancel_on_reply": cancel_on_reply,
-            },
-        )
+        _body: dict[str, Any] = {}
+        if scheduled_at is not None:
+            _body["scheduled_at"] = scheduled_at
+        if html is not None:
+            _body["html"] = html
+        if text is not None:
+            _body["text"] = text
+        if cc is not None:
+            _body["cc"] = cc
+        if bcc is not None:
+            _body["bcc"] = bcc
+        if reply_all is not None:
+            _body["reply_all"] = reply_all
+        if tags is not None:
+            _body["tags"] = tags
+        if metadata is not None:
+            _body["metadata"] = metadata
+        if category is not None:
+            _body["category"] = category
+        if not isinstance(topic_id, Omit):  # None clears (JSON null); omit leaves it unchanged
+            _body["topic_id"] = topic_id
+        if attachments is not None:
+            _body["attachments"] = attachments
+        if cancel_on_reply is not None:
+            _body["cancel_on_reply"] = cancel_on_reply
+        body = to_wire(EmailThreadMessageReplyRequest, _body)
         return await self._write(
             "POST",
             f"/v1/email/threads/{quote(thread_id, safe='')}/messages/{quote(message_id, safe='')}/reply",

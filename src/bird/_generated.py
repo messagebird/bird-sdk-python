@@ -4685,6 +4685,11 @@ class EmailBroadcastTemplate(BaseModel):
     )] = None
 
 
+class EmailBroadcastCategory(StrEnum):
+    marketing = "marketing"
+    transactional = "transactional"
+
+
 class EmailBroadcastFundingHoldReason(StrEnum):
     automatic_top_up = "automatic_top_up"
     funds_required = "funds_required"
@@ -4784,6 +4789,17 @@ class EmailBroadcastFundingHold(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
         description="A suggestion for raising the limit in `limit`, based on your current plan and the published plans. It is advice: a limit we set for your organization, for example, stays after a plan change. Resuming the broadcast checks the limits: it sends what fits, or returns an error that names the limit. A later read can still show the previous suggestion, or none. Sent to callers who can read the organization's billing.",
     )] = None
+
+
+class EmailBroadcastFailureReason(StrEnum):
+    empty_audience = "empty_audience"
+    audience_unavailable = "audience_unavailable"
+    content_invalid = "content_invalid"
+    insufficient_funds = "insufficient_funds"
+    quota_exceeded = "quota_exceeded"
+    internal_error = "internal_error"
+    workspace_suspended = "workspace_suspended"
+    pause_expired = "pause_expired"
 
 
 class EmailBroadcastParameterProblemCode(StrEnum):
@@ -4907,22 +4923,6 @@ class EmailBroadcastFailureParameters(BaseModel):
     )]
 
 
-class EmailBroadcastCategory(StrEnum):
-    marketing = "marketing"
-    transactional = "transactional"
-
-
-class EmailBroadcastFailureReason(StrEnum):
-    empty_audience = "empty_audience"
-    audience_unavailable = "audience_unavailable"
-    content_invalid = "content_invalid"
-    insufficient_funds = "insufficient_funds"
-    quota_exceeded = "quota_exceeded"
-    internal_error = "internal_error"
-    workspace_suspended = "workspace_suspended"
-    pause_expired = "pause_expired"
-
-
 class EmailBroadcast(BaseModel):
     model_config = ConfigDict(extra="allow")
     automatic_seeding: Annotated[Optional[EmailBroadcastAutomaticSeeding], Field(
@@ -4966,8 +4966,7 @@ class EmailBroadcast(BaseModel):
         ge=0,
     )] = None
     category: Annotated[EmailBroadcastCategory, Field(
-        description="What kind of email this is, which decides how suppressions apply to it. A `marketing` broadcast is held back from every suppressed address. A `transactional` one still goes to addresses suppressed for a complaint or an unsubscribe, because those suppressions are about marketing mail.",
-        min_length=1,
+        description="Email category determines which suppressions apply. A `marketing` broadcast is held back from suppressed addresses. A `transactional` broadcast still delivers to addresses suppressed for a complaint or an unsubscribe, because those suppressions apply to marketing mail.",
     )]
     ip_pool_id: Annotated[Optional[str], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -4996,7 +4995,7 @@ class EmailBroadcast(BaseModel):
         description="What to do next about this broadcast, given the state it is in. Each entry names one action and\nsays why it is worth taking. Responses that compute next actions include this field: an empty list means there is\nnothing to do. Other responses omit it.",
     )] = None
     failure_reason: Annotated[Optional[EmailBroadcastFailureReason], Field(
-        description="Why the broadcast failed. Set when `status` is `failed`, and `null` the rest of the time. A failed broadcast cannot be sent again; once the cause is fixed, create a new broadcast.\n\n- `empty_audience`: There was nobody to send to. Either the audience has no members, or every address in it is suppressed.\n- `audience_unavailable`: The audience no longer exists, so there was nothing to resolve.\n- `content_invalid`: The broadcast could not be set up to send. `failure_detail` explains what went wrong. It is one of these:\n  - The broadcast has no template, or the template it uses no longer exists. Choose an existing template for the new broadcast.\n  - The template has no published version, or its published version has no subject and no body. Publish the template, or add content and publish it.\n  - The template uses a loop or reads a value that a broadcast cannot provide. Remove it, or use a contact property instead, then publish the template again.\n  - The template requires a language, but the broadcast has not selected one. Set `template.language` on the new broadcast to one of the template's languages.\n  - The selected language is not available on the published template version. Choose one of that version's languages, or publish a version that includes the selected language.\n  - The sending domain is no longer verified. Verify the domain again.\n  - The configured IP pool has no usable IP address.\n  - We could not hand the prepared message to the delivery system. This is a problem on our side.\n- `insufficient_funds`: There was not enough in the workspace balance to pay for the send.\n- `quota_exceeded`: The send would have gone past your organization's daily or monthly email allowance, whichever runs out first. This can happen when the broadcast is being prepared, or partway through sending if the remaining recipients no longer fit. `failure_detail` gives you the count and the limit.\n- `internal_error`: Something went wrong on our side. If the recipient data could not be read, some recipients may already have received the email. Contact Bird support before sending again to avoid duplicates. For other errors, open a support ticket if the problem persists.\n- `workspace_suspended`: The workspace is suspended, so the broadcast stopped sending. Recipients not yet sent to are not sent to, even after reactivation. Contact Bird support to reactivate the workspace.\n- `pause_expired`: The broadcast stayed paused for 35 days and was not resumed. Recipients not yet sent to were not sent to.",
+        description="Why the broadcast failed. Set when `status` is `failed`, and `null` otherwise. A failed broadcast cannot be sent again. Once the cause is fixed, create a new broadcast.\n\n- `empty_audience`: There was nobody to send to. Either the audience has no members, or all addresses in it are suppressed.\n- `audience_unavailable`: The audience no longer exists, so there was nothing to resolve.\n- `content_invalid`: The broadcast could not be set up to send. `failure_detail` explains what went wrong. Common causes include the following:\n  - The broadcast has no template, or the template it uses no longer exists. Choose an existing template for the new broadcast.\n  - The template has no published version, or its published version has no subject and no body. Publish the template, or add content and publish it.\n  - The template uses a loop or reads a value that a broadcast cannot provide. Remove it, or use a contact property instead, then publish the template again.\n  - The template requires a language, but the broadcast has not selected one. Set `template.language` on the new broadcast to one of the template's languages.\n  - The selected language is not available on the published template version. Choose one of that version's languages, or publish a version that includes the selected language.\n  - The sending domain is no longer verified. Verify the domain again.\n  - The configured IP pool has no usable IP address.\n  - We could not hand the prepared message to the delivery system. This is a problem on our side.\n- `insufficient_funds`: There was not enough in the workspace balance to pay for the send.\n- `quota_exceeded`: The send would have gone past your organization's daily or monthly email allowance, whichever runs out first. This can happen when the broadcast is being prepared, or partway through sending if the remaining recipients no longer fit. `failure_detail` gives you the count and the limit.\n- `internal_error`: Something went wrong on our side. If the recipient data could not be read, some recipients may already have received the email. Contact Bird support before sending again to avoid duplicates. For other errors, open a support ticket if the problem persists.\n- `workspace_suspended`: The workspace is suspended, so the broadcast stopped sending. Recipients not yet sent to are not sent to, even after reactivation. Contact Bird support to reactivate the workspace.\n- `pause_expired`: The broadcast stayed paused for 35 days and was not resumed. Recipients not yet sent to were not sent to.",
     )] = None
     failure_detail: Annotated[Optional[str], Field(
         description="A sentence explaining the failure in more detail than `failure_reason` does, and `null` when the broadcast has not failed. Show it to the person using your app. Do not write code that reads it, because the wording can change. Branch on `failure_reason` instead.",
@@ -13517,6 +13516,7 @@ class WhatsAppConversation(BaseModel):
     )]
     labels: Annotated[List[str], Field(
         description="Workspace labels on this conversation. Labels do not change read state or inbox status.",
+        max_length=20,
     )]
     created_at: Annotated[str, Field(
         description="When Bird opened this conversation.",
@@ -14105,6 +14105,10 @@ class WhatsAppTemplateLanguageState(BaseModel):
     editable_at: Annotated[Optional[str], Field(
         description="The next time you can edit this language, if Meta's one-edit-per-day limit on an approved language is currently spent. Null when an edit is allowed right now, though Meta also caps an approved language at ten edits per rolling 30 days: a null here does not guarantee an edit will succeed if you are close to that limit too.",
         examples=["2026-07-27T16:40:00Z"],
+    )] = None
+    whatsapp_manager_url: Annotated[Optional[str], Field(
+        description="Opens this language in WhatsApp Manager if you have access to the business portfolio. The link can stay the same across edits. It is null when no link is available, including for deleted languages and built-in templates.",
+        examples=["https://business.facebook.com/latest/whatsapp_manager/template_details/?asset_id=102290129340398&id=1143800821515747"],
     )] = None
     rejection: Annotated[Optional[WhatsAppTemplateRejection], Field(
         json_schema_extra={"x-bird-nullable": False},
@@ -14911,7 +14915,7 @@ class WhatsAppTemplateLanguageSummary(BaseModel):
     )]
     status: Annotated[Optional[Annotated[Union[WhatsAppTemplateLanguageStatus, str], Field(union_mode="left_to_right")]], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Language review and health status:\n\n- `approved`: Passed review and can be sent.\n- `pending`: Awaiting Meta's verdict, with no estimate. This includes a submission Meta has not yet confirmed receiving. Bird cannot speed it up.\n- `rejected`: Failed review.\n- `paused` or `disabled`: Sending is suspended.\n- `in_appeal`: A decision is being appealed.\n- `pending_deletion`: Scheduled for deletion by Meta.\n- `limit_exceeded`: Sending is blocked by a limit.\n- `archived`: Reclaimed after 12 months without use; recoverable for 28 days.\n- `deleted`: Permanently deleted.\n- `submit_failed`: A submission or a deletion did not complete and will not be retried. `error.description` says why, and `error.meta_error_code` is set only where WhatsApp itself refused.\n\nThis is an open enum. Accept unrecognized values.",
+        description="Language review and health status:\n\n- `approved`: Passed review and can be sent.\n- `pending`: Waiting for Meta's decision. A full day in review is normal. Bird updates the status automatically.\n- `rejected`: Failed review.\n- `paused` or `disabled`: Sending is suspended.\n- `in_appeal`: A decision is being appealed.\n- `pending_deletion`: Scheduled for deletion by Meta.\n- `limit_exceeded`: Sending is blocked by a limit.\n- `archived`: Reclaimed after 12 months without use; recoverable for 28 days.\n- `deleted`: Permanently deleted.\n- `submit_failed`: A submission or a deletion did not complete and will not be retried. `error.description` says why, and `error.meta_error_code` is set only where WhatsApp itself refused.\n\nThis is an open enum. Accept unrecognized values.",
     )] = None
     revision: Annotated[int, Field(
         description="A write counter, incremented every time the content it belongs to changes. It sits at 1 on content that has never been written through this API.",
@@ -15011,7 +15015,7 @@ class WhatsAppTemplateLanguage(BaseModel):
     )]
     status: Annotated[Optional[Annotated[Union[WhatsAppTemplateLanguageStatus, str], Field(union_mode="left_to_right")]], Field(
         json_schema_extra={"x-bird-nullable": False},
-        description="Language review and health status:\n\n- `approved`: Passed review and can be sent.\n- `pending`: Awaiting Meta's verdict, with no estimate. This includes a submission Meta has not yet confirmed receiving. Bird cannot speed it up.\n- `rejected`: Failed review.\n- `paused` or `disabled`: Sending is suspended.\n- `in_appeal`: A decision is being appealed.\n- `pending_deletion`: Scheduled for deletion by Meta.\n- `limit_exceeded`: Sending is blocked by a limit.\n- `archived`: Reclaimed after 12 months without use; recoverable for 28 days.\n- `deleted`: Permanently deleted.\n- `submit_failed`: A submission or a deletion did not complete and will not be retried. `error.description` says why, and `error.meta_error_code` is set only where WhatsApp itself refused.\n\nThis is an open enum. Accept unrecognized values.",
+        description="Language review and health status:\n\n- `approved`: Passed review and can be sent.\n- `pending`: Waiting for Meta's decision. A full day in review is normal. Bird updates the status automatically.\n- `rejected`: Failed review.\n- `paused` or `disabled`: Sending is suspended.\n- `in_appeal`: A decision is being appealed.\n- `pending_deletion`: Scheduled for deletion by Meta.\n- `limit_exceeded`: Sending is blocked by a limit.\n- `archived`: Reclaimed after 12 months without use; recoverable for 28 days.\n- `deleted`: Permanently deleted.\n- `submit_failed`: A submission or a deletion did not complete and will not be retried. `error.description` says why, and `error.meta_error_code` is set only where WhatsApp itself refused.\n\nThis is an open enum. Accept unrecognized values.",
     )] = None
     revision: Annotated[int, Field(
         description="A write counter, incremented every time the content it belongs to changes. It sits at 1 on content that has never been written through this API.",
@@ -15055,7 +15059,7 @@ class WhatsAppTemplateLanguage(BaseModel):
         examples=["2026-07-21T08:15:00Z"],
     )] = None
     whatsapp_manager_url: Annotated[Optional[str], Field(
-        description="Opens this language in Meta's WhatsApp Manager, for people with access to the business portfolio. Null until WhatsApp holds the language, which can take a minute after submitting, and null again once WhatsApp has deleted it. Always null for a built-in template's language.",
+        description="Opens this language in WhatsApp Manager if you have access to the business portfolio. The link can stay the same across edits. It is null when no link is available, including for deleted languages and built-in templates.",
         examples=["https://business.facebook.com/latest/whatsapp_manager/template_details/?asset_id=102290129340398&id=1143800821515747"],
     )] = None
     updated_at: Annotated[Optional[str], Field(
@@ -18610,6 +18614,7 @@ class AMBConversation(BaseModel):
     )]
     labels: Annotated[List[str], Field(
         description="Workspace labels on this conversation. Labels do not change read state or inbox status.",
+        max_length=20,
     )]
     closed_at: Annotated[Optional[str], Field(
         description="When the native Apple conversation was closed. Null while its native status is open; independent of inbox status.",
@@ -23693,6 +23698,18 @@ class EmailHealth(BaseModel):
     )]
 
 
+class DomainVendor(StrEnum):
+    other = "other"
+    cloudflare = "cloudflare"
+    route53 = "route53"
+    godaddy = "godaddy"
+    namecheap = "namecheap"
+    google = "google"
+    azure = "azure"
+    digitalocean = "digitalocean"
+    squarespace = "squarespace"
+
+
 class DomainSettings(BaseModel):
     "Per-domain behavior toggles. Changes apply immediately to new sends."
     model_config = ConfigDict(extra="allow")
@@ -23875,18 +23892,6 @@ class DNSRecord(BaseModel):
     )] = None
 
 
-class DomainVendor(StrEnum):
-    other = "other"
-    cloudflare = "cloudflare"
-    route53 = "route53"
-    godaddy = "godaddy"
-    namecheap = "namecheap"
-    google = "google"
-    azure = "azure"
-    digitalocean = "digitalocean"
-    squarespace = "squarespace"
-
-
 class DomainStatus(StrEnum):
     pending = "pending"
     verified = "verified"
@@ -23920,7 +23925,6 @@ class Domain(BaseModel):
     )]
     vendor: Annotated[DomainVendor, Field(
         description="The DNS provider hosting this domain's nameservers, so you know which provider's dashboard to manage the required DNS records in. Returns `other` when the provider has not been detected or is not recognized.",
-        min_length=1,
     )]
     status: Annotated[DomainStatus, Field(
         description="Domain ownership verification, proven by the DKIM record. Readiness to\nsend or track is reported separately per capability under\n`capabilities.*.status`.\n\n- `pending`: the DKIM record has not been published yet.\n- `verified`: the DKIM record is in place; ownership is confirmed.\n- `failed`: a DKIM record exists but does not match the expected\n  value (for example a stale record from an earlier setup), or a\n  previously verified record was removed. Correct the record to\n  recover.\n- `temporary_failure`: DNS resolution failed transiently, such as from a\n  timeout or unreachable nameserver. Verification retries automatically;\n  do not change the DNS records unless they are incorrect.\n- `rejected`: the domain was refused for policy reasons and cannot be\n  used for sending. Contact support if you believe this is an error.",
@@ -28910,7 +28914,7 @@ class EmailThread(BaseModel):
         description="Whether every retained received message is read, including trash, spam and blocked messages. Outbound messages do not affect this state.",
     )]
     labels: Annotated[List[str], Field(
-        description="Custom labels applied to this conversation. Folder and read state are separate fields.",
+        description="Workspace labels on this conversation. Labels do not change read state or inbox status.",
         max_length=20,
     )]
     created_at: Annotated[str, Field(
@@ -29266,6 +29270,12 @@ class EmailThreadMessageReplyRequest(BaseModel):
         json_schema_extra={"x-bird-nullable": False},
         description="Content classification, which controls suppression policy:\n\n- `marketing`: Blocks on all suppression reasons.\n- `transactional`: Allows delivery through complaint and unsubscribe suppressions, for receipts, password resets, and similar operational mail.",
     )] = None
+    topic_id: Annotated[Optional[str], Field(
+        description="Selects a marketing email topic for this send. Only allowed when `category` is `marketing`. Must reference an active topic in this workspace and requires an active Brand. The selected topic stays fixed for scheduled sends and retries.",
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
+    )] = None
     attachments: Annotated[Optional[List[EmailAttachment]], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="File attachments to include with the reply. The send is rejected when the estimated generated message size exceeds 20 MB (bodies plus all attachments after base64 encoding). Keep total raw attachment content at or below 15 MB for reliable headroom. Attachment metadata stays on the message's `attachment_manifest`, and the bytes are downloadable for the mailbox's retention tier.",
@@ -29413,6 +29423,12 @@ class EmailMailboxComposeRequest(BaseModel):
     category: Annotated[Optional[EmailMessageCategory], Field(
         json_schema_extra={"x-bird-nullable": False},
         description="Content classification, which controls suppression policy:\n\n- `marketing`: Blocks on all suppression reasons.\n- `transactional`: Allows delivery through complaint and unsubscribe suppressions, for receipts, password resets, and similar operational mail.",
+    )] = None
+    topic_id: Annotated[Optional[str], Field(
+        description="Selects a marketing email topic for this send. Only allowed when `category` is `marketing`. Must reference an active topic in this workspace and requires an active Brand. The selected topic stays fixed for scheduled sends and retries.",
+        examples=["etp_01krdgeqcxet5s7t44vh8rt9mg"],
+        min_length=1,
+        pattern="^etp_[0-9a-hjkmnp-tv-z]{26}$",
     )] = None
     cancel_on_reply: Annotated[Optional[bool], Field(
         json_schema_extra={"x-bird-nullable": False},
